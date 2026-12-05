@@ -1,0 +1,7 @@
+{
+  "name": "@nyxo/config",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

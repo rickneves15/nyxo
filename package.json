@@ -1,0 +1,24 @@
+{
+  "name": "nyxo",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "pnpm -r --parallel --if-present run dev",
+    "build": "pnpm -r --if-present run build",
+    "test": "pnpm -r --if-present run test",
+    "lint": "biome check .",
+    "typecheck": "pnpm -r run typecheck",
+    "db:generate": "pnpm --filter @nyxo/api run db:generate",
+    "db:migrate": "pnpm --filter @nyxo/api run db:migrate",
+    "db:seed": "pnpm --filter @nyxo/api run db:seed"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "typescript": "5.9.3"
+  }
+}
