@@ -21,9 +21,11 @@ From the checkout root:
 
 ```sh
 cd prototypes/asset-grid-j3
-pnpm install
+pnpm install --ignore-workspace --frozen-lockfile
 pnpm dev --hostname 127.0.0.1 --port 4311
 ```
+
+The prototype uses its own lockfile and runs outside the production workspace.
 
 Open `http://127.0.0.1:4311/prototype/asset-grid`. Choose **Stage matrix** to show the table or **Contact sheet** to return to thumbnails. The original intake-first comparison is still accessible at `?variant=intake`.
 
