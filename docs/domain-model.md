@@ -5,7 +5,7 @@
 **Last updated:** May 2026
 
 > Stack-independent description of entities, value objects, aggregates, invariants, and domain events.
-> This is the source of truth for business rules. Database schemas (`api/docs/spec-api.md`) implement this model.
+> This is the broader domain reference from before the reconstruction. The [current PRD](prd.md#pilot-business-rules) identifies the approved subset and open rules for the solo pilot.
 
 ---
 
@@ -250,7 +250,7 @@ identity ──► catalog ──► production ──► publishing ──► r
 
 **Invariants:**
 - Unique `(teamId, chapterId, language)` — system-wide
-- State transitions follow the ChapterRelease state machine (see `prd.md` §11.1)
+- The broader ChapterRelease state machine is documented in [legacy PRD v6 §11.1](archive/prd-v6.md#111-chapterrelease-states). Reconcile it with the pilot workflow before specifying transitions.
 - `published` assets are immutable — replacement triggers correction cycle
 - Correction cycle: `published → in_review → approved → published` (same release)
 - `status` is the macro lifecycle (visible across the whole platform); `currentWorkflowStageId` is the exact Kanban column within the team's `WorkflowDefinition` — both are needed because a team's workflow can have many stages mapped to a single `status` (e.g. multiple `in_progress` stages)
@@ -569,7 +569,7 @@ These rules span multiple bounded contexts and must be enforced consistently:
 
 ## 9. Domain Events Catalog
 
-See `prd.md` §13 for the full event catalog with subscribers and webhook payloads.
+See [legacy PRD v6 §13](archive/prd-v6.md#13-system-events) for the previous event catalog. Pilot event contracts are still to be specified.
 
 **Naming convention:** `<context>.<entity>.<past-tense-verb>`
 

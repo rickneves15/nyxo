@@ -1,6 +1,6 @@
 # ADR-002: Neon as Database Provider
 
-**Status:** Accepted
+**Status:** Superseded by [D2 — LocalStack and AWS for V1](https://github.com/rickneves15/nyxo/issues/13) on 2026-12-04
 **Date:** May 2026
 
 ## Context
