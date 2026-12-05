@@ -3,6 +3,8 @@
 **Status:** Accepted
 **Date:** May 2026
 
+> The ORM decision still stands. [D2](https://github.com/rickneves15/nyxo/issues/13) replaced the Neon and Render assumptions below; database connectivity must be specified for the current AWS and local environments.
+
 ## Context
 
 The reference architecture repos (`forum-with-ddd`, `05-nest-clean`) use Prisma. NYXO needs to choose an ORM for the `infra/` layer of each bounded context.

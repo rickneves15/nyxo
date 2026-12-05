@@ -3,6 +3,8 @@
 **Status:** Accepted
 **Date:** May 2026
 
+> The spec-first decision remains in effect. For the current tracker and spec location, see [GitHub issue tracker conventions](../agents/issue-tracker.md). ClickUp and the repository paths below are historical.
+
 ## Context
 
 As a solo developer working with AI assistance across long sessions, there is a risk of context loss, inconsistent terminology, and implementation drift from product decisions.

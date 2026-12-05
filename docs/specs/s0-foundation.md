@@ -1,0 +1,64 @@
+# S0 — Solo Pilot Foundation
+
+- **Status:** Approved by Rick as the basis for backlog planning on 2026-12-04.
+- **Pilot journey:** J1 — Setup and seed. S0 establishes the environment; S1 and S2 introduce the seeded operator and catalog.
+- **Sources:** [Pilot PRD](../prd.md#solo-pilot-scope), [B1 — Pilot scope](https://github.com/rickneves15/nyxo/issues/6), [D1 — Architecture](https://github.com/rickneves15/nyxo/issues/8), [D2 — Infrastructure](https://github.com/rickneves15/nyxo/issues/13), [D3 — Transition](https://github.com/rickneves15/nyxo/issues/14).
+
+## Problem statement
+
+The pilot needs a repeatable environment where the developer can run the API and web app, verify database tooling, and catch broken changes before building the first product flows. The current checkout includes historical specs and disposable prototypes. The S0 environment must have its own entry points and hold no pilot content.
+
+## Solution
+
+Set up a pnpm workspace containing a NestJS API and a Next.js web app. Provide a local API health check, a minimal web response, and a PostgreSQL migration check. Verify the same foundation in pull-request CI. Include the initial AWS CDK package and LocalStack setup, limited to the infrastructure S0 needs.
+
+## User stories
+
+1. As the pilot developer, I want documented setup commands for a fresh checkout so that I can start both apps consistently.
+2. As the pilot developer, I want to boot and verify the apps without AWS credentials so that I can develop locally.
+3. As the pilot developer, I want a health check with a clear result so that I can tell whether the API process is serving requests.
+4. As the pilot developer, I want to open a minimal web page so that I can verify that the web app starts and builds.
+5. As the pilot developer, I want to check the migration tooling against an empty local PostgreSQL database so that subsequent slices can add their own tables reliably.
+6. As the pilot developer, I want invalid local configuration to fail clearly without exposing secrets so that I can correct setup errors.
+7. As a reviewer, I want CI to report failures in formatting, lint, type checking, tests, or builds before a change is accepted.
+8. As a reviewer, I want CI to verify the public entry points so that a compiling app that fails to start cannot pass its smoke checks.
+
+## Implementation decisions
+
+- D3 establishes one pnpm workspace and a shared CI pipeline. The API and web are separate apps within it. Disposable prototypes stay outside the production app build and its acceptance checks.
+- D1 establishes a NestJS API with four DDD layers for product modules, REST/OpenAPI as the API direction, and a Next.js web app. S0 proves startup; domain modules and their contracts arrive with the slices that use them.
+- B1 includes the API health check, baseline quality checks, CI, and Drizzle. [ADR-003](../adr/ADR-003-drizzle-over-prisma.md) preserves the ORM choice; its Neon connection assumptions have been superseded. D2 identifies PostgreSQL 16 as the target.
+- The proposed HTTP smoke contract retains the `GET /v1/health` path from the [legacy API bootstrap spec](../archive/api/specs/SPEC-07-init-nyxo-api.md). A running API returns `200` with a machine-readable success status. Additional response fields and any separate dependency-readiness check need confirmation if consumers require them.
+- Biome provides baseline formatting and lint checks. Document the commands and minimum configuration once so local development and CI can run the same checks.
+- D2 and D3 establish LocalStack for development and CI checks, and AWS CDK with AWS staging and production for V1. S0 includes a minimal CDK package and a LocalStack smoke check. S0 does not need to define or synthesize the full V1 stack; introduce resources when a slice needs them.
+- Run PostgreSQL 16 in a separate container in local development and pull-request CI. Drizzle connects directly to that PostgreSQL instance. LocalStack handles the AWS smoke check independently; V1 still targets RDS PostgreSQL on AWS.
+
+## Scenarios and acceptance criteria
+
+| Scenario | Expected result |
+| --- | --- |
+| Fresh checkout with the documented prerequisites | The developer can install dependencies, prepare the local environment, and run both apps using documented commands. No AWS credentials are required for the local path. |
+| API and web running | The API health endpoint returns success and the web root returns a valid page. The web response is a startup check, independent of final UI design. |
+| Required configuration missing or invalid | The relevant app or setup command exits with a useful message that names the invalid setting without printing credentials. |
+| Empty local or CI database | The migration tooling connects to the separate PostgreSQL 16 container and completes its baseline verification without LocalStack RDS or existing developer data. Re-running the check does not require manual cleanup or create duplicate records. |
+| Infrastructure check in local development and CI | The minimal CDK package synthesizes, and an AWS API call using an explicit LocalStack endpoint verifies the emulator without contacting a real AWS account. Report this separately from the database check. |
+| Pull request with an introduced quality or startup failure | The relevant CI check fails with enough information to identify the failing gate. |
+
+## Testing decisions
+
+Test at the public entry points rather than via framework internals: HTTP for the API health check and web response, and the documented database command against an empty disposable PostgreSQL environment. Run these alongside formatting, lint, type checking, app builds, and applicable tests in CI. Do not use the reading, AssetGrid, or QA prototypes as acceptance tests for this foundation.
+
+## Out of scope
+
+- Login, sessions and the operator seed (S1); catalog schema and seed (S2); releases, tasks, or workflow rules (S3 onward).
+- Design or implementation of the final product screens.
+- Storage upload, queues, email delivery, and other later capabilities that have no S0 behavior to verify.
+- Provisioning real AWS resources or publishing a release as part of local or pull-request acceptance.
+
+## Rationale for the local database
+
+The [LocalStack plan matrix](https://docs.localstack.cloud/aws/licensing/#service-coverage-clarification) excludes RDS from Hobby. A separate PostgreSQL container lets the migration check use the target database major version without requiring entitlement to LocalStack RDS. Confirm the LocalStack prerequisites in the setup documentation for the AWS check.
+
+## Legacy references
+
+Reconcile legacy specs 03–10 individually. Preserve the useful quality and startup criteria; do not carry forward the old repo split, Neon connection, or provider-specific deploy workflow by default.

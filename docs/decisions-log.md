@@ -6,6 +6,15 @@
 
 ---
 
+## 0017 — Centralize project documentation under `docs/`
+
+- **Date:** 2026-12-04
+- **Resolved by:** Rick
+
+**Decision:** Keep current specifications in `docs/specs/` and preserve the previous API and web documentation under `docs/archive/`. This supersedes the per-app spec location in [E1](https://github.com/rickneves15/nyxo/issues/17). The [archive index](archive/README.md) maps the old locations and identifies the reference material for each pilot slice. Moving an old spec does not make it current or approved.
+
+---
+
 ## 0016 — Full English translation pass across all specs; SPEC numbering off-by-one bug found and fixed at the content level; Build Sequence sections reconciled in spec-api.md/spec-web.md
 
 **Date:** 2026-07-30

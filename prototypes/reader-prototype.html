@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NYXO Reader Prototype — J6</title>
+  <style>
+    :root {
+      --color-bg: #0a0a0b;
+      --color-bg-elevated: #18181b;
+      --color-fg: #fafafa;
+      --color-muted: #71717a;
+      --color-accent: #8b5cf6;
+      --color-accent-hover: #a855f7;
+      --color-border: #27272a;
+      --color-destructive: #ef4444;
+      --color-success: #22c55e;
+      --radius-sm: 0.25rem;
+      --radius-md: 0.375rem;
+      --radius-lg: 0.5rem;
+      --radius-xl: 0.75rem;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    :root[data-theme="light"] {
+      --color-bg: #fafafa;
+      --color-bg-elevated: #ffffff;
+      --color-fg: #09090b;
+      --color-muted: #52525b;
+      --color-border: #e4e4e7;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: var(--color-bg);
+      color: var(--color-fg);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    .muted {
+      color: var(--color-muted);
+    }
+
+    /* Focus visible for accessibility */
+    *:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--color-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-border);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-muted);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    :root[data-reduced-motion] {
+      --transition-fast: 0.01ms;
+      --transition-normal: 0.01ms;
+    }
+
+    /* Layout */
+    .reader-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      flex: none;
+      z-index: 50;
+      background: var(--color-bg-elevated);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--color-border);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .top-bar-center {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: var(--color-accent);
+      text-decoration: none;
+    }
+
+    .serie-title {
+      font-weight: 600;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    .chapter-info {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--color-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--color-accent);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--color-bg-elevated);
+      color: var(--color-fg);
+      border-color: var(--color-border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--color-border);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--color-fg);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--color-bg-elevated);
+    }
+
+    .btn-icon {
+      padding: 0.5rem;
+    }
+
+    /* Reader Viewport */
+    .reader-viewport {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      container-type: size;
+      overflow: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y pinch-zoom;
+      background: var(--color-bg);
+    }
+
+    .reader-viewport > section.hidden {
+      display: none;
+    }
+
+    #pagesContainer, #westernContainer, #longStripContainer {
+      width: min(100%, 720px);
+    }
+
+    /* Pages Layout (RTL - Japanese) */
+    .reader-pages {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      gap: 1.5rem;
+      min-height: 100%;
+      direction: rtl; /* RTL for Japanese */
+    }
+
+    .reader-pages .page-container {
+      direction: ltr; /* Reset for content */
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .reader-pages .page-image {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      background: var(--color-bg-elevated);
+      object-fit: contain;
+    }
+
+    /* Long Strip Layout (Vertical Scroll - Korean Webtoon) */
+    .reader-long-strip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      gap: 0;
+    }
+
+    .reader-long-strip .page-container {
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .reader-long-strip .page-image {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--color-bg-elevated);
+      object-fit: contain;
+    }
+
+    /* Western Layout (LTR - Western Comics) */
+    .reader-western {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      gap: 1.5rem;
+      min-height: 100%;
+      direction: ltr; /* LTR for Western */
+    }
+
+    .reader-western .page-container {
+      direction: ltr;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .reader-western .page-image {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      background: var(--color-bg-elevated);
+      object-fit: contain;
+    }
+
+    .page-image {
+      aspect-ratio: 45 / 64;
+      object-fit: contain;
+    }
+
+    .reader-viewport[data-fit="height"] :is(.reader-pages, .reader-western) .page-image {
+      height: calc(100cqh - 4rem);
+      width: auto;
+      max-width: 100%;
+      margin-inline: auto;
+    }
+
+    .reader-viewport[data-fit="contain"] :is(.reader-pages, .reader-western) .page-image {
+      max-height: calc(100cqh - 4rem);
+    }
+
+    .page-error {
+      display: grid;
+      min-height: 12rem;
+      place-content: center;
+      gap: 1rem;
+      text-align: center;
+    }
+
+    .keyboard-hints, .touch-hints {
+      pointer-events: none;
+    }
+
+    /* Bottom Bar */
+    .bottom-bar {
+      flex: none;
+      z-index: 50;
+      background: var(--color-bg-elevated);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--color-border);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .progress-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .progress-label {
+      font-size: 0.75rem;
+      color: var(--color-muted);
+      white-space: nowrap;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 4px;
+      background: var(--color-border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--color-accent);
+      border-radius: 2px;
+      transition: width var(--transition-normal);
+    }
+
+    .layout-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .layout-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0.5rem;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--color-muted);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .layout-btn:hover {
+      background: var(--color-bg-elevated);
+      color: var(--color-fg);
+    }
+
+    .layout-btn.active {
+      color: var(--color-accent);
+      background: rgba(139, 92, 246, 0.1);
+      border-color: var(--color-accent);
+    }
+
+    .settings-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0.5rem;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--color-muted);
+      border: 1px solid var(--color-border);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .settings-btn:hover {
+      background: var(--color-bg-elevated);
+      color: var(--color-fg);
+    }
+
+    /* Settings Panel (Modal) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      border: 0;
+      color: inherit;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay[open] {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .modal-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 1.125rem;
+    }
+
+    .modal-close {
+      padding: 0.5rem;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--color-muted);
+      border: none;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .modal-close:hover {
+      background: var(--color-bg);
+      color: var(--color-fg);
+    }
+
+    .setting-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .setting-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--color-fg);
+    }
+
+    .setting-description {
+      font-size: 0.75rem;
+      color: var(--color-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .radio-option:hover {
+      background: var(--color-bg);
+      border-color: var(--color-muted);
+    }
+
+    .radio-option:has(input:checked) {
+      border-color: var(--color-accent);
+      background: rgba(139, 92, 246, 0.05);
+    }
+
+    .radio-option input {
+      appearance: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      border: 2px solid var(--color-border);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition-fast);
+    }
+
+    .radio-option input:checked {
+      border-color: var(--color-accent);
+      background: var(--color-accent);
+    }
+
+    .radio-option input:checked::after {
+      content: '';
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: white;
+    }
+
+    .radio-option label {
+      cursor: pointer;
+      font-size: 0.875rem;
+      color: var(--color-fg);
+    }
+
+    .toggle-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .toggle-option:hover {
+      background: var(--color-bg);
+    }
+
+    .toggle-option input {
+      appearance: none;
+      width: 2.5rem;
+      height: 1.25rem;
+      background: var(--color-border);
+      border-radius: 9999px;
+      position: relative;
+      transition: all var(--transition-fast);
+    }
+
+    .toggle-option input:checked {
+      background: var(--color-accent);
+    }
+
+    .toggle-option input::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 0.875rem;
+      height: 0.875rem;
+      background: white;
+      border-radius: 50%;
+      transition: transform var(--transition-fast);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .toggle-option input:checked::after {
+      transform: translateX(1.25rem);
+    }
+
+    /* Chapter Selector Dropdown */
+    .chapter-selector {
+      position: relative;
+    }
+
+    .chapter-selector-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--color-bg-elevated);
+      color: var(--color-fg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .chapter-selector-btn:hover {
+      border-color: var(--color-accent);
+    }
+
+    .chapter-dropdown {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 0.5rem;
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      min-width: 240px;
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: all var(--transition-fast);
+    }
+
+    .chapter-dropdown.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .chapter-dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      color: var(--color-fg);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .chapter-dropdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .chapter-dropdown-item:hover {
+      background: var(--color-bg);
+    }
+
+    .chapter-dropdown-item.active {
+      color: var(--color-accent);
+      background: rgba(139, 92, 246, 0.05);
+    }
+
+    .chapter-dropdown-item .team-badge {
+      font-size: 0.75rem;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      background: rgba(139, 92, 246, 0.1);
+      color: var(--color-accent);
+      font-weight: 500;
+    }
+
+    /* Team/Release Switcher */
+    .release-switcher {
+      position: relative;
+    }
+
+    .release-switcher-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--color-bg-elevated);
+      color: var(--color-fg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .release-switcher-btn:hover {
+      border-color: var(--color-accent);
+    }
+
+    .release-dropdown {
+      position: absolute;
+      bottom: 100%;
+      right: 0;
+      margin-bottom: 0.5rem;
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      min-width: 280px;
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: all var(--transition-fast);
+    }
+
+    .release-dropdown.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .release-dropdown-header {
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .release-dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      color: var(--color-fg);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .release-dropdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .release-dropdown-item:hover {
+      background: var(--color-bg);
+    }
+
+    .release-dropdown-item.active {
+      color: var(--color-accent);
+      background: rgba(139, 92, 246, 0.05);
+    }
+
+    .release-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+    }
+
+    .release-team {
+      font-weight: 500;
+    }
+
+    .release-lang {
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+
+    .release-badge {
+      font-size: 0.75rem;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      background: rgba(139, 92, 246, 0.1);
+      color: var(--color-accent);
+      font-weight: 500;
+    }
+
+    /* Keyboard hints */
+    .keyboard-hints {
+      display: none;
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.5rem;
+      box-shadow: var(--shadow-lg);
+      z-index: 40;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    .keyboard-hints.visible {
+      display: block;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(1rem);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+
+    .hints-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .hint-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+
+    .hint-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2rem;
+      height: 1.5rem;
+      padding: 0 0.5rem;
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-family: 'Space Grotesk', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--color-fg);
+    }
+
+    /* Touch hints for mobile */
+    .touch-hints {
+      display: none;
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.5rem;
+      box-shadow: var(--shadow-lg);
+      z-index: 40;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    .touch-hints.visible {
+      display: block;
+    }
+
+    /* Loading state */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--color-bg);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      flex-direction: column;
+      opacity: 1;
+      visibility: visible;
+      transition: all var(--transition-normal);
+    }
+
+    .loading-overlay.hidden {
+      display: none;
+    }
+
+    .spinner {
+      width: 3rem;
+      height: 3rem;
+      border: 3px solid var(--color-border);
+      border-top-color: var(--color-accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .top-bar {
+        padding: 0.5rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .top-bar-center {
+        order: 3;
+        flex-basis: 100%;
+      }
+
+      .serie-title {
+        max-width: min(60vw, 200px);
+      }
+
+      .bottom-bar {
+        padding: 0.5rem;
+      }
+
+      .progress-container {
+        order: 3;
+        width: 100%;
+        margin-top: 0.5rem;
+      }
+
+      .modal {
+        margin: 1rem;
+        max-height: calc(100vh - 2rem);
+      }
+    }
+
+    /* Print styles */
+    @media print {
+      .top-bar, .bottom-bar, .modal-overlay, .keyboard-hints, .touch-hints {
+        display: none !important;
+      }
+
+      .reader-viewport {
+        overflow: visible;
+        height: auto;
+      }
+
+      .reader-pages, .reader-long-strip, .reader-western {
+        overflow: visible;
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-overlay" id="loadingOverlay" role="status" aria-label="Loading reader">
+    <div class="spinner" aria-hidden="true"></div>
+    <span class="muted">Loading chapter…</span>
+  </div>
+
+  <div class="reader-container">
+    <!-- Top Bar -->
+    <header class="top-bar" role="banner">
+      <div class="top-bar-left">
+        <a href="#" class="logo" aria-label="NYXO home">NYXO</a>
+        <span class="muted" aria-hidden="true">/</span>
+        <span class="serie-title" id="serieTitle">NYXO Demo</span>
+      </div>
+
+      <div class="top-bar-center">
+        <div class="chapter-info">
+          <span id="chapterInfo">Chapter 1000</span>
+          <span class="muted" aria-hidden="true">|</span>
+          <span id="pageInfo">Page 1 of 19</span>
+        </div>
+      </div>
+
+      <div class="top-bar-right">
+        <div class="chapter-selector" id="chapterSelector">
+          <button class="chapter-selector-btn" id="chapterSelectorBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Select chapter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span id="chapterSelectorLabel">Ch. 1000</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="chapter-dropdown" id="chapterDropdown" role="listbox" aria-label="Chapters">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="release-switcher" id="releaseSwitcher">
+          <button class="release-switcher-btn" id="releaseSwitcherBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Switch release">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span id="releaseSwitcherLabel">Demo team (PT)</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="release-dropdown" id="releaseDropdown" role="listbox" aria-label="Available releases">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <button class="btn btn-ghost btn-icon settings-btn" id="settingsBtn" aria-label="Reader settings" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Reader Viewport -->
+      <main class="reader-viewport" id="readerViewport" tabindex="0" aria-label="Manga reader">
+        <!-- Pages Layout (Japanese - RTL) -->
+        <section class="reader-pages hidden" id="readerPages" aria-label="Right-to-left pages">
+          <div id="pagesContainer">
+            <!-- Pages rendered here -->
+          </div>
+        </section>
+
+        <!-- Long Strip Layout (Korean Webtoon - Vertical) -->
+        <section class="reader-long-strip hidden" id="readerLongStrip" aria-label="Vertical scroll reader">
+          <div id="longStripContainer">
+            <!-- Pages rendered here -->
+          </div>
+        </section>
+
+        <!-- Western Layout (LTR - Western Comics) -->
+        <section class="reader-western hidden" id="readerWestern" aria-label="Left-to-right pages">
+          <div id="westernContainer">
+            <!-- Pages rendered here -->
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Bar -->
+      <footer class="bottom-bar" role="contentinfo">
+        <div class="progress-container" aria-label="Reading progress">
+          <span class="progress-label" id="progressLabel">0%</span>
+          <div class="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Chapter progress">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="layout-controls" role="group" aria-label="Reading layouts">
+          <button class="layout-btn active" data-layout="pages" aria-label="Manga pages (right to left)" aria-pressed="true" title="Manga pages (RTL)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="18" rx="2" ry="2"></rect>
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+            </svg>
+          </button>
+          <button class="layout-btn" data-layout="long_strip" aria-label="Vertical scroll" aria-pressed="false" title="Vertical scroll">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="18" rx="2" ry="2"></rect>
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+              <line x1="2" y1="9" x2="22" y2="9"></line>
+              <line x1="2" y2="15" y2="15" x2="22"></line>
+            </svg>
+          </button>
+          <button class="layout-btn" data-layout="western" aria-label="Western pages (left to right)" aria-pressed="false" title="Western pages (LTR)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="18" rx="2" ry="2"></rect>
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+            </svg>
+          </button>
+        </div>
+
+        <button class="btn btn-ghost btn-icon settings-btn" id="bottomSettingsBtn" aria-label="Reader settings" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1.51-1H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </footer>
+    </div>
+
+    <!-- Settings Modal -->
+    <dialog class="modal-overlay" id="settingsModal" aria-labelledby="modalTitle">
+      <div class="modal">
+        <header class="modal-header">
+          <h2 class="modal-title" id="modalTitle">Reader settings</h2>
+          <button class="modal-close" id="modalClose" aria-label="Close settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </header>
+
+        <div class="modal-body">
+          <!-- Reading Layout -->
+          <div class="setting-group">
+            <label class="setting-label" for="readingLayout">Reading layout</label>
+            <p class="setting-description">The series sets the default layout. A release can override it.</p>
+            <div class="radio-group" role="radiogroup" aria-label="Reading layout">
+              <label class="radio-option">
+                <input type="radio" name="readingLayout" value="pages" checked>
+                <span>Manga pages (RTL)</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="readingLayout" value="long_strip">
+                <span>Vertical scroll (webtoon)</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="readingLayout" value="western">
+                <span>Western pages (LTR)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Reading Direction -->
+          <div class="setting-group">
+            <label class="setting-label">Reading direction</label>
+            <p class="setting-description">Sets the navigation direction for paginated layouts.</p>
+            <div class="radio-group" role="radiogroup" aria-label="Reading direction">
+              <label class="radio-option">
+                <input type="radio" name="readingDirection" value="rtl" checked>
+                <span>Right to left (manga default)</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="readingDirection" value="ltr">
+                <span>Left to right (western default)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Fit Mode -->
+          <div class="setting-group">
+            <label class="setting-label">Image fit</label>
+            <p class="setting-description">Choose how images fit the screen.</p>
+            <div class="radio-group" role="radiogroup" aria-label="Image fit">
+              <label class="radio-option">
+                <input type="radio" name="fitMode" value="width" checked>
+                <span>Fit to width</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="fitMode" value="height">
+                <span>Fit to height</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="fitMode" value="contain">
+                <span>Fit within the screen</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Preload Pages -->
+          <div class="setting-group">
+            <label class="setting-label">Preload pages</label>
+            <p class="setting-description">Choose how many upcoming pages to load in advance.</p>
+            <div class="radio-group" role="radiogroup" aria-label="Preload pages">
+              <label class="radio-option">
+                <input type="radio" name="preloadPages" value="0">
+                <span>Off</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="preloadPages" value="1" checked>
+                <span>1 page</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="preloadPages" value="2">
+                <span>2 pages (default)</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="preloadPages" value="3">
+                <span>3 pages</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Long Strip Gap -->
+          <div class="setting-group">
+            <label class="setting-label">Vertical page spacing</label>
+            <p class="setting-description">Sets the gap between pages in vertical scroll mode.</p>
+            <div class="radio-group" role="radiogroup" aria-label="Vertical page spacing">
+              <label class="radio-option">
+                <input type="radio" name="longStripGap" value="0" checked>
+                <span>No gap (default)</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="longStripGap" value="8">
+                <span>8px</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="longStripGap" value="16">
+                <span>16px</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="longStripGap" value="24">
+                <span>24px</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Full Color Override -->
+          <div class="setting-group">
+            <label class="toggle-option">
+              <span>Force full color (override the series setting)</span>
+              <input type="checkbox" id="forceFullColor" role="switch">
+            </label>
+          </div>
+
+          <!-- Keyboard Navigation -->
+          <div class="setting-group">
+            <label class="toggle-option">
+              <span>Keyboard navigation</span>
+              <input type="checkbox" id="keyboardNav" checked role="switch">
+            </label>
+          </div>
+
+          <!-- Touch Navigation -->
+          <div class="setting-group">
+            <label class="toggle-option">
+              <span>Touch navigation</span>
+              <input type="checkbox" id="touchNav" checked role="switch">
+            </label>
+          </div>
+
+          <!-- Double Tap Zoom -->
+          <div class="setting-group">
+            <label class="toggle-option">
+              <span>Double-tap to zoom</span>
+              <input type="checkbox" id="doubleTapZoom" checked role="switch">
+            </label>
+          </div>
+
+          <!-- Scroll Restoration -->
+          <div class="setting-group">
+            <label class="toggle-option">
+              <span>Resume from the last reading position</span>
+              <input type="checkbox" id="scrollRestoration" checked role="switch">
+            </label>
+          </div>
+
+          <!-- Reduced Motion -->
+          <div class="setting-group">
+            <label class="toggle-option">
+              <span>Reduce motion</span>
+              <input type="checkbox" id="reducedMotion" role="switch">
+            </label>
+          </div>
+
+          <!-- Theme -->
+          <div class="setting-group">
+            <label class="setting-label">Theme</label>
+            <p class="setting-description">System follows your device preference.</p>
+            <div class="radio-group" role="radiogroup" aria-label="Theme">
+              <label class="radio-option">
+                <input type="radio" name="theme" value="system" checked>
+                <span>System (default)</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="theme" value="dark">
+                <span>Dark</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="theme" value="light">
+                <span>Light</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Keyboard Hints (Desktop) -->
+    <div class="keyboard-hints" id="keyboardHints" role="complementary" aria-label="Keyboard shortcuts">
+      <div class="hints-grid">
+        <div class="hint-item"><kbd class="hint-key">←</kbd> <span>Next page (RTL)</span></div>
+        <div class="hint-item"><kbd class="hint-key">→</kbd> <span>Previous page (RTL)</span></div>
+        <div class="hint-item"><kbd class="hint-key">↑</kbd> <span>Scroll up / previous page in vertical mode</span></div>
+        <div class="hint-item"><kbd class="hint-key">↓</kbd> <span>Scroll down / next page in vertical mode</span></div>
+        <div class="hint-item"><kbd class="hint-key">Space</kbd> <span>Next page</span></div>
+        <div class="hint-item"><kbd class="hint-key">Shift+Space</kbd> <span>Previous page</span></div>
+        <div class="hint-item"><kbd class="hint-key">Home</kbd> <span>First page</span></div>
+        <div class="hint-item"><kbd class="hint-key">End</kbd> <span>Last page</span></div>
+        <div class="hint-item"><kbd class="hint-key">C</kbd> <span>Select chapter</span></div>
+        <div class="hint-item"><kbd class="hint-key">R</kbd> <span>Switch release</span></div>
+        <div class="hint-item"><kbd class="hint-key">S</kbd> <span>Settings</span></div>
+        <div class="hint-item"><kbd class="hint-key">F</kbd> <span>Full screen</span></div>
+        <div class="hint-item"><kbd class="hint-key">?</kbd> <span>Show or hide shortcuts</span></div>
+      </div>
+    </div>
+
+    <!-- Touch Hints (Mobile) -->
+    <div class="touch-hints" id="touchHints" role="complementary" aria-label="Touch gestures">
+      <div class="hints-grid">
+        <div class="hint-item">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:1.5rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:0.7rem;">👆</span>
+          <span>Tap either side to turn the page</span>
+        </div>
+        <div class="hint-item">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:1.5rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:0.7rem;">👆👆</span>
+          <span>Double-tap to zoom</span>
+        </div>
+        <div class="hint-item">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:1.5rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:0.7rem;">🤏</span>
+          <span>Pinch to zoom</span>
+        </div>
+        <div class="hint-item">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:1.5rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:0.7rem;">👈</span>
+          <span>Swipe up or down to scroll</span>
+        </div>
+      </div>
+    </div>
+
+  <script>
+    // ============================================
+    // NYXO READER PROTOTYPE - J6
+    // Single-file HTML prototype for logic validation
+    // ============================================
+
+    (function() {
+      'use strict';
+
+      // ============================================
+      // STATE MANAGEMENT
+      // ============================================
+
+      const state = {
+        // Chapter data
+        serie: {
+          id: 'serie-001',
+          title: 'NYXO Demo',
+          readingLayout: 'pages',
+          isFullColor: false,
+          readingDirection: 'rtl'
+        },
+        chapter: {
+          id: 'chapter-1000',
+          number: '1000',
+          title: 'The First Release',
+          pageCount: 19
+        },
+        releases: [
+          { id: 'rel-001', teamName: 'Demo team', language: 'pt', readingLayoutOverride: null },
+          { id: 'rel-002', teamName: 'Vertical team', language: 'pt', readingLayoutOverride: 'long_strip' },
+          { id: 'rel-003', teamName: 'Western team', language: 'en', readingLayoutOverride: 'western' }
+        ],
+        currentRelease: null,
+        pages: [],
+
+        // Reading state
+        currentLayout: 'pages', // pages | long_strip | western
+        currentPage: 0,
+        readingDirection: 'rtl', // rtl | ltr
+        fitMode: 'width', // width | height | contain
+        preloadPages: 2,
+        longStripGap: 0,
+        forceFullColor: false,
+        keyboardNav: true,
+        touchNav: true,
+        doubleTapZoom: true,
+        scrollRestoration: true,
+        reducedMotion: false,
+        theme: 'system', // system | dark | light
+
+        // UI state
+        settingsTrigger: null
+      };
+
+      // ============================================
+      // DOM ELEMENTS
+      // ============================================
+
+      const els = {
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        readerViewport: document.getElementById('readerViewport'),
+        readerPages: document.getElementById('readerPages'),
+        readerLongStrip: document.getElementById('readerLongStrip'),
+        readerWestern: document.getElementById('readerWestern'),
+        longStripContainer: document.getElementById('longStripContainer'),
+        chapterInfo: document.getElementById('chapterInfo'),
+        pageInfo: document.getElementById('pageInfo'),
+        progressFill: document.getElementById('progressFill'),
+        progressLabel: document.getElementById('progressLabel'),
+        chapterSelectorBtn: document.getElementById('chapterSelectorBtn'),
+        chapterDropdown: document.getElementById('chapterDropdown'),
+        releaseSwitcherBtn: document.getElementById('releaseSwitcherBtn'),
+        releaseSwitcherLabel: document.getElementById('releaseSwitcherLabel'),
+        releaseDropdown: document.getElementById('releaseDropdown'),
+        settingsBtn: document.getElementById('settingsBtn'),
+        bottomSettingsBtn: document.getElementById('bottomSettingsBtn'),
+        settingsModal: document.getElementById('settingsModal'),
+        modalClose: document.getElementById('modalClose'),
+        layoutBtns: document.querySelectorAll('.layout-btn'),
+        keyboardHints: document.getElementById('keyboardHints'),
+        touchHints: document.getElementById('touchHints')
+      };
+
+      // ============================================
+      // MOCK DATA GENERATION
+      // ============================================
+
+      function generateMockPages(count) {
+        const colors = ['#3f2c64', '#243f63', '#194b45', '#634356'];
+        return Array.from({ length: count }, (_, index) => {
+          const number = index + 1;
+          const color = colors[index % colors.length];
+          const image = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1024" viewBox="0 0 720 1024">
+            <rect width="720" height="1024" fill="#171420"/>
+            <rect x="48" y="48" width="624" height="358" rx="16" fill="${color}"/>
+            <circle cx="${200 + (index % 5) * 73}" cy="214" r="80" fill="#f5e8ff" opacity=".75"/>
+            <path d="M48 406l140-118 82 77 130-108 145 99 127-92v142z" fill="#171420" opacity=".52"/>
+            <rect x="48" y="428" width="294" height="356" rx="16" fill="${color}"/>
+            <rect x="362" y="428" width="310" height="356" rx="16" fill="#312940"/>
+            <path d="M142 699l53-191 72 191zm316-145h128v28H458zm0 54h90v28h-90z" fill="#e9d5ff" opacity=".65"/>
+            <text x="360" y="896" fill="#faf5ff" font-size="64" text-anchor="middle" font-family="sans-serif">${number}</text>
+            <text x="360" y="950" fill="#d8c9e8" font-size="20" text-anchor="middle" font-family="sans-serif">NYXO DEMO</text>
+          </svg>`;
+          return { number, src: `data:image/svg+xml,${encodeURIComponent(image)}`, alt: `Chapter ${state.chapter.number}, page ${number}` };
+        });
+      }
+
+      // ============================================
+      // INITIALIZATION
+      // ============================================
+
+      function init() {
+        state.pages = generateMockPages(state.chapter.pageCount);
+        state.currentRelease = state.releases[0];
+        state.currentLayout = state.currentRelease.readingLayoutOverride || state.serie.readingLayout;
+        state.readingDirection = state.serie.readingDirection;
+
+        loadSettings();
+        applyAppearance();
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+        populateDropdowns();
+        setupEventListeners();
+        restoreReadingPosition(0);
+        els.loadingOverlay.classList.add('hidden');
+
+        try {
+          if (!localStorage.getItem('nyxo-hints-shown')) {
+            const hints = matchMedia('(pointer: coarse)').matches ? els.touchHints : els.keyboardHints;
+            hints.classList.add('visible');
+            setTimeout(() => hints.classList.remove('visible'), 3500);
+            localStorage.setItem('nyxo-hints-shown', 'true');
+          }
+        } catch {
+          // The reader also works when browser storage is unavailable.
+        }
+      }
+
+      // ============================================
+      // SETTINGS PERSISTENCE
+      // ============================================
+
+      function loadSettings() {
+        try {
+          const saved = localStorage.getItem('nyxo-reader-settings');
+          if (saved) {
+            const settings = JSON.parse(saved);
+            Object.assign(state, settings);
+          }
+        } catch (e) {
+          console.warn('[NYXO Reader] Failed to load settings:', e);
+        }
+      }
+
+      function saveSettings() {
+        try {
+          const settings = {
+            currentLayout: state.currentLayout,
+            readingDirection: state.readingDirection,
+            fitMode: state.fitMode,
+            preloadPages: state.preloadPages,
+            longStripGap: state.longStripGap,
+            forceFullColor: state.forceFullColor,
+            keyboardNav: state.keyboardNav,
+            touchNav: state.touchNav,
+            doubleTapZoom: state.doubleTapZoom,
+            scrollRestoration: state.scrollRestoration,
+            reducedMotion: state.reducedMotion,
+            theme: state.theme
+          };
+          localStorage.setItem('nyxo-reader-settings', JSON.stringify(settings));
+        } catch (e) {
+          console.warn('[NYXO Reader] Failed to save settings:', e);
+        }
+      }
+
+      function applyAppearance() {
+        const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = state.theme === 'system' ? systemTheme : state.theme;
+        document.documentElement.toggleAttribute('data-reduced-motion', state.reducedMotion);
+      }
+
+      // ============================================
+      // DROPDOWN POPULATION
+      // ============================================
+
+      function populateDropdowns() {
+        // Chapter dropdown (mock - single chapter for demo)
+        els.chapterDropdown.innerHTML = `
+          <div class="chapter-dropdown-item active" data-chapter="${state.chapter.number}" role="option" aria-selected="true">
+            <span>Chapter ${state.chapter.number} – ${state.chapter.title}</span>
+          </div>
+        `;
+
+        // Release dropdown
+        els.releaseDropdown.innerHTML = `
+          <div class="release-dropdown-header">Available releases</div>
+          ${state.releases.map(rel => `
+            <div class="release-dropdown-item ${rel === state.currentRelease ? 'active' : ''}" data-release="${rel.id}" role="option" aria-selected="${rel === state.currentRelease}">
+              <div class="release-info">
+                <span class="release-team">${rel.teamName}</span>
+                <span class="release-lang">${rel.language.toUpperCase()}</span>
+              </div>
+              <span class="release-badge">${rel === state.currentRelease ? 'Current' : 'Available'}</span>
+            </div>
+          `).join('')}
+        `;
+      }
+
+      // ============================================
+      // RENDERING
+      // ============================================
+
+      function renderReader() {
+        const readerEl = getCurrentReaderElement();
+        [els.readerPages, els.readerLongStrip, els.readerWestern].forEach(reader => {
+          reader.classList.toggle('hidden', reader !== readerEl);
+          reader.firstElementChild.replaceChildren();
+        });
+        readerEl.dir = state.readingDirection;
+        els.readerViewport.dataset.fit = state.fitMode;
+        if (state.currentLayout === 'long_strip') {
+          els.longStripContainer.replaceChildren(...state.pages.map(createPageElement));
+        } else {
+          readerEl.firstElementChild.append(createPageElement(state.pages[state.currentPage]));
+        }
+      }
+
+      function getCurrentReaderElement() {
+        switch (state.currentLayout) {
+          case 'pages': return els.readerPages;
+          case 'long_strip': return els.readerLongStrip;
+          case 'western': return els.readerWestern;
+        }
+      }
+
+      function createPageElement(page) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'page-container';
+        wrapper.dataset.page = page.number;
+        if (state.currentLayout === 'long_strip' && page.number < state.pages.length) {
+          wrapper.style.marginBottom = `${state.longStripGap}px`;
+        }
+        const image = new Image(720, 1024);
+        image.alt = page.alt;
+        image.className = 'page-image';
+        image.addEventListener('error', () => {
+          const error = document.createElement('div');
+          error.className = 'page-error';
+          const message = document.createElement('p');
+          message.setAttribute('role', 'status');
+          message.textContent = `Page ${page.number} could not load.`;
+          const retry = document.createElement('button');
+          retry.className = 'btn btn-secondary';
+          retry.type = 'button';
+          retry.textContent = 'Try again';
+          retry.addEventListener('click', () => wrapper.replaceWith(createPageElement(page)));
+          error.append(message, retry);
+          wrapper.replaceChildren(error);
+        }, { once: true });
+        wrapper.append(image);
+        image.src = page.src;
+        return wrapper;
+      }
+
+      function updateUI() {
+        // Update page info
+        els.pageInfo.textContent = `Page ${state.currentPage + 1} of ${state.pages.length}`;
+
+        // Update progress
+        const progress = ((state.currentPage + 1) / state.pages.length) * 100;
+        els.progressFill.style.width = `${progress}%`;
+        els.progressFill.parentElement.setAttribute('aria-valuenow', Math.round(progress));
+        els.progressLabel.textContent = `${Math.round(progress)}%`;
+
+        // Update chapter info
+        els.chapterInfo.textContent = `Chapter ${state.chapter.number}${state.chapter.title ? ` - ${state.chapter.title}` : ''}`;
+
+        // Update release switcher label
+        if (state.currentRelease) {
+          els.releaseSwitcherLabel.textContent = `${state.currentRelease.teamName} (${state.currentRelease.language.toUpperCase()})`;
+        }
+
+        // Update layout buttons
+        els.layoutBtns.forEach(btn => {
+          const isActive = btn.dataset.layout === state.currentLayout;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', isActive);
+        });
+
+        // Update modal settings to match state
+        syncModalToState();
+      }
+
+      // ============================================
+      // NAVIGATION
+      // ============================================
+
+      function navigatePage(targetIndex) {
+        const clamped = Math.max(0, Math.min(targetIndex, state.pages.length - 1));
+        if (clamped === state.currentPage) return;
+
+        state.currentPage = clamped;
+        if (state.currentLayout !== 'long_strip') renderReader();
+        scrollToCurrentPage();
+        updateUI();
+        saveScrollPosition();
+      }
+
+      function nextPage() {
+        navigatePage(state.currentPage + 1);
+      }
+
+      function prevPage() {
+        navigatePage(state.currentPage - 1);
+      }
+
+      function firstPage() {
+        navigatePage(0);
+      }
+
+      function lastPage() {
+        navigatePage(state.pages.length - 1);
+      }
+
+      function currentPageTop() {
+        if (state.currentLayout !== 'long_strip' || state.currentPage === 0) return 0;
+        return els.longStripContainer.children[state.currentPage].offsetTop;
+      }
+
+      function scrollToCurrentPage(offset = 0) {
+        els.readerViewport.scrollTo({ top: currentPageTop() + offset, left: 0, behavior: 'instant' });
+      }
+
+      function getPositionKey() {
+        return `nyxo-reader-scroll:${state.chapter.id}:${state.currentRelease.id}:${state.currentLayout}`;
+      }
+
+      // ============================================
+      // SCROLL POSITION PERSISTENCE
+      // ============================================
+
+      function saveScrollPosition() {
+        if (!state.scrollRestoration) return;
+
+        try {
+          const offset = Math.max(0, els.readerViewport.scrollTop - currentPageTop());
+          localStorage.setItem(getPositionKey(), JSON.stringify({ page: state.currentPage, offset }));
+        } catch {
+          // Without storage, reading still works for this visit.
+        }
+      }
+
+      function restoreReadingPosition(fallbackPage) {
+        let position;
+        try {
+          if (state.scrollRestoration) position = JSON.parse(localStorage.getItem(getPositionKey()));
+        } catch {
+          // A missing or invalid position falls back to the current page.
+        }
+        const savedPage = position?.page;
+        state.currentPage = Number.isInteger(savedPage) && savedPage >= 0 && savedPage < state.pages.length ? savedPage : fallbackPage;
+        renderReader();
+        scrollToCurrentPage(Math.max(0, Number(position?.offset) || 0));
+        updateUI();
+      }
+
+      function onReaderScroll() {
+        if (state.currentLayout === 'long_strip') {
+          const viewport = els.readerViewport;
+          const pages = [...els.longStripContainer.children];
+          const atEnd = viewport.scrollTop > 0 && viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+          const index = atEnd ? pages.length - 1 : pages.findLastIndex(page => page.offsetTop <= viewport.scrollTop + 1);
+          const page = Math.max(0, index);
+          if (state.currentPage !== page) {
+            state.currentPage = page;
+            updateUI();
+          }
+        }
+        saveScrollPosition();
+      }
+
+      // ============================================
+      // LAYOUT SWITCHING
+      // ============================================
+
+      function switchLayout(layout) {
+        if (layout === state.currentLayout) return;
+
+        saveScrollPosition();
+        state.currentLayout = layout;
+        state.readingDirection = layout === 'pages' ? state.serie.readingDirection : 'ltr';
+        restoreReadingPosition(state.currentPage);
+        saveSettings();
+      }
+
+      // ============================================
+      // SETTINGS MODAL
+      // ============================================
+
+      function openSettings(trigger = els.settingsBtn) {
+        state.settingsTrigger = trigger;
+        syncModalToState();
+        els.settingsModal.showModal();
+        trigger.setAttribute('aria-expanded', 'true');
+        els.modalClose.focus();
+      }
+
+      function closeSettings() {
+        els.settingsModal.close();
+        state.settingsTrigger?.setAttribute('aria-expanded', 'false');
+        state.settingsTrigger?.focus();
+      }
+
+      function syncModalToState() {
+        const values = {
+          readingLayout: state.currentLayout,
+          readingDirection: state.readingDirection,
+          fitMode: state.fitMode,
+          preloadPages: state.preloadPages,
+          longStripGap: state.longStripGap,
+          theme: state.theme
+        };
+        els.settingsModal.querySelectorAll('input[type="radio"]').forEach(input => {
+          input.checked = input.value === String(values[input.name]);
+        });
+
+        els.settingsModal.querySelectorAll('input[type="checkbox"]').forEach(input => {
+          input.checked = state[input.id];
+        });
+      }
+
+      function applySettingsFromModal() {
+        const offset = Math.max(0, els.readerViewport.scrollTop - currentPageTop());
+        const values = Object.fromEntries([...els.settingsModal.querySelectorAll('input[type="radio"]:checked')]
+          .map(input => [input.name, input.value]));
+        els.settingsModal.querySelectorAll('input[type="checkbox"]').forEach(input => {
+          state[input.id] = input.checked;
+        });
+        state.fitMode = values.fitMode;
+        state.preloadPages = Number(values.preloadPages);
+        state.longStripGap = Number(values.longStripGap);
+        state.theme = values.theme;
+        applyAppearance();
+
+        if (values.readingLayout !== state.currentLayout) {
+          switchLayout(values.readingLayout);
+        } else {
+          state.readingDirection = values.readingDirection;
+          renderReader();
+          scrollToCurrentPage(offset);
+          updateUI();
+          saveScrollPosition();
+          saveSettings();
+        }
+      }
+
+      // ============================================
+      // DROPDOWN HANDLING
+      // ============================================
+
+      function toggleDropdown(dropdown, button, isOpen) {
+        const dropdowns = [els.chapterDropdown, els.releaseDropdown];
+        dropdowns.forEach(d => {
+          if (d !== dropdown) {
+            d.classList.remove('open');
+          }
+        });
+
+        const isOpening = !dropdown.classList.contains('open');
+        dropdown.classList.toggle('open', isOpening);
+        button.setAttribute('aria-expanded', isOpening);
+
+        // Close other dropdowns
+        if (isOpening) {
+          dropdowns.forEach(d => {
+            if (d !== dropdown) d.classList.remove('open');
+          });
+        }
+      }
+
+      function closeAllDropdowns() {
+        [els.chapterDropdown, els.releaseDropdown].forEach(d => d.classList.remove('open'));
+        [els.chapterSelectorBtn, els.releaseSwitcherBtn].forEach(b => b?.setAttribute('aria-expanded', 'false'));
+      }
+
+      // ============================================
+      // KEYBOARD HINTS
+      // ============================================
+
+      function hideKeyboardHints() {
+        els.keyboardHints.classList.remove('visible');
+        els.touchHints.classList.remove('visible');
+      }
+
+      function toggleKeyboardHints() {
+        els.keyboardHints.classList.toggle('visible');
+      }
+
+      // ============================================
+      // EVENT LISTENERS
+      // ============================================
+
+      function setupEventListeners() {
+        // Layout buttons
+        els.layoutBtns.forEach(btn => {
+          btn.addEventListener('click', () => switchLayout(btn.dataset.layout));
+        });
+
+        // Chapter selector dropdown
+        els.chapterSelectorBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleDropdown(els.chapterDropdown, els.chapterSelectorBtn);
+        });
+
+        // Release switcher dropdown
+        els.releaseSwitcherBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleDropdown(els.releaseDropdown, els.releaseSwitcherBtn);
+        });
+
+        // Chapter dropdown items (delegated)
+        els.chapterDropdown.addEventListener('click', (e) => {
+          const item = e.target.closest('.chapter-dropdown-item');
+          if (item) {
+            // In real app, would navigate to chapter
+            closeAllDropdowns();
+          }
+        });
+
+        // Release dropdown items (delegated)
+        els.releaseDropdown.addEventListener('click', (e) => {
+          const item = e.target.closest('.release-dropdown-item');
+          if (item) {
+            const releaseId = item.dataset.release;
+            const release = state.releases.find(r => r.id === releaseId);
+            if (release && release !== state.currentRelease) {
+              saveScrollPosition();
+              state.currentRelease = release;
+              state.currentLayout = release.readingLayoutOverride || state.serie.readingLayout;
+              state.readingDirection = state.currentLayout === 'pages' ? state.serie.readingDirection : 'ltr';
+              populateDropdowns();
+              restoreReadingPosition(0);
+            }
+            closeAllDropdowns();
+          }
+        });
+
+        // Settings modal
+        els.settingsBtn.addEventListener('click', () => openSettings(els.settingsBtn));
+        els.bottomSettingsBtn.addEventListener('click', () => openSettings(els.bottomSettingsBtn));
+        els.modalClose.addEventListener('click', closeSettings);
+        els.settingsModal.addEventListener('cancel', (event) => {
+          event.preventDefault();
+          closeSettings();
+        });
+        els.settingsModal.addEventListener('click', (e) => {
+          if (e.target === els.settingsModal) closeSettings();
+        });
+
+        // Modal form handling
+        els.settingsModal.addEventListener('change', applySettingsFromModal);
+
+        // Close on Escape
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!els.settingsModal.open) closeAllDropdowns();
+            hideKeyboardHints();
+          }
+        });
+
+        // Click outside to close dropdowns
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.chapter-selector') && !e.target.closest('.release-switcher')) {
+            closeAllDropdowns();
+          }
+        });
+
+        // Scroll listener for progress and position saving
+        els.readerViewport.addEventListener('scroll', onReaderScroll, { passive: true });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', handleKeydown);
+
+        // Touch handling
+        setupTouchHandling();
+
+        // Visibility change (save position on tab switch)
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) saveScrollPosition();
+        });
+
+        // Before unload
+        window.addEventListener('pagehide', saveScrollPosition);
+
+        // Theme change listener
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        mediaQuery.addEventListener('change', () => {
+          if (state.theme === 'system') {
+            applyAppearance();
+          }
+        });
+      }
+
+      // ============================================
+      // KEYBOARD NAVIGATION
+      // ============================================
+
+      function handleKeydown(e) {
+        if (!state.keyboardNav || els.settingsModal.open || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+        if (e.key === ' ' && e.target.closest('a, button')) return;
+
+        const isVertical = state.currentLayout === 'long_strip';
+        const rtl = !isVertical && state.readingDirection === 'rtl';
+        const viewport = els.readerViewport;
+
+        switch (e.key) {
+          case 'ArrowRight':
+            e.preventDefault();
+            navigatePage(state.currentPage + (rtl ? -1 : 1));
+            break;
+
+          case 'ArrowLeft':
+            e.preventDefault();
+            navigatePage(state.currentPage + (rtl ? 1 : -1));
+            break;
+
+          case 'ArrowUp':
+            e.preventDefault();
+            if (isVertical) {
+              prevPage();
+            } else {
+              viewport.scrollBy({ top: -100 });
+            }
+            break;
+
+          case 'ArrowDown':
+            e.preventDefault();
+            if (isVertical) {
+              nextPage();
+            } else {
+              viewport.scrollBy({ top: 100 });
+            }
+            break;
+
+          case ' ':
+          case 'Spacebar':
+            e.preventDefault();
+            navigatePage(state.currentPage + (e.shiftKey ? -1 : 1));
+            break;
+
+          case 'PageUp':
+            e.preventDefault();
+            viewport.scrollBy({ top: -viewport.clientHeight * 0.9 });
+            break;
+
+          case 'PageDown':
+            e.preventDefault();
+            viewport.scrollBy({ top: viewport.clientHeight * 0.9 });
+            break;
+
+          case 'Home':
+            e.preventDefault();
+            firstPage();
+            break;
+
+          case 'End':
+            e.preventDefault();
+            lastPage();
+            break;
+
+          case 'c':
+          case 'C':
+            e.preventDefault();
+            els.chapterSelectorBtn.click();
+            break;
+
+          case 'r':
+          case 'R':
+            e.preventDefault();
+            els.releaseSwitcherBtn.click();
+            break;
+
+          case 's':
+          case 'S':
+            e.preventDefault();
+            openSettings();
+            break;
+
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+
+          case '?':
+            e.preventDefault();
+            toggleKeyboardHints();
+            break;
+        }
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen();
+        }
+      }
+
+      // ============================================
+      // TOUCH HANDLING
+      // ============================================
+
+      function setupTouchHandling() {
+        const viewport = els.readerViewport;
+        let start;
+        let pendingTap;
+        let lastTap;
+
+        function navigateFromEdge(x) {
+          if (state.currentLayout === 'long_strip') return;
+          const bounds = viewport.getBoundingClientRect();
+          const ratio = (x - bounds.left) / bounds.width;
+          if (ratio > 0.35 && ratio < 0.65) return;
+          const leftSide = ratio <= 0.35;
+          const forward = state.readingDirection === 'rtl' ? leftSide : !leftSide;
+          navigatePage(state.currentPage + (forward ? 1 : -1));
+        }
+
+        viewport.addEventListener('click', event => {
+          if (event.target.closest('button') || event.sourceCapabilities?.firesTouchEvents) return;
+          navigateFromEdge(event.clientX);
+        });
+        viewport.addEventListener('touchstart', event => {
+          start = event.touches.length === 1 ? event.touches[0] : undefined;
+        }, { passive: true });
+        viewport.addEventListener('touchcancel', () => { start = undefined; });
+        viewport.addEventListener('touchend', event => {
+          const origin = start;
+          start = undefined;
+          if (!state.touchNav || !origin || event.touches.length || event.target.closest('button')) return;
+
+          const touch = event.changedTouches[0];
+          const deltaX = touch.clientX - origin.clientX;
+          const deltaY = touch.clientY - origin.clientY;
+          if (state.currentLayout !== 'long_strip' && Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            event.preventDefault();
+            clearTimeout(pendingTap);
+            lastTap = undefined;
+            const forward = state.readingDirection === 'rtl' ? deltaX < 0 : deltaX > 0;
+            navigatePage(state.currentPage + (forward ? 1 : -1));
+            return;
+          }
+          if (Math.hypot(deltaX, deltaY) > 12) return; // Leave vertical scrolling to the browser.
+
+          event.preventDefault();
+          const image = event.target.closest('img');
+          if (!state.doubleTapZoom || !image) {
+            navigateFromEdge(touch.clientX);
+            return;
+          }
+          if (lastTap === image) {
+            clearTimeout(pendingTap);
+            lastTap = undefined;
+            zoomAtPoint(image, touch.clientX, touch.clientY);
+            return;
+          }
+          lastTap = image;
+          pendingTap = setTimeout(() => {
+            lastTap = undefined;
+            if (image.isConnected) navigateFromEdge(touch.clientX);
+          }, 260);
+        }, { passive: false });
+      }
+
+      function zoomAtPoint(img, clientX, clientY) {
+        // Simple zoom toggle
+        if (img.style.transform && img.style.transform.includes('scale')) {
+          img.style.transform = '';
+          img.style.transformOrigin = '';
+        } else {
+          const rect = img.getBoundingClientRect();
+          const x = (clientX - rect.left) / rect.width * 100;
+          const y = (clientY - rect.top) / rect.height * 100;
+          img.style.transformOrigin = `${x}% ${y}%`;
+          img.style.transform = 'scale(2)';
+        }
+      }
+
+      // ============================================
+      // START
+      // ============================================
+
+      // Wait for DOM ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+
+    })();
+  </script>
+</body>
+</html>

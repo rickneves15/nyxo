@@ -1,6 +1,6 @@
 # ADR-001: Two Repositories, No Monorepo
 
-**Status:** Accepted
+**Status:** Superseded by [D3 — Monorepo transition](https://github.com/rickneves15/nyxo/issues/14) on 2026-12-04
 **Date:** May 2026
 
 ## Context
