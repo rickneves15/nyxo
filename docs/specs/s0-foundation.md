@@ -43,6 +43,7 @@ Set up a pnpm workspace containing a NestJS API and a Next.js web app. Provide a
 | Required configuration missing or invalid | The relevant app or setup command exits with a useful message that names the invalid setting without printing credentials. |
 | Empty local or CI database | The migration tooling connects to the separate PostgreSQL 16 container and completes its baseline verification without LocalStack RDS or existing developer data. Re-running the check does not require manual cleanup or create duplicate records. |
 | Infrastructure check in local development and CI | The minimal CDK package synthesizes without deploying. The smoke check verifies the emulator gateway and calls S3 over its explicit local endpoint without contacting a real AWS account. CI waits for the service container's gateway before invoking the smoke check. Report this separately from the database check. |
+| LocalStack gateway is unreachable or its health endpoint does not return HTTP 200 | The smoke command exits unsuccessfully, identifies the gateway address, and does not attempt the S3 request. |
 | Pull request with an introduced quality or startup failure | The relevant CI check fails with enough information to identify the failing gate. |
 
 ## Testing decisions

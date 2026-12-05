@@ -5,7 +5,7 @@
 **Branch:** `research/f2-cost-estimation`  
 **Status:** Complete — Ready for Review
 
-> This report preserves the original cost comparison. The [revised F2 decision](https://github.com/rickneves15/nyxo/issues/10#issuecomment-7401340443) made AWS the target starting in V1. For the pilot, the [current S0 setup](../packages/infra/README.md) uses a globally installed LocalStack emulator for S3, a disposable S3 service in CI, and a separate PostgreSQL 16 container.
+> This report preserves the original cost comparison. The [revised F2 decision](https://github.com/rickneves15/nyxo/issues/10#issuecomment-7401340443) made AWS the target starting in V1. See the [current S0 setup](../packages/infra/README.md) for global LocalStack installation and the separate database service.
 
 ---
 

@@ -2,8 +2,9 @@
 set -euo pipefail
 
 endpoint=http://127.0.0.1:4566
-if ! curl --noproxy '*' --fail --silent --show-error --max-time 5 \
-  --output /dev/null "$endpoint/_localstack/health"; then
+if ! status=$(curl --noproxy '*' --fail --silent --show-error --max-time 5 \
+  --output /dev/null --write-out '%{http_code}' "$endpoint/_localstack/health") ||
+  [[ "$status" != 200 ]]; then
   printf 'LocalStack gateway is not ready at %s. Check that the emulator is running.\n' \
     "$endpoint" >&2
   exit 1

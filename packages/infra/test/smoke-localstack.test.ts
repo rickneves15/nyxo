@@ -5,30 +5,38 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 
-test("the S3 smoke check reports an unreachable LocalStack gateway", (context) => {
-  const commands = mkdtempSync(join(tmpdir(), "nyxo-localstack-"));
-  context.after(() => rmSync(commands, { recursive: true, force: true }));
+const unavailableGatewayResponses = [
+  { name: "the gateway is unreachable", response: "exit 7" },
+  { name: "the gateway redirects the health request", response: "printf 302" },
+];
 
-  writeFileSync(join(commands, "curl"), "#!/bin/sh\nexit 7\n", { mode: 0o700 });
-  writeFileSync(
-    join(commands, "aws"),
-    "#!/bin/sh\nprintf 'S3 is reachable\\n'\n",
-    {
+for (const { name, response } of unavailableGatewayResponses) {
+  test(`the S3 smoke check fails when ${name}`, (context) => {
+    const stubBinDir = mkdtempSync(join(tmpdir(), "nyxo-localstack-"));
+    context.after(() => rmSync(stubBinDir, { recursive: true, force: true }));
+
+    writeFileSync(join(stubBinDir, "curl"), `#!/bin/sh\n${response}\n`, {
       mode: 0o700,
-    },
-  );
+    });
+    writeFileSync(join(stubBinDir, "aws"), "#!/bin/sh\necho S3\n", {
+      mode: 0o700,
+    });
 
-  const result = spawnSync("bash", ["scripts/smoke-localstack.sh"], {
-    cwd: join(__dirname, ".."),
-    encoding: "utf8",
-    env: { ...process.env, PATH: `${commands}${delimiter}${process.env.PATH}` },
+    const result = spawnSync("bash", ["scripts/smoke-localstack.sh"], {
+      cwd: join(__dirname, ".."),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${stubBinDir}${delimiter}${process.env.PATH}`,
+      },
+    });
+
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      /LocalStack gateway is not ready at http:\/\/127\.0\.0\.1:4566/,
+    );
+    assert.equal(result.stdout, "");
   });
-
-  assert.ifError(result.error);
-  assert.equal(result.status, 1);
-  assert.match(
-    result.stderr,
-    /LocalStack gateway is not ready at http:\/\/127\.0\.0\.1:4566/,
-  );
-  assert.equal(result.stdout, "");
-});
+}
