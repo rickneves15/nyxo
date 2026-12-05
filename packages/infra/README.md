@@ -24,11 +24,9 @@ With Bash and AWS CLI v2 available, run from the workspace root:
 pnpm --filter @nyxo/infra smoke:local
 ```
 
-The smoke check calls `ListBuckets` from the host at the explicit endpoint `http://127.0.0.1:4566` using dummy AWS credentials. An empty bucket list is valid.
+The smoke check calls `ListBuckets` from the host at `http://127.0.0.1:4566` using dummy AWS credentials. It connects directly even when an HTTP proxy is configured. An empty bucket list is valid.
 
-If you use the Compose `localstack` service as an alternative to `lstk`, it needs a [LocalStack Hobby auth token](https://docs.localstack.cloud/aws/getting-started/auth-token/) in `LOCALSTACK_AUTH_TOKEN` and uses the same port.
-
-For GitHub Actions, store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. The S3 job runs on same-repository pull requests; fork and Dependabot pull requests run synthesis and the PostgreSQL check without the token.
+For GitHub Actions, store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. The S3 job runs on same-repository pull requests except those opened by Dependabot. Fork and Dependabot pull requests still run synthesis and the PostgreSQL check.
 
 ## Check PostgreSQL
 
@@ -44,4 +42,4 @@ For a client running on the host, use `DATABASE_URL=postgresql://nyxo:nyxo@127.0
 PGPASSWORD=nyxo psql postgresql://nyxo@127.0.0.1:5432/nyxo -v ON_ERROR_STOP=1 -Atc 'SELECT 1'
 ```
 
-Stop the Compose services with `docker compose -f packages/infra/compose.yaml down`. The PostgreSQL volume is retained. Manage the global LocalStack instance separately with `lstk`.
+Stop PostgreSQL with `docker compose -f packages/infra/compose.yaml down`. The PostgreSQL volume is retained. Manage the global LocalStack instance separately with `lstk`.

@@ -51,7 +51,6 @@ jobs:
     runs-on: ubuntu-latest
     services:
       localstack:
-        # Keep the emulator version aligned with packages/infra/compose.yaml.
         image: localstack/localstack:2026.11.0
         env:
           LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}

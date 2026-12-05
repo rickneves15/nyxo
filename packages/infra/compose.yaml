@@ -1,14 +1,6 @@
 name: nyxo-foundation
 
 services:
-  localstack:
-    image: localstack/localstack:2026.11.0
-    environment:
-      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
-      SERVICES: s3
-    ports:
-      - "127.0.0.1:4566:4566"
-
   postgres:
     # PostgreSQL 16.6 from bitnami/postgresql; the latest tag tracks a newer major.
     image: bitnami/postgresql@sha256:233f361c5819c180b600d110d7da953bea6f1a00764752643ffb7b78ba85c628
