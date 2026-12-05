@@ -1,4 +1,22 @@
 {
   "name": "@nyxo/infra",
-  "private": true
+  "private": true,
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "smoke:local": "docker compose exec -T localstack awslocal --endpoint-url http://127.0.0.1:4566 s3api list-buckets",
+    "synth": "cdk synth",
+    "synth:local": "cdklocal synth",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --project tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.278.0",
+    "constructs": "10.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "aws-cdk": "2.1149.0",
+    "aws-cdk-local": "3.1.0",
+    "tsx": "^4.23.0"
+  }
 }

@@ -1,7 +1,14 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["*.json", "apps/**", "packages/**"]
+    "includes": [
+      "*.json",
+      "apps/**",
+      "packages/**",
+      "!packages/infra/cdk.context.json",
+      "!!packages/infra/cdk.out",
+      "!!packages/infra/dist"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
