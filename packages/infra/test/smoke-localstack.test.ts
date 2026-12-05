@@ -5,20 +5,38 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 
-const unavailableGatewayResponses = [
-  { name: "the gateway is unreachable", response: "exit 7" },
-  { name: "the gateway redirects the health request", response: "printf 302" },
+const gatewayError =
+  /LocalStack gateway is not ready at http:\/\/127\.0\.0\.1:4566/;
+const failureCases = [
+  {
+    name: "the gateway is unreachable",
+    health: "exit 7",
+    s3: "echo S3",
+    error: gatewayError,
+  },
+  {
+    name: "the gateway redirects the health request",
+    health: "printf 302",
+    s3: "echo S3",
+    error: gatewayError,
+  },
+  {
+    name: "the endpoint returns an invalid S3 response",
+    health: "printf 200",
+    s3: "printf '{}'",
+    error: /LocalStack S3 returned an invalid ListBuckets response/,
+  },
 ];
 
-for (const { name, response } of unavailableGatewayResponses) {
+for (const { name, health, s3, error } of failureCases) {
   test(`the S3 smoke check fails when ${name}`, (context) => {
     const stubBinDir = mkdtempSync(join(tmpdir(), "nyxo-localstack-"));
     context.after(() => rmSync(stubBinDir, { recursive: true, force: true }));
 
-    writeFileSync(join(stubBinDir, "curl"), `#!/bin/sh\n${response}\n`, {
+    writeFileSync(join(stubBinDir, "curl"), `#!/bin/sh\n${health}\n`, {
       mode: 0o700,
     });
-    writeFileSync(join(stubBinDir, "aws"), "#!/bin/sh\necho S3\n", {
+    writeFileSync(join(stubBinDir, "aws"), `#!/bin/sh\n${s3}\n`, {
       mode: 0o700,
     });
 
@@ -33,10 +51,7 @@ for (const { name, response } of unavailableGatewayResponses) {
 
     assert.ifError(result.error);
     assert.equal(result.status, 1);
-    assert.match(
-      result.stderr,
-      /LocalStack gateway is not ready at http:\/\/127\.0\.0\.1:4566/,
-    );
+    assert.match(result.stderr, error);
     assert.equal(result.stdout, "");
   });
 }

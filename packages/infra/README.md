@@ -40,7 +40,7 @@ With Bash, `curl`, and [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userg
 pnpm --filter @nyxo/infra smoke:local
 ```
 
-The check verifies `/_localstack/health` and then calls S3 `ListBuckets` at `http://127.0.0.1:4566` with dummy AWS credentials. Both requests bypass configured HTTP proxies. An empty bucket list is valid. S0 does not deploy a bucket or require other emulated AWS services.
+The check verifies `/_localstack/health` and then calls S3 `ListBuckets` at `http://127.0.0.1:4566` with dummy AWS credentials. Both requests bypass configured HTTP proxies. The S3 response must contain a bucket list, which can be empty. S0 does not deploy a bucket or require other emulated AWS services.
 
 ### GitHub Actions
 
