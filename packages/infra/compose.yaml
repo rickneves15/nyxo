@@ -1,0 +1,27 @@
+name: nyxo-foundation
+
+services:
+  postgres:
+    # PostgreSQL 16.6 from bitnami/postgresql; the latest tag tracks a newer major.
+    image: bitnami/postgresql@sha256:233f361c5819c180b600d110d7da953bea6f1a00764752643ffb7b78ba85c628
+    environment:
+      POSTGRESQL_DATABASE: nyxo
+      POSTGRESQL_USERNAME: nyxo
+      POSTGRESQL_PASSWORD: nyxo
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/bitnami/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$${POSTGRESQL_PASSWORD}" psql -h 127.0.0.1
+          -U "$${POSTGRESQL_USERNAME}" -d "$${POSTGRESQL_DATABASE}"
+          -v ON_ERROR_STOP=1 -Atc 'SELECT 1'
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

@@ -30,8 +30,9 @@ Set up a pnpm workspace containing a NestJS API and a Next.js web app. Provide a
 - B1 includes the API health check, baseline quality checks, CI, and Drizzle. [ADR-003](../adr/ADR-003-drizzle-over-prisma.md) preserves the ORM choice; its Neon connection assumptions have been superseded. D2 identifies PostgreSQL 16 as the target.
 - The proposed HTTP smoke contract retains the `GET /v1/health` path from the [legacy API bootstrap spec](../archive/api/specs/SPEC-07-init-nyxo-api.md). A running API returns `200` with a machine-readable success status. Additional response fields and any separate dependency-readiness check need confirmation if consumers require them.
 - Biome provides baseline formatting and lint checks. Document the commands and minimum configuration once so local development and CI can run the same checks.
-- D2 and D3 establish LocalStack for development and CI checks, and AWS CDK with AWS staging and production for V1. S0 includes a minimal CDK package and a LocalStack smoke check. S0 does not need to define or synthesize the full V1 stack; introduce resources when a slice needs them.
-- Run PostgreSQL 16 in a separate container in local development and pull-request CI. Drizzle connects directly to that PostgreSQL instance. LocalStack handles the AWS smoke check independently; V1 still targets RDS PostgreSQL on AWS.
+- D2 and D3 establish LocalStack for development and CI checks, and AWS CDK with AWS staging and production for V1. [TKT-S0-02](https://github.com/rickneves15/nyxo/issues/26) uses a minimal CDK stack and a LocalStack Hobby S3 smoke check. Introduce V1 resources when a slice needs them; use a separate local service when the required AWS service is unavailable on Hobby.
+- Run PostgreSQL 16 in a separate container using a pinned `bitnami/postgresql` image in local development and pull-request CI. Drizzle connects directly to that PostgreSQL instance. V1 still targets RDS PostgreSQL on AWS.
+- See the [S0 infrastructure setup](../../packages/infra/README.md) for synthesis, reuse of the globally configured LocalStack instance in local development, the CI token prerequisite, and the separate PostgreSQL connectivity check.
 
 ## Scenarios and acceptance criteria
 

@@ -1,0 +1,4 @@
+{
+  "app": "pnpm exec tsx bin/nyxo-infra.ts",
+  "versionReporting": false
+}
