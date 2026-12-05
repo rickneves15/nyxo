@@ -60,6 +60,11 @@ jobs:
           SERVICES: s3
         ports:
           - "127.0.0.1:4566:4566"
+        options: >-
+          --health-cmd "python3 -c \"from urllib.request import urlopen; urlopen('http://127.0.0.1:4566/_localstack/health', timeout=2)\""
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

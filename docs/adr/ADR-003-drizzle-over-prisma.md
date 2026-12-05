@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** May 2026
 
-> The ORM decision still stands. [D2](https://github.com/rickneves15/nyxo/issues/13) replaced the Neon and Render assumptions below; database connectivity must be specified for the current AWS and local environments.
+> The ORM decision still stands. [D2](https://github.com/rickneves15/nyxo/issues/13) replaced the Neon and Render assumptions below. In S0, Drizzle connects directly to the [separate PostgreSQL 16 service](../../packages/infra/README.md#check-postgresql) in development and CI.
 
 ## Context
 

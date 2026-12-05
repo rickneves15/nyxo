@@ -3,6 +3,8 @@
 **Status:** Superseded by [D2 — LocalStack and AWS for V1](https://github.com/rickneves15/nyxo/issues/13) on 2026-12-04
 **Date:** May 2026
 
+> See the [S0 infrastructure setup](../../packages/infra/README.md) for direct connections to the separate PostgreSQL 16 container and for the global LocalStack installation used for the AWS check.
+
 ## Context
 
 NYXO needs a PostgreSQL database. Candidates considered: Neon, Supabase, Railway, self-hosted on Render.
