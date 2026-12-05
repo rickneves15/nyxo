@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "tsc --project tsconfig.json",
-    "smoke:local": "docker compose exec -T localstack awslocal --endpoint-url http://127.0.0.1:4566 s3api list-buckets",
+    "smoke:local": "bash scripts/smoke-localstack.sh",
     "synth": "cdk synth",
     "synth:local": "cdklocal synth",
     "test": "tsx --test test/*.test.ts",

@@ -6,7 +6,7 @@ export class NyxoInfraStack extends Stack {
   constructor(scope: Construct, id: string) {
     super(scope, id);
 
-    new Bucket(this, "SmokeBucket", {
+    new Bucket(this, "DevelopmentBucket", {
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
     });
   }
