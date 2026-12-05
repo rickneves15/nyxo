@@ -4,6 +4,8 @@
 **Branch:** `research/f3-market-references`  
 **Status:** Research Complete — No PR
 
+> This report preserves the original market research. Its numbered PRD references refer to the [archived PRD v6](../docs/archive/prd-v6.md). Use the [current PRD](../docs/prd.md) for delivery scope: partnerships, scheduled publication, and webhooks are outside V1.
+
 ---
 
 ## Executive Summary
