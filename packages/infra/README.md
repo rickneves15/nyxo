@@ -25,7 +25,7 @@ pnpm --filter @nyxo/infra smoke:local
 
 The smoke check calls `ListBuckets` at the explicit endpoint `http://127.0.0.1:4566`. An empty bucket list is valid.
 
-In GitHub Actions, set the `LOCALSTACK_AUTH_TOKEN` repository secret. The S3 job runs on same-repository pull requests; fork and Dependabot pull requests run synthesis and the PostgreSQL check without the token.
+For GitHub Actions, store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. The S3 job runs on same-repository pull requests; fork and Dependabot pull requests run synthesis and the PostgreSQL check without the token.
 
 ## Check PostgreSQL
 
