@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/pnpm-setup
       - run: pnpm lint
-      - run: pnpm -r --if-present run lint
+      - run: pnpm -r run lint
 
   typecheck:
     name: Type check

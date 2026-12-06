@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "tsc --project tsconfig.json",
+    "lint": "biome check .",
     "smoke:local": "bash scripts/smoke-localstack.sh",
     "synth": "cdk synth",
     "synth:local": "cdklocal synth",

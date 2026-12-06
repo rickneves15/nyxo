@@ -62,7 +62,7 @@ To run the quality checks locally:
 
 ```sh
 pnpm lint
-pnpm -r --if-present run lint
+pnpm -r run lint
 pnpm -r run typecheck
 node --test .github/scripts/affected-workspaces.test.mjs
 pnpm -r run test
