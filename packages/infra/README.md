@@ -44,7 +44,42 @@ The check verifies `/_localstack/health` and then calls S3 `ListBuckets` at `htt
 
 ### GitHub Actions
 
-The S3 job uses a pinned, disposable LocalStack service container with `SERVICES=s3`. GitHub Actions waits for its gateway health check before running the same smoke command over the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. The job runs on same-repository pull requests except those opened by Dependabot. Fork and Dependabot pull requests are eligible for synthesis and the PostgreSQL check. For forks of a private repository, those jobs run only when the repository allows workflows from fork pull requests.
+[Foundation CI](../../.github/workflows/ci.yml) runs on pull requests, pushes to `main` or `develop`, pushes of `v*` tags, and manual dispatches. The workflow compares changed files on pull requests and branch pushes:
+
+| Workspace | Changes that select it                                                        |
+| --------- | ----------------------------------------------------------------------------- |
+| API       | `apps/api/**`, `packages/types/**`, `packages/config/**`, `packages/infra/**` |
+| Web       | `apps/web/**`, `packages/types/**`, `packages/config/**`, `packages/ui/**`    |
+| Packages  | `packages/**`                                                                 |
+
+GitHub Actions files and shared root configuration select all three groups. Manual runs, version tags, and branch pushes whose previous commit is unavailable also check the entire workspace. Changes outside the filters, such as documentation-only edits, stop after workspace detection.
+
+CI runs Biome from the root and runs package lint scripts where present, then type checks, tests, and builds the selected workspaces. The build also synthesizes the development stack with `cdklocal`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs (including infrastructure coverage when infra tests run), build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
+
+PostgreSQL runs independently of the quality gates whenever CI selects a workspace. The S3 job is also independent and runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
+
+To run the quality checks locally:
+
+```sh
+pnpm lint
+pnpm -r --if-present run lint
+pnpm -r run typecheck
+node --test .github/scripts/affected-workspaces.test.mjs
+pnpm -r run test
+pnpm -r run build
+pnpm --filter @nyxo/infra synth:local
+```
+
+#### AWS release configuration
+
+The AWS release plan uses `main` for staging and `v*` tags for production. Deployment remains pending the AWS stacks and deployable API and web apps. The current workflow builds and verifies the S0 foundation without AWS credentials.
+
+When the deployment jobs are added, configure these values in the relevant GitHub deployment environment:
+
+- `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: AWS credentials for the deployment account.
+- `AWS_REGION`: AWS region for CDK and app deployment.
+- `STAGING_*` and `PROD_*`: environment-specific configuration and secrets defined by the AWS stacks and app deployment contracts.
+- `SENTRY_DSN` and `JWT_SECRETS`: runtime configuration for monitoring and JWT signing when those capabilities are introduced.
 
 ## Check PostgreSQL
 

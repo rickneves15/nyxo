@@ -1,0 +1,20 @@
+name: Set up pnpm workspace
+description: Install the locked workspace dependencies with Node.js 24.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version: "24"
+        cache: pnpm
+    - uses: actions/cache@v6
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
+    - shell: bash
+      run: pnpm install --frozen-lockfile

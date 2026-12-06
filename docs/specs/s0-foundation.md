@@ -26,6 +26,7 @@ Set up a pnpm workspace containing a NestJS API and a Next.js web app. Provide a
 ## Implementation decisions
 
 - D3 establishes one pnpm workspace and a shared CI pipeline. The API and web are separate apps within it. Disposable prototypes stay outside the production app build and its acceptance checks.
+- [TKT-S0-04](https://github.com/rickneves15/nyxo/issues/28) adds workspace path filters to [Foundation CI](../../packages/infra/README.md#github-actions). AWS deployment awaits the V1 stacks and deployable apps; the release plan uses `main` for staging and `v*` tags for production.
 - D1 establishes a NestJS API with four DDD layers for product modules, REST/OpenAPI as the API direction, and a Next.js web app. S0 proves startup; domain modules and their contracts arrive with the slices that use them.
 - B1 includes the API health check, baseline quality checks, CI, and Drizzle. [ADR-003](../adr/ADR-003-drizzle-over-prisma.md) preserves the ORM choice; its Neon connection assumptions have been superseded. D2 identifies PostgreSQL 16 as the target.
 - The proposed HTTP smoke contract retains the `GET /v1/health` path from the [legacy API bootstrap spec](../archive/api/specs/SPEC-07-init-nyxo-api.md). A running API returns `200` with a machine-readable success status. Additional response fields and any separate dependency-readiness check need confirmation if consumers require them.

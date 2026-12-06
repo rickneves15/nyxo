@@ -1,40 +1,136 @@
 name: Foundation CI
 
 on:
+  push:
+    branches: [main, develop]
+    tags: ["v*"]
   pull_request:
-    paths:
-      - ".github/workflows/ci.yml"
-      - "apps/**"
-      - "packages/**"
-      - ".npmrc"
-      - "biome.json"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  quality:
-    name: Quality and CDK synthesis
+  changes:
+    name: Detect affected workspaces
+    runs-on: ubuntu-latest
+    outputs:
+      filters: ${{ steps.select.outputs.filters }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select pnpm workspace filters
+        id: select
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          base="$BEFORE"
+          if [[ "$EVENT" == "pull_request" ]]; then
+            # Compare the checked-out test merge to the PR's target parent.
+            base=HEAD^1
+          fi
+
+          if [[ "$EVENT" == "workflow_dispatch" || "$REF_TYPE" == "tag" ]] ||
+             [[ -z "$base" ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            filters=$(node .github/scripts/affected-workspaces.mjs --all)
+          else
+            filters=$(git diff --name-only --no-renames -z "$base" HEAD -- |
+              node .github/scripts/affected-workspaces.mjs)
+          fi
+          printf 'filters=%s\n' "$filters" >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: Lint
+    needs: changes
+    if: needs.changes.outputs.filters != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
         with:
-          node-version: "24"
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm-setup
       - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - run: pnpm -r --if-present run lint
+
+  typecheck:
+    name: Type check
+    needs: [changes, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm-setup
+      - shell: bash
+        env:
+          FILTERS: ${{ needs.changes.outputs.filters }}
+        run: |
+          read -ra filters <<< "$FILTERS"
+          pnpm -r "${filters[@]}" --if-present run typecheck
+
+  test:
+    name: Test
+    needs: [changes, typecheck]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm-setup
+      - name: Run tests and record reports
+        shell: bash
+        env:
+          FILTERS: ${{ needs.changes.outputs.filters }}
+        run: |
+          read -ra filters <<< "$FILTERS"
+          mkdir -p "$RUNNER_TEMP/test-results"
+          node --test .github/scripts/affected-workspaces.test.mjs 2>&1 |
+            tee "$RUNNER_TEMP/test-results/workflow.log"
+          pnpm -r "${filters[@]}" --if-present run test 2>&1 |
+            tee "$RUNNER_TEMP/test-results/workspace.log"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-reports-and-coverage
+          path: ${{ runner.temp }}/test-results
+
+  build:
+    name: Build and synthesize CDK
+    needs: [changes, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm-setup
+      - name: Build affected workspaces
+        shell: bash
+        env:
+          FILTERS: ${{ needs.changes.outputs.filters }}
+        run: |
+          read -ra filters <<< "$FILTERS"
+          pnpm -r "${filters[@]}" --if-present run build
       - run: pnpm --filter @nyxo/infra synth:local
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-outputs
+          include-hidden-files: true
+          path: |
+            apps/api/dist/
+            apps/web/.next/
+            !apps/web/.next/cache/**
+            packages/*/dist/
+            packages/infra/cdk.out/
 
   postgres:
     name: PostgreSQL connectivity
+    needs: changes
+    if: needs.changes.outputs.filters != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -47,7 +143,9 @@ jobs:
 
   localstack:
     name: LocalStack S3 smoke check
+    needs: changes
     if: >-
+      needs.changes.outputs.filters != '' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       github.actor != 'dependabot[bot]'

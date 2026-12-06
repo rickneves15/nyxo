@@ -6,7 +6,7 @@
     "smoke:local": "bash scripts/smoke-localstack.sh",
     "synth": "cdk synth",
     "synth:local": "cdklocal synth",
-    "test": "tsx --test test/*.test.ts",
+    "test": "tsx --test --experimental-test-coverage --test-coverage-include='lib/**/*.ts' test/*.test.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "dependencies": {
