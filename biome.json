@@ -3,11 +3,14 @@
   "files": {
     "includes": [
       "*.json",
+      ".github/scripts/**/*.mjs",
       "apps/**",
       "packages/**",
       "!packages/infra/cdk.context.json",
       "!!packages/infra/cdk.out",
-      "!!packages/infra/dist"
+      "!!packages/infra/coverage",
+      "!!packages/infra/dist",
+      "!!packages/infra/reports"
     ]
   },
   "formatter": {

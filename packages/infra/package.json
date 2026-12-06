@@ -7,7 +7,7 @@
     "smoke:local": "bash scripts/smoke-localstack.sh",
     "synth": "cdk synth",
     "synth:local": "cdklocal synth",
-    "test": "tsx --test --experimental-test-coverage --test-coverage-include='lib/**/*.ts' test/*.test.ts",
+    "test": "vitest run --coverage",
     "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -16,8 +16,10 @@
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
+    "@vitest/coverage-v8": "5.1.2",
     "aws-cdk": "2.1149.0",
     "aws-cdk-local": "3.1.0",
-    "tsx": "^4.23.0"
+    "tsx": "^4.23.0",
+    "vitest": "5.1.2"
   }
 }

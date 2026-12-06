@@ -88,16 +88,21 @@ jobs:
           FILTERS: ${{ needs.changes.outputs.filters }}
         run: |
           read -ra filters <<< "$FILTERS"
-          mkdir -p "$RUNNER_TEMP/test-results"
+          mkdir -p test-results
           node --test .github/scripts/affected-workspaces.test.mjs 2>&1 |
-            tee "$RUNNER_TEMP/test-results/workflow.log"
+            tee test-results/workflow.log
           pnpm -r "${filters[@]}" --if-present run test 2>&1 |
-            tee "$RUNNER_TEMP/test-results/workspace.log"
+            tee test-results/workspace.log
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: test-reports-and-coverage
-          path: ${{ runner.temp }}/test-results
+          path: |
+            test-results/
+            packages/*/reports/
+            packages/*/coverage/
+            apps/*/reports/
+            apps/*/coverage/
 
   build:
     name: Build and synthesize CDK

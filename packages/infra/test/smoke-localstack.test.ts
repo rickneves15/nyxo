@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 
 const gatewayError =
   /LocalStack gateway is not ready at http:\/\/127\.0\.0\.1:4566/;
@@ -29,9 +29,9 @@ const failureCases = [
 ];
 
 for (const { name, health, s3, error } of failureCases) {
-  test(`the S3 smoke check fails when ${name}`, (context) => {
+  test(`the S3 smoke check fails when ${name}`, ({ onTestFinished }) => {
     const stubBinDir = mkdtempSync(join(tmpdir(), "nyxo-localstack-"));
-    context.after(() => rmSync(stubBinDir, { recursive: true, force: true }));
+    onTestFinished(() => rmSync(stubBinDir, { recursive: true, force: true }));
 
     writeFileSync(join(stubBinDir, "curl"), `#!/bin/sh\n${health}\n`, {
       mode: 0o700,

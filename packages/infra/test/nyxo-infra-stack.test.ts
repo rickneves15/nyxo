@@ -1,6 +1,6 @@
-import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
+import { test } from "vitest";
 import { NyxoInfraStack } from "../lib/nyxo-infra-stack";
 
 test("the development stack synthesizes a private S3 bucket", () => {

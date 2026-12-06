@@ -28,7 +28,10 @@ test("package changes select the package group and its affected apps", () => {
     `${api} ${packages}`,
   );
   assert.equal(select(["packages/ui/src/card.tsx"]), `${web} ${packages}`);
-  assert.equal(select(["packages/types/src/index.ts"]), `${api} ${web} ${packages}`);
+  assert.equal(
+    select(["packages/types/src/index.ts"]),
+    `${api} ${web} ${packages}`,
+  );
   assert.equal(
     select(["packages/config/tsconfig.base.json"]),
     `${api} ${web} ${packages}`,
