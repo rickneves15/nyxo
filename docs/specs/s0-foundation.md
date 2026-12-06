@@ -30,9 +30,9 @@ Set up a pnpm workspace containing a NestJS API and a Next.js web app. Provide a
 - B1 includes the API health check, baseline quality checks, CI, and Drizzle. [ADR-003](../adr/ADR-003-drizzle-over-prisma.md) preserves the ORM choice; its Neon connection assumptions have been superseded. D2 identifies PostgreSQL 16 as the target.
 - The proposed HTTP smoke contract retains the `GET /v1/health` path from the [legacy API bootstrap spec](../archive/api/specs/SPEC-07-init-nyxo-api.md). A running API returns `200` with a machine-readable success status. Additional response fields and any separate dependency-readiness check need confirmation if consumers require them.
 - Biome provides baseline formatting and lint checks. Document the commands and minimum configuration once so local development and CI can run the same checks.
-- D2 and D3 establish LocalStack for development and CI checks, and AWS CDK with AWS staging and production for V1. [TKT-S0-02](https://github.com/rickneves15/nyxo/issues/26) uses a minimal CDK stack and a LocalStack Hobby S3 smoke check. Introduce V1 resources when a slice needs them; use a separate local service when the required AWS service is unavailable on Hobby.
+- D2 and D3 establish LocalStack for development and CI checks, and AWS CDK with AWS staging and production for V1. [TKT-S0-02](https://github.com/rickneves15/nyxo/issues/26) adds a minimal CDK stack and a LocalStack Hobby S3 smoke check. [TKT-S0-03](https://github.com/rickneves15/nyxo/issues/27) establishes a globally installed `lstk`-managed AWS emulator for development and a disposable, health-checked S3 service container for CI. Introduce V1 resources when a slice needs them; use a separate local service when the required AWS service is unavailable on Hobby.
 - Run PostgreSQL 16 in a separate container using a pinned `bitnami/postgresql` image in local development and pull-request CI. Drizzle connects directly to that PostgreSQL instance. V1 still targets RDS PostgreSQL on AWS.
-- See the [S0 infrastructure setup](../../packages/infra/README.md) for synthesis, reuse of the globally configured LocalStack instance in local development, the CI token prerequisite, and the separate PostgreSQL connectivity check.
+- See the [S0 infrastructure setup](../../packages/infra/README.md) for global installation, startup, synthesis, the CI token prerequisite, and the separate PostgreSQL connectivity check.
 
 ## Scenarios and acceptance criteria
 
@@ -42,7 +42,8 @@ Set up a pnpm workspace containing a NestJS API and a Next.js web app. Provide a
 | API and web running | The API health endpoint returns success and the web root returns a valid page. The web response is a startup check, independent of final UI design. |
 | Required configuration missing or invalid | The relevant app or setup command exits with a useful message that names the invalid setting without printing credentials. |
 | Empty local or CI database | The migration tooling connects to the separate PostgreSQL 16 container and completes its baseline verification without LocalStack RDS or existing developer data. Re-running the check does not require manual cleanup or create duplicate records. |
-| Infrastructure check in local development and CI | The minimal CDK package synthesizes, and an AWS API call using an explicit LocalStack endpoint verifies the emulator without contacting a real AWS account. Report this separately from the database check. |
+| Infrastructure check in local development and CI | The minimal CDK package synthesizes without deploying. The smoke check verifies the emulator gateway and gets a bucket list from S3 over its explicit local endpoint without contacting a real AWS account. The list can be empty. CI waits for the service container's gateway before invoking the smoke check. Report this separately from the database check. |
+| LocalStack gateway is unreachable or its health endpoint does not return HTTP 200 | The smoke command exits unsuccessfully, identifies the gateway address, and does not attempt the S3 request. |
 | Pull request with an introduced quality or startup failure | The relevant CI check fails with enough information to identify the failing gate. |
 
 ## Testing decisions
@@ -58,7 +59,7 @@ Test at the public entry points rather than via framework internals: HTTP for th
 
 ## Rationale for the local database
 
-The [LocalStack plan matrix](https://docs.localstack.cloud/aws/licensing/#service-coverage-clarification) excludes RDS from Hobby. A separate PostgreSQL container lets the migration check use the target database major version without requiring entitlement to LocalStack RDS. Confirm the LocalStack prerequisites in the setup documentation for the AWS check.
+The [LocalStack plan matrix](https://docs.localstack.cloud/aws/licensing/#service-coverage-clarification) excludes RDS, ElastiCache, and local state persistence from Hobby. A separate PostgreSQL container lets the migration check use the target database major version. The S3 smoke check needs no persisted state; Redis enters the local setup when a slice needs it.
 
 ## Legacy references
 

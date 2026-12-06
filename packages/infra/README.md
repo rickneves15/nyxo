@@ -16,17 +16,35 @@ pnpm --filter @nyxo/infra synth:local
 
 ## Check LocalStack Hobby
 
-Reuse the LocalStack instance managed by the globally installed [`lstk` CLI](https://docs.localstack.cloud/aws/getting-started/installation/#lstk). Check it with `lstk status`. If it is stopped, run `lstk start`, which uses your existing LocalStack login or prompts you to sign in. Use the default gateway port, `4566`.
+Install LocalStack for AWS once per developer machine. With [Docker](https://docs.docker.com/get-docker/) running and Node.js installed, install the [`lstk` CLI](https://docs.localstack.cloud/aws/getting-started/installation/#install-lstk) globally:
 
-With Bash and AWS CLI v2 available, run from the workspace root:
+```sh
+npm install --global @localstack/lstk
+lstk doctor
+```
+
+If you already have a global AWS emulator listening on port `4566`, reuse it. Check its status or start it if needed:
+
+```sh
+lstk status
+lstk start --type aws
+```
+
+On first start, sign in to LocalStack in the browser when prompted. Keep the default gateway port, `4566`. Use `lstk logs --follow` to follow the emulator logs, and `lstk stop` when you are done with the shared instance.
+
+The S0 smoke check works with a fresh emulator on Hobby. Local state persistence requires a [plan that supports it](https://docs.localstack.cloud/aws/licensing/#service-coverage-clarification). On such a plan, use `lstk start --type aws --persist` and `lstk restart --persist` to retain state across restarts. `lstk volume path` shows the storage location managed by the global CLI.
+
+With Bash, `curl`, and [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) available, run from the workspace root:
 
 ```sh
 pnpm --filter @nyxo/infra smoke:local
 ```
 
-The smoke check calls `ListBuckets` from the host at `http://127.0.0.1:4566` using dummy AWS credentials. It connects directly even when an HTTP proxy is configured. An empty bucket list is valid.
+The check verifies `/_localstack/health` and then calls S3 `ListBuckets` at `http://127.0.0.1:4566` with dummy AWS credentials. Both requests bypass configured HTTP proxies. The S3 response must contain a bucket list, which can be empty. S0 does not deploy a bucket or require other emulated AWS services.
 
-For GitHub Actions, store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. The S3 job runs on same-repository pull requests except those opened by Dependabot. Fork and Dependabot pull requests are eligible for synthesis and the PostgreSQL check. For forks of a private repository, those jobs run only when the repository allows workflows from fork pull requests.
+### GitHub Actions
+
+The S3 job uses a pinned, disposable LocalStack service container with `SERVICES=s3`. GitHub Actions waits for its gateway health check before running the same smoke command over the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. The job runs on same-repository pull requests except those opened by Dependabot. Fork and Dependabot pull requests are eligible for synthesis and the PostgreSQL check. For forks of a private repository, those jobs run only when the repository allows workflows from fork pull requests.
 
 ## Check PostgreSQL
 
