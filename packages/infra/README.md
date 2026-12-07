@@ -52,7 +52,7 @@ The check verifies `/_localstack/health` and then calls S3 `ListBuckets` at `htt
 | Web       | `apps/web/**`, `packages/types/**`, `packages/config/**`, `packages/ui/**`    |
 | Packages  | `packages/**`                                                                 |
 
-GitHub Actions files and shared root configuration select all three groups. Manual runs, version tags, and branch pushes whose previous commit is unavailable also check the entire workspace. Changes outside the filters, such as documentation-only edits, stop after workspace detection.
+GitHub Actions files and shared root configuration, including root JSON and JSONC files, select all three groups. Manual runs, version tags, and branch pushes whose previous commit is unavailable also check the entire workspace. Changes outside the filters, such as documentation-only edits, stop after workspace detection.
 
 CI runs Biome from the root and runs package lint scripts where present, then type checks, tests, and builds the selected workspaces. The build also synthesizes the development stack with `cdklocal`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs, JUnit and LCOV reports from the Vitest infrastructure suite when selected, build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
 

@@ -35,6 +35,13 @@ test('workflow and workspace changes select the entire workspace', () => {
   assert.equal(select([], ['--all']), all);
 });
 
+test('root JSON and JSONC changes select the entire workspace for lint', () => {
+  const all = `${api} ${web} ${packages}`;
+  assert.equal(select(['shared-config.json']), all);
+  assert.equal(select(['shared-config.jsonc']), all);
+  assert.equal(select(['docs/examples/shared-config.jsonc']), '');
+});
+
 test('unrelated files do not select a workspace', () => {
   assert.equal(select(['docs/guide.md', 'prototypes/web/app.tsx']), '');
   assert.equal(select([]), '');
