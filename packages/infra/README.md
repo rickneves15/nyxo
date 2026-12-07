@@ -58,7 +58,23 @@ CI runs Biome from the root and runs package lint scripts where present, then ty
 
 PostgreSQL runs independently of the quality gates whenever CI selects a workspace. The S3 job is also independent and runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
 
-To run the quality checks locally:
+#### Local quality checks
+
+From the repository root, run `pnpm lint`, which is shorthand for the CI command
+`pnpm biome check .`. To apply safe fixes along with formatting, run
+`pnpm biome check --write`; for formatting alone, run `pnpm biome format --write .`.
+
+The [root Biome configuration](../../biome.json) covers workspace files, root
+JSON and JSONC, and GitHub workflow scripts. It uses two spaces and a 100-column
+line width, with single quotes, semicolons, and ES5 trailing commas in JavaScript
+and TypeScript. Recommended correctness and suspicious rules report errors;
+recommended style, complexity, and performance rules report warnings.
+The configuration spells out severity changes for individual rules because
+Biome's group-level severity also enables rules outside the recommended preset.
+JSON and JSONC have an explicit correctness error override. TypeScript strict
+settings are inherited from the [shared TypeScript config](../config/tsconfig.base.json).
+
+To run the full set of local quality checks:
 
 ```sh
 pnpm lint
