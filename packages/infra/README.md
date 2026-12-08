@@ -71,8 +71,16 @@ and TypeScript. Recommended correctness and suspicious rules report errors;
 recommended style, complexity, and performance rules report warnings.
 The configuration spells out severity changes for individual rules because
 Biome's group-level severity also enables rules outside the recommended preset.
-JSON and JSONC have an explicit correctness error override. TypeScript strict
-settings are inherited from the [shared TypeScript config](../config/tsconfig.base.json).
+JSON and JSONC have an explicit correctness error override.
+
+All six workspaces inherit the [strict TypeScript configuration](../config/tsconfig.base.json)
+from `@nyxo/config`. The base uses ES2022 and NodeNext; the web app uses bundler
+resolution, browser libraries, and the Next.js TypeScript plugin.
+`pnpm -r run typecheck` checks all six workspaces. `pnpm -r run build` emits
+JavaScript, declarations, and source maps under `dist/` in each workspace with
+TypeScript source. The config package ships the JSON config directly.
+At this stage the app builds compile TypeScript scaffolding; framework builds
+arrive with the app bootstraps.
 
 To run the full set of local quality checks:
 

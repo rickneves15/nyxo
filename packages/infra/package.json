@@ -15,6 +15,7 @@
     "constructs": "10.5.0"
   },
   "devDependencies": {
+    "@nyxo/config": "workspace:*",
     "@types/node": "^24.10.1",
     "@vitest/coverage-v8": "5.1.2",
     "aws-cdk": "2.1149.0",

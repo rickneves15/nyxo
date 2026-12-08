@@ -127,6 +127,7 @@ jobs:
           include-hidden-files: true
           path: |
             apps/api/dist/
+            apps/web/dist/
             apps/web/.next/
             !apps/web/.next/cache/**
             packages/*/dist/

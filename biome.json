@@ -7,10 +7,11 @@
       ".github/scripts/**/*.mjs",
       "apps/**",
       "packages/**",
+      "!!apps/*/dist",
+      "!!packages/*/dist",
       "!packages/infra/cdk.context.json",
       "!!packages/infra/cdk.out",
       "!!packages/infra/coverage",
-      "!!packages/infra/dist",
       "!!packages/infra/reports"
     ]
   },
