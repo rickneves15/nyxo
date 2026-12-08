@@ -52,13 +52,29 @@ The check verifies `/_localstack/health` and then calls S3 `ListBuckets` at `htt
 | Web       | `apps/web/**`, `packages/types/**`, `packages/config/**`, `packages/ui/**`    |
 | Packages  | `packages/**`                                                                 |
 
-GitHub Actions files and shared root configuration select all three groups. Manual runs, version tags, and branch pushes whose previous commit is unavailable also check the entire workspace. Changes outside the filters, such as documentation-only edits, stop after workspace detection.
+GitHub Actions files and shared root configuration, including root JSON and JSONC files, select all three groups. Manual runs, version tags, and branch pushes whose previous commit is unavailable also check the entire workspace. Changes outside the filters, such as documentation-only edits, stop after workspace detection.
 
 CI runs Biome from the root and runs package lint scripts where present, then type checks, tests, and builds the selected workspaces. The build also synthesizes the development stack with `cdklocal`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs, JUnit and LCOV reports from the Vitest infrastructure suite when selected, build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
 
 PostgreSQL runs independently of the quality gates whenever CI selects a workspace. The S3 job is also independent and runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
 
-To run the quality checks locally:
+#### Local quality checks
+
+From the repository root, run `pnpm lint`, which is shorthand for the CI command
+`pnpm biome check .`. To apply safe fixes along with formatting, run
+`pnpm biome check --write`; for formatting alone, run `pnpm biome format --write .`.
+
+The [root Biome configuration](../../biome.json) covers workspace files, root
+JSON and JSONC, and GitHub workflow scripts. It uses two spaces and a 100-column
+line width, with single quotes, semicolons, and ES5 trailing commas in JavaScript
+and TypeScript. Recommended correctness and suspicious rules report errors;
+recommended style, complexity, and performance rules report warnings.
+The configuration spells out severity changes for individual rules because
+Biome's group-level severity also enables rules outside the recommended preset.
+JSON and JSONC have an explicit correctness error override. TypeScript strict
+settings are inherited from the [shared TypeScript config](../config/tsconfig.base.json).
+
+To run the full set of local quality checks:
 
 ```sh
 pnpm lint
