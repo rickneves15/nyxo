@@ -15,10 +15,16 @@
     "typecheck": "pnpm -r run typecheck",
     "db:generate": "pnpm --filter @nyxo/api run db:generate",
     "db:migrate": "pnpm --filter @nyxo/api run db:migrate",
-    "db:seed": "pnpm --filter @nyxo/api run db:seed"
+    "db:seed": "pnpm --filter @nyxo/api run db:seed",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "typescript": "5.9.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,json,jsonc}": "biome check --write --no-errors-on-unmatched"
   }
 }
