@@ -82,6 +82,10 @@ TypeScript source. The config package ships the JSON config directly.
 At this stage the app builds compile TypeScript scaffolding; framework builds
 arrive with the app bootstraps.
 
+The `@nyxo/*` path mappings resolve workspace source files during type checking.
+They do not rewrite emitted imports or bypass `rootDir`: the API cannot import
+a sibling workspace's `.ts` file outside `apps/api/src` through a path mapping.
+
 To run the full set of local quality checks:
 
 ```sh
