@@ -5,7 +5,12 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
+  "peerDependencies": {
+    "react": "^19"
+  },
   "devDependencies": {
-    "@nyxo/config": "workspace:*"
+    "@nyxo/config": "workspace:*",
+    "@types/react": "^19",
+    "react": "19.3.1"
   }
 }

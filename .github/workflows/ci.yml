@@ -89,7 +89,7 @@ jobs:
         run: |
           read -ra filters <<< "$FILTERS"
           mkdir -p test-results
-          node --test .github/scripts/affected-workspaces.test.mjs 2>&1 |
+          node --test .github/scripts/*.test.mjs 2>&1 |
             tee test-results/workflow.log
           pnpm -r "${filters[@]}" --if-present run test 2>&1 |
             tee test-results/workspace.log
@@ -119,7 +119,8 @@ jobs:
           FILTERS: ${{ needs.changes.outputs.filters }}
         run: |
           read -ra filters <<< "$FILTERS"
-          pnpm -r "${filters[@]}" --if-present run build
+          # Append pnpm's dependency selector so build artifacts include workspace dependencies.
+          pnpm -r "${filters[@]/%/...}" --if-present run build
       - run: pnpm --filter @nyxo/infra synth:local
       - uses: actions/upload-artifact@v7
         with:

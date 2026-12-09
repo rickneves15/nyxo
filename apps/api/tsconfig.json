@@ -3,8 +3,11 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
+    "noEmitOnError": true,
     "incremental": true,
-    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    "customConditions": ["nyxo-source"],
+    "paths": {}
   },
   "include": ["src/**/*.ts"]
 }

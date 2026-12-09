@@ -2,8 +2,11 @@
   "name": "@nyxo/api",
   "private": true,
   "scripts": {
-    "build": "tsc",
+    "build": "tsc --build --force",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nyxo/types": "workspace:*"
   },
   "devDependencies": {
     "@nyxo/config": "workspace:*"
