@@ -54,7 +54,7 @@ The check verifies `/_localstack/health` and then calls S3 `ListBuckets` at `htt
 
 GitHub Actions files and shared root configuration, including root JSON and JSONC files, select all three groups. Manual runs, version tags, and branch pushes whose previous commit is unavailable also check the entire workspace. Changes outside the filters, such as documentation-only edits, stop after workspace detection.
 
-CI runs Biome from the root and runs package lint scripts where present, then type checks, tests, and builds the selected workspaces. The build also synthesizes the development stack with `cdklocal`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs, JUnit and LCOV reports from the Vitest infrastructure suite when selected, build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
+CI runs Biome from the root and runs package lint scripts where present, then type checks and tests the selected workspaces. It builds those workspaces and their dependencies, then synthesizes the development stack with `cdklocal`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs, JUnit and LCOV reports from the Vitest infrastructure suite when selected, build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
 
 PostgreSQL runs independently of the quality gates whenever CI selects a workspace. The S3 job is also independent and runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
 
@@ -71,8 +71,27 @@ and TypeScript. Recommended correctness and suspicious rules report errors;
 recommended style, complexity, and performance rules report warnings.
 The configuration spells out severity changes for individual rules because
 Biome's group-level severity also enables rules outside the recommended preset.
-JSON and JSONC have an explicit correctness error override. TypeScript strict
-settings are inherited from the [shared TypeScript config](../config/tsconfig.base.json).
+JSON and JSONC have an explicit correctness error override.
+
+All six workspaces inherit the [strict TypeScript configuration](../config/tsconfig.base.json)
+from `@nyxo/config`. The base uses ES2022 and NodeNext; the web app uses bundler
+resolution, browser libraries, and the Next.js TypeScript plugin.
+`pnpm -r run typecheck` checks all six workspaces. `pnpm -r run build` emits
+JavaScript, declarations, and source maps under `dist/` in each workspace with
+TypeScript source. The config package ships the JSON config directly.
+At this stage the app builds compile TypeScript scaffolding; framework builds
+arrive with the app bootstraps. The web app retains `jsx: preserve` in its
+Next.js config; the temporary TypeScript build transforms TSX into `.js`.
+
+The API disables the inherited source aliases to keep its `src` compilation
+boundary. It consumes `@nyxo/types` as a workspace dependency: the `nyxo-source`
+TypeScript export condition allows checking from a clean checkout. Other
+TypeScript consumers use the compiled declarations, and Node uses the compiled
+JavaScript. To build only the API and its dependencies, run
+`pnpm --filter '@nyxo/api...' --if-present run build`.
+
+The TypeScript workflow tests use a disposable workspace to verify artifact
+generation, API imports from `@nyxo/types`, and TSX compilation.
 
 To run the full set of local quality checks:
 
@@ -80,7 +99,7 @@ To run the full set of local quality checks:
 pnpm lint
 pnpm -r run lint
 pnpm -r run typecheck
-node --test .github/scripts/affected-workspaces.test.mjs
+node --test .github/scripts/*.test.mjs
 pnpm -r run test
 pnpm -r run build
 pnpm --filter @nyxo/infra synth:local

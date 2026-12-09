@@ -1,4 +1,23 @@
 {
   "name": "@nyxo/types",
-  "private": true
+  "private": true,
+  "exports": {
+    ".": {
+      "nyxo-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": {
+      "nyxo-source": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@nyxo/config": "workspace:*"
+  }
 }

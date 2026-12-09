@@ -22,3 +22,5 @@ archives/ChatGPT-Roadmap DDD Plataforma Leitura-20261203-2310.md
 archives/ChatGPT-Roadmap DDD Plataforma Leitura-20261203-2310.md:Zone.Identifier
 api/docs/spec-api.md
 node_modules/
+/apps/*/dist/
+/packages/*/dist/
