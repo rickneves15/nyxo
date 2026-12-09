@@ -1,26 +1,42 @@
-archives/ChatGPT-Ajuste de Prompt PRD-20261203-2310.md
-archives/ChatGPT-Ajuste de Prompt PRD-20261203-2310.md:Zone.Identifier
-archives/ChatGPT-Ajuste de Workflow-20261203-2308.md
-archives/ChatGPT-Ajuste de Workflow-20261203-2308.md:Zone.Identifier
-archives/ChatGPT-Desenvolvimento de Prompt Técnico-20261203-2309.md
-archives/ChatGPT-Desenvolvimento de Prompt Técnico-20261203-2309.md:Zone.Identifier
-archives/ChatGPT-Detalhamento Funcional MangaDex-20261203-2308.md
-archives/ChatGPT-Detalhamento Funcional MangaDex-20261203-2308.md:Zone.Identifier
-archives/ChatGPT-Domain Identity!Access-20261203-2309.md
-archives/ChatGPT-Domain Identity!Access-20261203-2309.md:Zone.Identifier
-archives/ChatGPT-Estratégia de Branding e UX-20261203-2309.md
-archives/ChatGPT-Estratégia de Branding e UX-20261203-2309.md:Zone.Identifier
-archives/ChatGPT-Principal - Documentação plataforma leitura-20261203-2309.md
-archives/ChatGPT-Principal - Documentação plataforma leitura-20261203-2309.md:Zone.Identifier
-archives/ChatGPT-Refatoração código NestJS-20261203-2309.md
-archives/ChatGPT-Refatoração código NestJS-20261203-2309.md:Zone.Identifier
-archives/ChatGPT-Refinando Prompt OpenCode-20261203-2309.md
-archives/ChatGPT-Refinando Prompt OpenCode-20261203-2309.md:Zone.Identifier
-archives/ChatGPT-Revisão completa do projeto-20261203-2308.md
-archives/ChatGPT-Revisão completa do projeto-20261203-2308.md:Zone.Identifier
-archives/ChatGPT-Roadmap DDD Plataforma Leitura-20261203-2310.md
-archives/ChatGPT-Roadmap DDD Plataforma Leitura-20261203-2310.md:Zone.Identifier
+/archives/*
 api/docs/spec-api.md
+# Dependencies
 node_modules/
+
+# Build outputs
 /apps/*/dist/
 /packages/*/dist/
+/apps/*/.next/
+/apps/*/out/
+/packages/*/.next/
+/packages/*/out/
+
+# Infrastructure (generated)
+/packages/infra/cdk.out/
+
+# Test and coverage artifacts
+coverage/
+reports/
+test-results/
+*.lcov
+
+# TypeScript incremental cache
+*.tsbuildinfo
+
+# Environment files (keep examples)
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*Zone.Identifier

@@ -8,11 +8,13 @@
       "apps/**",
       "packages/**",
       "!!apps/*/dist",
+      "!!apps/*/.next",
       "!!packages/*/dist",
-      "!packages/infra/cdk.context.json",
       "!!packages/infra/cdk.out",
       "!!packages/infra/coverage",
-      "!!packages/infra/reports"
+      "!!packages/infra/reports",
+      "!!apps/api/drizzle/migrations",
+      "!packages/infra/cdk.context.json"
     ]
   },
   "formatter": {
