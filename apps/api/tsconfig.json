@@ -2,12 +2,14 @@
   "extends": "@nyxo/config/tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "noEmitOnError": true,
     "incremental": true,
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "customConditions": ["nyxo-source"],
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
     "paths": {}
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "drizzle.config.ts"]
 }

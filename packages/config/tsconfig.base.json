@@ -15,13 +15,6 @@
     "isolatedModules": true,
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true,
-    "baseUrl": ".",
-    "paths": {
-      "@nyxo/types/*": ["../types/src/*"],
-      "@nyxo/config/*": ["../config/src/*"],
-      "@nyxo/ui/*": ["../ui/src/*"],
-      "@nyxo/infra/*": ["../infra/src/*"]
-    }
+    "sourceMap": true
   }
 }
