@@ -61,3 +61,26 @@ Create a GitHub issue in `rickneves15/nyxo`, link the relevant spec where one ex
 ## When a skill says "fetch the relevant ticket"
 
 Read the issue with `gh issue view <number> --json number,title,body,labels,comments`.
+
+## Git workflow
+
+**Always create a Pull Request and merge via PR — never commit directly to `main`.**
+
+Workflow for all changes:
+
+1. Create a feature branch from `main`: `git checkout -b feature/ticket-description`
+2. Make commits following [Conventional Commits](https://www.conventionalcommits.org/)
+3. Push the branch: `git push origin feature/ticket-description`
+4. Open a PR with `gh pr create` linking the issue
+5. Run CI checks (lint, typecheck, build, test) — must pass
+6. Request review if needed
+7. Merge via `gh pr merge --squash` (or merge button on GitHub)
+8. Delete the feature branch after merge
+
+This ensures:
+- CI runs on the PR before merge
+- Changes are reviewable and traceable
+- `main` stays deployable at all times
+- Rollback is simple (revert the merge commit)
+
+**Exception:** Hotfixes to `main` may be committed directly only with explicit human approval, but a follow-up PR should still be opened for review.
