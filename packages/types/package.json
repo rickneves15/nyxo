@@ -1,6 +1,6 @@
 {
   "name": "@nyxo/types",
-  "private": true,
+  "version": "0.1.0",
   "exports": {
     ".": {
       "nyxo-source": "./src/index.ts",

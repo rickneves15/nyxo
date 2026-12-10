@@ -1,6 +1,6 @@
 {
   "name": "@nyxo/infra",
-  "private": true,
+  "version": "0.1.0",
   "scripts": {
     "build": "tsc --project tsconfig.json",
     "lint": "biome check .",
