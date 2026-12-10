@@ -2,14 +2,18 @@
   "name": "@nyxo/web",
   "private": true,
   "scripts": {
-    "build": "tsc --jsx react-jsx",
-    "typecheck": "tsc --noEmit"
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "react": "19.3.1"
+    "next": "15.5.29",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@nyxo/config": "workspace:*",
-    "@types/react": "^19"
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
   }
 }

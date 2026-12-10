@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -42,6 +50,9 @@ before(() => {
     'package.json',
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
+    'apps/web/next.config.ts',
+    'apps/web/src/app/layout.tsx',
+    'apps/web/src/app/page.tsx',
     'packages/config/tsconfig.base.json',
     'packages/infra/package.json',
     ...projects.flatMap((path) => [`${path}/package.json`, `${path}/tsconfig.json`]),
@@ -120,11 +131,9 @@ test('the shared UI checks and builds a TSX component using DOM types', () => {
   assertBuildOutput('packages/ui/dist/button');
 });
 
-test('the web scaffolding checks TSX and builds it as JavaScript', () => {
-  writeFixture('apps/web/src/index.ts', 'export {};\n');
-  writeFixture('apps/web/app/page.tsx', 'export default function Page() { return <main />; }\n');
-
+test('the web app type checks and builds its health page from a clean checkout', () => {
   pnpm('--filter', '@nyxo/web', 'run', 'typecheck');
   pnpm('--filter', '@nyxo/web', 'run', 'build');
-  assertBuildOutput('apps/web/dist/app/page');
+  const html = readFileSync(join(workspace, 'apps/web/.next/server/app/index.html'), 'utf8');
+  assert.match(html, /<h1>NYXO OK<\/h1>/);
 });
