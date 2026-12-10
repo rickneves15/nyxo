@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
+  "changelog": ["@changesets/changelog-github", { "repo": "rickneves15/nyxo" }],
+  "commit": false,
+  "fixed": [["@nyxo/api", "@nyxo/web", "@nyxo/types", "@nyxo/ui", "@nyxo/config", "@nyxo/infra"]],
+  "linked": [],
+  "access": "restricted",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch"
+}

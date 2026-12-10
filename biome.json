@@ -4,9 +4,11 @@
     "includes": [
       "*.json",
       "*.jsonc",
+      "*.md",
       ".github/scripts/**/*.mjs",
       "apps/**",
       "packages/**",
+      ".changeset/**",
       "!!apps/*/dist",
       "!!apps/*/.next",
       "!!packages/*/dist",
