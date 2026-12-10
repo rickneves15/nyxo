@@ -1,6 +1,6 @@
 {
   "name": "nyxo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "workspaces": [
@@ -12,19 +12,23 @@
     "build": "pnpm -r --if-present run build",
     "test": "pnpm -r --if-present run test",
     "lint": "biome check .",
+    "format": "biome format --write .",
     "typecheck": "pnpm -r run typecheck",
     "db:generate": "pnpm --filter @nyxo/api run db:generate",
     "db:migrate": "pnpm --filter @nyxo/api run db:migrate",
     "db:seed": "pnpm --filter @nyxo/api run db:seed",
+    "changeset": "changeset",
     "prepare": "husky"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
     "typescript": "5.9.3"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,json,jsonc}": "biome check --write --no-errors-on-unmatched"
+    "*.{ts,tsx,js,jsx,json,jsonc,md}": "biome check --write --no-errors-on-unmatched"
   }
 }
