@@ -1,6 +1,6 @@
 {
   "name": "@nyxo/config",
-  "private": true,
+  "version": "0.1.0",
   "main": "tsconfig.base.json",
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json"

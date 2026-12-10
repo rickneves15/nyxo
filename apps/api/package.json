@@ -1,6 +1,6 @@
 {
   "name": "@nyxo/api",
-  "private": true,
+  "version": "0.1.0",
   "scripts": {
     "build": "tsc --build --force",
     "start": "node dist/main.js",
