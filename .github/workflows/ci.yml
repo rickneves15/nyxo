@@ -77,11 +77,22 @@ jobs:
     name: Test
     needs: [changes, typecheck]
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/pnpm-setup
+      - name: Start PostgreSQL and verify connectivity
+        run: |
+          docker compose -f packages/infra/compose.yaml up -d --wait --wait-timeout 120 postgres
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc 'SELECT 1'
+        shell: bash
+      - name: Apply database migrations
+        run: pnpm db:migrate
+      - name: Seed the catalog
+        run: pnpm db:seed
       - name: Run tests and record reports
         shell: bash
         env:
@@ -128,25 +139,10 @@ jobs:
           include-hidden-files: true
           path: |
             apps/api/dist/
-            apps/web/dist/
             apps/web/.next/
             !apps/web/.next/cache/**
             packages/*/dist/
             packages/infra/cdk.out/
-
-  postgres:
-    name: PostgreSQL connectivity
-    needs: changes
-    if: needs.changes.outputs.filters != ''
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Wait for a successful PostgreSQL query
-        run: docker compose -f packages/infra/compose.yaml up -d --wait --wait-timeout 120 postgres
-      - name: Query PostgreSQL on the published port
-        env:
-          PGPASSWORD: nyxo
-        run: psql postgresql://nyxo@127.0.0.1:5432/nyxo -v ON_ERROR_STOP=1 -Atc 'SELECT 1'
 
   localstack:
     name: LocalStack S3 smoke check
@@ -177,3 +173,24 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - run: pnpm --filter @nyxo/infra smoke:local
+
+  required:
+    name: Foundation CI required
+    needs: [changes, lint, typecheck, test, build, localstack]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful CI jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          FILTERS: ${{ needs.changes.outputs.filters }}
+        run: |
+          jq 'map_values(.result)' <<< "$RESULTS"
+          jq -e --arg filters "$FILTERS" '
+            .changes.result == "success" and
+            all(to_entries[];
+              .value.result == "success" or
+              (.value.result == "skipped" and ($filters == "" or .key == "localstack"))
+            )
+          ' <<< "$RESULTS"
+        shell: bash

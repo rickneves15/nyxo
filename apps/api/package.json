@@ -3,7 +3,11 @@
   "private": true,
   "scripts": {
     "build": "tsc --build --force",
-    "typecheck": "tsc --noEmit"
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/infra/database/drizzle/migrate.ts",
+    "db:seed": "tsx src/infra/database/drizzle/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",
@@ -20,6 +24,7 @@
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.0",
     "typescript": "5.9.3"
   }
 }

@@ -7,6 +7,7 @@ node_modules/
 /apps/*/dist/
 /packages/*/dist/
 /apps/*/.next/
+/apps/web/next-env.d.ts
 /apps/*/out/
 /packages/*/.next/
 /packages/*/out/
