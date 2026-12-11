@@ -140,7 +140,7 @@ The ticket records an automatic-restoration proposal after 10 business days with
 | [Wayfinder map](https://github.com/rickneves15/nyxo/issues/1) | Original decision records, rationale, and unresolved discovery work. |
 | [Audit](discovery/audit.md) | Repository and spec inventory at the time of the audit. |
 | [Reviewed pilot prototypes](CONTEXT.md#current-checkpoint) | J6 reader, J3 assets, and J4 QA evidence and open UX decisions. |
-| [Implementation specs](specs/) | Current pilot slice specifications, including the approved S0 foundation and [S0-Shared](specs/s0-shared-kernel.md) (shared kernel with UUID v7). |
+| [Implementation specs](specs/) | Current pilot specifications, including the approved S0 foundation and [UUID v7 generation](specs/uuid-v7.md). |
 | [Glossary](glossary.md) and [domain model](domain-model.md) | Terminology and broader business rules, subject to the pilot boundaries above. |
 | [Legacy PRD v6](archive/prd-v6.md) | Prior product, domain, and UX detail. Numbered PRD references in old specs and decision entries refer to this snapshot. |
 | [Archive index](archive/README.md) | Previous API and web documents, with a guide to reuse by pilot slice. |
