@@ -5,6 +5,8 @@
     "build": "tsc --build --force",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/infra/database/drizzle/migrate.ts",
     "db:seed": "tsx src/infra/database/drizzle/seed.ts"
@@ -14,17 +16,25 @@
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-fastify": "^11.2.12",
     "@nyxo/types": "workspace:*",
+    "@types/bcrypt": "^6.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "bcrypt": "^6.0.0",
     "drizzle-orm": "^0.44.7",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@nyxo/config": "workspace:*",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "5.1.2"
   }
 }

@@ -3,13 +3,16 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
+    "baseUrl": ".",
     "noEmitOnError": true,
     "incremental": true,
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "customConditions": ["nyxo-source"],
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "paths": {}
+    "paths": {
+      "@/*": ["src/*"]
+    }
   },
   "include": ["src/**/*.ts"]
 }
