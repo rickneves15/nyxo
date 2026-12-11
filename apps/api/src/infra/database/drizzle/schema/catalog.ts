@@ -1,3 +1,4 @@
+import { UniqueEntityID } from '@nyxo/types';
 import { relations } from 'drizzle-orm';
 import {
   boolean,
@@ -29,8 +30,10 @@ export const demographicsEnum = pgEnum('demographics', [
 
 export const readingLayoutEnum = pgEnum('reading_layout', ['pages', 'long_strip', 'western']);
 
+const generateId = () => UniqueEntityID.create().value;
+
 export const series = pgTable('series', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: uuid('id').primaryKey().$defaultFn(generateId),
   title: varchar('title', { length: 300 }).notNull(),
   alternativeTitles: varchar('alternative_titles', { length: 300 }).array().default([]),
   author: varchar('author', { length: 200 }).notNull(),
@@ -54,7 +57,7 @@ export const series = pgTable('series', {
 export const chapters = pgTable(
   'chapters',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id').primaryKey().$defaultFn(generateId),
     serieId: uuid('serie_id')
       .notNull()
       .references(() => series.id, { onDelete: 'restrict' }),

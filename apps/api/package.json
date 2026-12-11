@@ -7,9 +7,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/infra/database/drizzle/migrate.ts",
-    "db:seed": "tsx src/infra/database/drizzle/seed.ts"
+    "db:generate": "node --conditions=nyxo-source --import tsx ./node_modules/drizzle-kit/bin.cjs generate",
+    "db:migrate": "tsx --conditions=nyxo-source src/infra/database/drizzle/migrate.ts",
+    "db:seed": "tsx --conditions=nyxo-source src/infra/database/drizzle/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",

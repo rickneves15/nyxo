@@ -8,6 +8,13 @@
       "when": 1796781628302,
       "tag": "0000_parched_energizer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796961549038,
+      "tag": "0001_drop_catalog_uuid_v4_defaults",
+      "breakpoints": true
     }
   ]
 }

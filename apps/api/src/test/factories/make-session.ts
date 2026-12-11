@@ -15,7 +15,8 @@ export function makeSession(
 
   const props: CreateSessionProps = {
     userId: override.userId ?? UniqueEntityID.create(),
-    refreshTokenHash: override.refreshTokenHash ?? faker.string.uuid(),
+    refreshTokenHash:
+      override.refreshTokenHash ?? faker.string.hexadecimal({ length: 64, prefix: '' }),
     deviceInfo: {
       browser,
       os,
