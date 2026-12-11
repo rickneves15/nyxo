@@ -84,6 +84,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/pnpm-setup
+      - name: Build types package
+        run: pnpm --filter @nyxo/types run build
       - name: Start PostgreSQL and verify connectivity
         run: |
           docker compose -f packages/infra/compose.yaml up -d --wait --wait-timeout 120 postgres

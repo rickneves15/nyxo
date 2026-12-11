@@ -18,6 +18,10 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@nyxo/config": "workspace:*"
+    "@nyxo/config": "workspace:*",
+    "@types/node": "^26.6.12"
+  },
+  "dependencies": {
+    "uuid": "^14.0.3"
   }
 }
