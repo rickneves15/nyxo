@@ -6,6 +6,7 @@
 
 > Stack-independent description of entities, value objects, aggregates, invariants, and domain events.
 > This is the broader domain reference from before the reconstruction. The [current PRD](prd.md#pilot-business-rules) identifies the approved subset and open rules for the solo pilot.
+> NYXO generates new `UniqueEntityID` values as UUID v7 and preserves existing IDs. See [ADR-006](adr/ADR-006-uuid-v7.md).
 
 ---
 

@@ -6,6 +6,35 @@
 
 ---
 
+## 0018 — UUID v7 (time-ordered) for all entity identifiers; Shared Kernel spec
+
+- **Date:** 2026-12-11
+- **Resolved by:** Rick
+
+**Question:** The codebase uses `uuid.v7()` in `UniqueEntityID.create()` (via `packages/types/src/value-objects/unique-entity-id.ts`), but the Drizzle schema used `.defaultRandom()` (v4), the legacy SPEC-08 documented v4, and no current docs specified the version. Is v7 the standard, and should it be documented?
+
+**Decision:** Yes. UUID v7 (RFC 9562) is the standard for all entity identifiers.
+- Created [ADR-006](adr/ADR-006-uuid-v7.md) documenting the decision and rationale.
+- Updated the catalog schema to use `UniqueEntityID.create()` as its Drizzle runtime default. Catalog migration 0001 removes the PostgreSQL v4 defaults and preserves existing IDs.
+- Added UUID v7 to the [glossary](glossary.md) and [domain model](domain-model.md).
+- Created [S0-Shared](specs/s0-shared-kernel.md) for the shared kernel, superseding the UUID v4 guidance in legacy SPEC-08.
+- Updated [S0 Foundation](specs/s0-foundation.md), [PRD](prd.md), and [CONTEXT](CONTEXT.md) with links to ADR-006 and S0-Shared.
+
+**Files created/updated:**
+- `docs/adr/ADR-006-uuid-v7.md` (new)
+- `apps/api/src/infra/database/drizzle/schema/catalog.ts` (Drizzle UUID v7 defaults)
+- `apps/api/drizzle/migrations/0001_drop_catalog_uuid_v4_defaults.sql` (removed PostgreSQL UUID v4 defaults)
+- `docs/glossary.md` (added UUID v7 entry)
+- `docs/domain-model.md` (added UUID v7 note)
+- `docs/specs/s0-shared-kernel.md` (new)
+- `docs/specs/s0-foundation.md` (added reference to S0-Shared and ADR-006)
+- `docs/prd.md` (added ADR-006 to supporting documents)
+- `docs/CONTEXT.md` (added ADR-006 and S0-Shared to architecture table)
+
+**Status:** Applied.
+
+---
+
 ## 0017 — Centralize project documentation under `docs/`
 
 - **Date:** 2026-12-04

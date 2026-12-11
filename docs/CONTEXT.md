@@ -16,7 +16,7 @@ The three Phase 11 prototypes have been reviewed: [J6 reader](discovery/reader-j
 | Application | NestJS API, Next.js web, four DDD layers in the API, REST/OpenAPI, and JWT with a refresh cookie. Cross-context events and direct intra-context calls are the approved direction; concrete contracts belong in slice specs. | [D1](https://github.com/rickneves15/nyxo/issues/8), [D3](https://github.com/rickneves15/nyxo/issues/14) |
 | Infrastructure | For S0, use a machine-wide LocalStack installation managed by `lstk` for development and a disposable LocalStack S3 service in CI. PostgreSQL 16 runs separately. AWS for V1 staging and production, AWS CDK for infrastructure, and ECS Fargate for the API. | [S0 setup](../packages/infra/README.md), [D2](https://github.com/rickneves15/nyxo/issues/13), [F2 revision](https://github.com/rickneves15/nyxo/issues/10) |
 
-[ADR-001](adr/ADR-001-multi-repo.md) and [ADR-002](adr/ADR-002-neon-database.md) preserve the earlier separate-repository and Neon decisions. D3 and D2 supersede those choices. D2 also supersedes the Neon-specific parts of [ADR-003](adr/ADR-003-drizzle-over-prisma.md). The [S0 spec](specs/s0-foundation.md) defines the agreed local database setup.
+[ADR-001](adr/ADR-001-multi-repo.md) and [ADR-002](adr/ADR-002-neon-database.md) preserve the earlier separate-repository and Neon decisions. D3 and D2 supersede those choices. D2 also supersedes the Neon-specific parts of [ADR-003](adr/ADR-003-drizzle-over-prisma.md). [ADR-006](adr/ADR-006-uuid-v7.md) establishes UUID v7 (time-ordered) for all entity identifiers. The [S0 spec](specs/s0-foundation.md) and [S0-Shared](specs/s0-shared-kernel.md) define the agreed local database setup and shared kernel primitives.
 
 ## Working in the reconstruction
 
