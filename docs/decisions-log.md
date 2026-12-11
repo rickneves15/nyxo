@@ -6,6 +6,21 @@
 
 ---
 
+## 0018 — UUID v7 for new entity identifiers
+
+- **Date:** 2026-12-11
+- **Resolved by:** Rick
+
+**Question:** The codebase uses `uuid.v7()` in `UniqueEntityID.create()` (via `packages/types/src/value-objects/unique-entity-id.ts`), but the Drizzle schema used `.defaultRandom()` (v4), the legacy SPEC-08 documented v4, and no current docs specified the version. Is v7 the standard, and should it be documented?
+
+**Decision:** Generate new entity identifiers as UUID v7. [ADR-006](adr/ADR-006-uuid-v7.md) records the rationale, and the [UUID v7 spec](specs/uuid-v7.md) supersedes the UUID v4 guidance in legacy SPEC-08.
+
+The catalog schema uses `UniqueEntityID.create()` as its Drizzle runtime default. Migration `0001` removes the PostgreSQL v4 defaults and preserves existing IDs.
+
+**Status:** Applied.
+
+---
+
 ## 0017 — Centralize project documentation under `docs/`
 
 - **Date:** 2026-12-04

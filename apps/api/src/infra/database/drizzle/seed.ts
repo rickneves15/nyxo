@@ -2,6 +2,9 @@ import { eq } from 'drizzle-orm';
 import { db } from './client';
 import { chapters, type NewChapter, type NewSerie, series } from './schema';
 
+// Stable placeholder until the seeded operator is persisted by the identity module.
+const SEED_CREATOR_ID = '01a26340-d973-7140-904e-f0732a1e55e8';
+
 async function main() {
   console.log('Seeding database...');
 
@@ -22,7 +25,7 @@ async function main() {
     isFullColor: false,
     isPublic: true,
     isOfficial: false,
-    createdBy: '00000000-0000-0000-0000-000000000000',
+    createdBy: SEED_CREATOR_ID,
   };
 
   const existingSerie = await db
