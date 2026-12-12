@@ -1,13 +1,13 @@
 import type { Session } from '../../enterprise/entities/session.entity';
 import { SessionRevokedEvent } from '../../enterprise/events/identity-events';
-import type { PublishIdentityEvent } from '../ports/publish-identity-event';
+import type { PublishIdentityEvent } from './publish-identity-event';
 
-export class SessionRevokedHandler {
-  constructor(private readonly publish: PublishIdentityEvent) {}
+export class SessionRevokedPublisher {
+  constructor(private readonly emit: PublishIdentityEvent) {}
 
-  async handle(session: Session, reason: SessionRevokedEvent['reason']): Promise<void> {
+  async publish(session: Session, reason: SessionRevokedEvent['reason']): Promise<void> {
     try {
-      await this.publish(
+      await this.emit(
         new SessionRevokedEvent(session.id, { userId: session.userId.toString(), reason })
       );
     } catch {

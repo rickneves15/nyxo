@@ -4,7 +4,7 @@ import { makeSession } from '@/test/factories/make-session';
 import { InMemoryIdentitySessionRepository } from '@/test/repositories/in-memory-identity-session-repository';
 import { right } from '../../../../core/either';
 import type { IdentityDomainEvent } from '../../enterprise/events/identity-events';
-import { SessionRevokedHandler } from '../handlers/session-revoked.handler';
+import { SessionRevokedPublisher } from '../events/session-revoked.publisher';
 import { LogoutUseCase } from './logout.use-case';
 
 describe('LogoutUseCase', () => {
@@ -13,7 +13,7 @@ describe('LogoutUseCase', () => {
     const events: IdentityDomainEvent[] = [];
     const logout = new LogoutUseCase(
       sessions,
-      new SessionRevokedHandler((event) => {
+      new SessionRevokedPublisher((event) => {
         events.push(event);
       })
     );
@@ -39,7 +39,7 @@ describe('LogoutUseCase', () => {
     const events: IdentityDomainEvent[] = [];
     const logout = new LogoutUseCase(
       sessions,
-      new SessionRevokedHandler((event) => {
+      new SessionRevokedPublisher((event) => {
         events.push(event);
       })
     );

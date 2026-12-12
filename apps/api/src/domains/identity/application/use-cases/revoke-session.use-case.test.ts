@@ -3,7 +3,7 @@ import { makeSession } from '@/test/factories/make-session';
 import { InMemoryIdentitySessionRepository } from '@/test/repositories/in-memory-identity-session-repository';
 import { right } from '../../../../core/either';
 import type { IdentityDomainEvent } from '../../enterprise/events/identity-events';
-import { SessionRevokedHandler } from '../handlers/session-revoked.handler';
+import { SessionRevokedPublisher } from '../events/session-revoked.publisher';
 import { RevokeSessionUseCase } from './revoke-session.use-case';
 
 async function setup(onEvent?: (event: IdentityDomainEvent) => void | Promise<void>) {
@@ -11,7 +11,7 @@ async function setup(onEvent?: (event: IdentityDomainEvent) => void | Promise<vo
   const events: IdentityDomainEvent[] = [];
   const revoke = new RevokeSessionUseCase(
     sessions,
-    new SessionRevokedHandler((event) => {
+    new SessionRevokedPublisher((event) => {
       events.push(event);
       return onEvent?.(event);
     })

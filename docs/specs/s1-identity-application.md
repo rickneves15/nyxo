@@ -4,7 +4,7 @@ This contract covers [TKT-S1-02](https://github.com/rickneves15/nyxo/issues/34) 
 
 ## Scope
 
-The solo pilot needs one operator to sign in and manage sessions. This ticket implements the application use cases, DTOs, and event handlers. HTTP and cookie handling, JWT signing, PostgreSQL persistence, and seeding the operator belong to the tickets above. Public registration, password recovery, and OAuth are outside S1.
+The solo pilot needs one operator to sign in and manage sessions. This ticket implements the application use cases, DTOs, and event publishers. HTTP and cookie handling, JWT signing, PostgreSQL persistence, and seeding the operator belong to the tickets above. Public registration, password recovery, and OAuth are outside S1.
 
 ## Use cases
 
@@ -25,9 +25,10 @@ On successful login or refresh, `value.body` is the response DTO; the separate `
 ### Infrastructure boundary
 
 - Keep bcrypt for user passwords. Supply the same `DigestRefreshToken` implementation to `SessionIssuer` and `RefreshSessionLookup`. It must return the hex SHA-256 digest of the exact refresh token. The digest binds a presented token to one issued session; the original token must not be persisted or logged. The token issuer must sign the refresh token with the new session ID so that every replacement has a different token. Set the JWT expiration from the supplied session expiration. The access token includes `sub`, `email`, `userType`, and `sessionId`.
-- `IdentitySessionRepository.rotate` must revoke and insert in one transaction. The revoke must conditionally accept only a still-valid current session. A failed insert must roll back revocation. If the session was consumed concurrently, the loser returns no tokens. Retain revoked sessions until they expire so a lookup can distinguish a replay from an unknown token.
+- The application contract `application/repositories/identity-session.repository.ts` extends the enterprise session repository. Its `rotate` operation must revoke and insert in one transaction. The revoke must conditionally accept only a still-valid current session. A failed insert must roll back revocation. If the session was consumed concurrently, the loser returns no tokens. Retain revoked sessions until they expire so a lookup can distinguish a replay from an unknown token.
 - `revokeOnce` checks the owner when supplied; it and `revokeAllOnce` return only sessions they changed. Serialize rotation and revoke-all for the same owner, so revoke-all also revokes a replacement if rotation committed first. Use a common per-user lock or an equivalent storage guarantee.
-- After revocation commits, `SessionRevokedHandler` attempts to publish `identity.session.revoked` for each changed session from logout or explicit revocation. A publication failure must not fail the operation or prevent attempts for the remaining sessions. Report delivery errors in the publisher adapter. Token rotation does not publish that notification. `UserCreatedHandler` publishes `identity.user.created` after actual user creation; the seed must invoke it only on insert, not on an idempotent rerun or login. `identity.user.registered` remains a separate event.
+- The publishers in `application/events/` send domain events through the injected `PublishIdentityEvent` callback. They do not register subscribers or provide an event bus.
+- After revocation commits, `SessionRevokedPublisher` attempts to publish `identity.session.revoked` for each changed session from logout or explicit revocation. A publication failure must not fail the operation or prevent attempts for the remaining sessions. Report delivery errors in the publisher adapter. Token rotation does not publish that notification. `UserCreatedPublisher` publishes `identity.user.created` after actual user creation; the seed must invoke it only on insert, not on an idempotent rerun or login. `identity.user.registered` remains a separate event.
 
 ## Scenarios and acceptance criteria
 
@@ -40,4 +41,4 @@ On successful login or refresh, `value.body` is the response DTO; the separate `
 | A valid refresh token | SSR checks the session | Only public user data is returned; session state, tokens, and cookie remain unchanged. |
 | Multiple sessions owned by one user and sessions owned by another user | The authenticated user logs out or revokes an omitted, specific, or `null` target | Only the intended sessions of the authenticated user are revoked. Repeating the operation leaves state unchanged. |
 | Revocation has committed | An event publisher fails | The use case still succeeds and attempts notification for each revoked session. |
-| A new user has been created | The creation handler runs | `identity.user.created` contains public user data and is distinct from `identity.user.registered`. |
+| A new user has been created | The publisher is called | `identity.user.created` contains public user data and is distinct from `identity.user.registered`. |

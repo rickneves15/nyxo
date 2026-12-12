@@ -1,5 +1,5 @@
 import type { UniqueEntityID } from '@nyxo/types';
-import type { IdentitySessionRepository } from '@/domains/identity/application/ports/identity-session.repository';
+import type { IdentitySessionRepository } from '@/domains/identity/application/repositories/identity-session.repository';
 import type { Session } from '@/domains/identity/enterprise/entities/session.entity';
 import { InMemorySessionRepository } from './in-memory-session-repository';
 

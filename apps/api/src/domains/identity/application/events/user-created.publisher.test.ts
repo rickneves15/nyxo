@@ -3,20 +3,20 @@ import { makeActiveUser } from '@/test/factories/make-user';
 import { UserType } from '../../enterprise/entities/user.entity';
 import type { IdentityDomainEvent } from '../../enterprise/events/identity-events';
 import { Email } from '../../enterprise/value-objects/email.vo';
-import { UserCreatedHandler } from './user-created.handler';
+import { UserCreatedPublisher } from './user-created.publisher';
 
-describe('UserCreatedHandler', () => {
+describe('UserCreatedPublisher', () => {
   it('publishes a user-created event with only public identity data', async () => {
     const user = await makeActiveUser({
       email: Email.create('operator@nyxo.local'),
       userType: UserType.PLATFORM_ADMIN,
     });
     const events: IdentityDomainEvent[] = [];
-    const handler = new UserCreatedHandler((event) => {
+    const publisher = new UserCreatedPublisher((event) => {
       events.push(event);
     });
 
-    await handler.handle(user);
+    await publisher.publish(user);
 
     expect(events).toEqual([
       expect.objectContaining({

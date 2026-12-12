@@ -1,6 +1,6 @@
 import { type Either, left, right } from '../../../../core/either';
 import type { RefreshOutput } from '../dtos/refresh.dto';
-import type { IdentitySessionRepository } from '../ports/identity-session.repository';
+import type { IdentitySessionRepository } from '../repositories/identity-session.repository';
 import {
   type RefreshSessionError,
   type RefreshSessionLookup,

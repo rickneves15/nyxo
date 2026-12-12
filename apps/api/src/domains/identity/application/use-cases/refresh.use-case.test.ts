@@ -10,7 +10,7 @@ import { InvalidRefreshTokenError } from '../errors/invalid-refresh-token-error'
 import { SessionExpiredError } from '../errors/session-expired-error';
 import { SessionRevokedError } from '../errors/session-revoked-error';
 import { UserInactiveError } from '../errors/user-inactive-error';
-import { SessionRevokedHandler } from '../handlers/session-revoked.handler';
+import { SessionRevokedPublisher } from '../events/session-revoked.publisher';
 import { RefreshSessionLookup } from '../services/refresh-session-lookup';
 import { type IssueTokenPair, SessionIssuer } from '../services/session-issuer';
 import { RefreshUseCase } from './refresh.use-case';
@@ -86,7 +86,7 @@ describe('RefreshUseCase', () => {
       }
     })();
     const { current, refresh, sessions, user } = await setup(issuePair, undefined, repository);
-    const revokeSession = new RevokeSessionUseCase(sessions, new SessionRevokedHandler(() => {}));
+    const revokeSession = new RevokeSessionUseCase(sessions, new SessionRevokedPublisher(() => {}));
     repository.beforeRotate = async () => {
       await revokeSession.execute({ sessionId: null }, { sessionId: current.id, userId: user.id });
     };
