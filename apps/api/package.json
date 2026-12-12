@@ -12,6 +12,7 @@
     "db:seed": "tsx src/infra/database/drizzle/seed.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.0.2",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-fastify": "^11.2.12",
