@@ -208,7 +208,10 @@ jobs:
   release:
     name: Release a validated workspace version
     needs: required
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # The required job accounts for expected skips such as LocalStack on main.
+    if: >-
+      ${{ !cancelled() && needs.required.result == 'success' &&
+          github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
