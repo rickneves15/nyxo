@@ -1,9 +1,9 @@
+import type { PublishDomainEvent } from '../../../../core/events/publish-domain-event';
 import type { Session } from '../../enterprise/entities/session.entity';
 import { SessionRevokedEvent } from '../../enterprise/events/identity-events';
-import type { PublishIdentityEvent } from './publish-identity-event';
 
 export class SessionRevokedPublisher {
-  constructor(private readonly emit: PublishIdentityEvent) {}
+  constructor(private readonly emit: PublishDomainEvent<SessionRevokedEvent>) {}
 
   async publish(session: Session, reason: SessionRevokedEvent['reason']): Promise<void> {
     try {

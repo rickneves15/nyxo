@@ -1,4 +1,5 @@
 import { Entity, UniqueEntityID } from '@nyxo/types';
+import type { Optional } from '../../../../core/types/optional';
 import type { Email } from '../value-objects/email.vo';
 import type { PasswordHash } from '../value-objects/password-hash.vo';
 
@@ -29,16 +30,10 @@ export interface UserProps {
   updatedAt: Date;
 }
 
-export interface CreateUserProps {
-  email: Email;
-  passwordHash: PasswordHash;
-  userType: UserType;
-  status?: UserStatus;
-  emailVerifiedAt?: Date | null;
-  id?: UniqueEntityID;
-  createdAt?: Date;
-  updatedAt?: Date;
-}
+export type CreateUserProps = Optional<
+  UserProps,
+  'id' | 'status' | 'emailVerifiedAt' | 'createdAt' | 'updatedAt'
+>;
 
 /**
  * User entity representing an authenticated user in the system.
