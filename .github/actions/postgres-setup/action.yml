@@ -1,0 +1,10 @@
+name: Start PostgreSQL
+description: Start the disposable service and verify the database is ready.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        docker compose -f packages/infra/compose.yaml up -d --wait --wait-timeout 120 postgres
+        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc 'SELECT 1'

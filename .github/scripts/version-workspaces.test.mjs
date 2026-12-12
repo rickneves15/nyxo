@@ -39,7 +39,7 @@ test('a GitHub release is created only once for a version bump on main', (t) => 
   const cwd = workspace(t, { api: '0.2.0', web: '0.2.0' });
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
   const commit = (message) => {
-    git('add', 'package.json');
+    git('add', 'package.json', 'apps');
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', message);
     return git('rev-parse', 'HEAD');
   };
@@ -51,6 +51,10 @@ test('a GitHub release is created only once for a version bump on main', (t) => 
   );
   const unchanged = commit('same version');
   writeFileSync(join(cwd, 'package.json'), '{"name":"nyxo","version":"0.2.0"}');
+  writeFileSync(
+    join(cwd, 'apps/api/CHANGELOG.md'),
+    '# @nyxo/api\n\n## 0.2.0\n\n### Minor Changes\n\n- Update the API.\n\n## 0.1.0\n\n- Old entry.\n'
+  );
   const releaseCommit = commit('version packages');
 
   const log = join(cwd, 'release.log');
@@ -62,24 +66,36 @@ test('a GitHub release is created only once for a version bump on main', (t) => 
     if (args[0] !== 'release') process.exit(2);
     if (args[1] === 'view') process.exit(fs.existsSync(process.env.RELEASE_LOG) ? 0 : 1);
     if (args[1] !== 'create') process.exit(2);
-    fs.appendFileSync(process.env.RELEASE_LOG, JSON.stringify(args) + '\\n');
+    const notes = args.includes('--notes-file') ? fs.readFileSync(0, 'utf8') : '';
+    fs.appendFileSync(process.env.RELEASE_LOG, JSON.stringify({ args, notes }) + '\\n');
     `,
     { mode: 0o755 }
   );
-  const publish = (previous, current) => {
-    const result = spawnSync(process.execPath, [publishVersion, previous, current], {
+  const publish = (previous, current) =>
+    spawnSync(process.execPath, [publishVersion, previous, current], {
       cwd,
       encoding: 'utf8',
       env: { ...process.env, PATH: `${cwd}${delimiter}${process.env.PATH}`, RELEASE_LOG: log },
     });
-    assert.equal(result.status, 0, result.stderr);
-  };
 
-  publish(before, unchanged);
-  publish(unchanged, releaseCommit);
-  publish(unchanged, releaseCommit);
+  for (const result of [
+    publish(before, unchanged),
+    publish(unchanged, releaseCommit),
+    publish(unchanged, releaseCommit),
+  ]) {
+    assert.equal(result.status, 0, result.stderr);
+  }
+
+  writeFileSync(join(cwd, 'package.json'), '{"name":"nyxo","version":"0.3.0"}');
+  const mismatched = commit('change only the root version');
+  const rejected = publish(releaseCommit, mismatched);
+  assert.notEqual(rejected.status, 0);
+  assert.match(rejected.stderr, /workspace packages/);
 
   assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse), [
-    ['release', 'create', 'v0.2.0', '--target', releaseCommit, '--generate-notes'],
+    {
+      args: ['release', 'create', 'v0.2.0', '--target', releaseCommit, '--notes-file', '-'],
+      notes: '## @nyxo/api\n\n### Minor Changes\n\n- Update the API.\n',
+    },
   ]);
 });

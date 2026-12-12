@@ -10,7 +10,7 @@ const web = fileURLToPath(new URL('../../apps/web/', import.meta.url));
 const skipApi = process.env.SMOKE_API === 'false';
 const skipWeb = process.env.SMOKE_WEB === 'false';
 
-function start(t, args, { cwd, env = {} } = {}) {
+function startHttpServer(t, args, { cwd, env = {} } = {}) {
   const processEnv = { ...process.env, ...env };
   const child = spawn(process.execPath, args, { cwd, env: processEnv });
   const closed = once(child, 'close');
@@ -43,33 +43,36 @@ function start(t, args, { cwd, env = {} } = {}) {
   };
 }
 
-test('the API rejects a malformed database URL at startup without printing it', {
-  skip: skipApi,
-}, () => {
-  const secret = 'smoke-fixture-password';
-  const result = spawnSync(process.execPath, [api], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      APP_URL: 'http://localhost:3000',
-      DATABASE_URL: `postgresql://nyxo:${secret}@127.0.0.1:not-a-port/nyxo`,
-      PORT: '0',
-    },
-    timeout: 4000,
-  });
+const passwordFixture = 'smoke-fixture-password';
+const invalidUrls = {
+  'invalid URI port': `postgresql://nyxo:${passwordFixture}@127.0.0.1:not-a-port/nyxo`,
+  'invalid query port': `postgresql://nyxo:${passwordFixture}@127.0.0.1/nyxo?port=not-a-port`,
+  'invalid percent encoding': `postgresql://nyxo:${passwordFixture}%FF@127.0.0.1/nyxo`,
+};
 
-  assert.ifError(result.error);
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /DATABASE_URL.*PostgreSQL/);
-  assert.doesNotMatch(result.stdout + result.stderr, new RegExp(secret));
-});
+for (const [reason, url] of Object.entries(invalidUrls)) {
+  test(`the API refuses to start with ${reason} without printing the URL`, {
+    skip: skipApi,
+  }, () => {
+    const result = spawnSync(process.execPath, [api], {
+      encoding: 'utf8',
+      env: { ...process.env, APP_URL: 'http://localhost:3000', DATABASE_URL: url, PORT: '0' },
+      timeout: 4000,
+    });
+
+    assert.ifError(result.error);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /DATABASE_URL.*PostgreSQL/);
+    assert.doesNotMatch(result.stdout + result.stderr, new RegExp(passwordFixture));
+  });
+}
 
 test('the API serves its public health endpoint from the configured web origin', {
   skip: skipApi,
 }, async (t) => {
   assert.ok(process.env.DATABASE_URL, 'Set DATABASE_URL to a running PostgreSQL instance');
   const webOrigin = 'http://localhost:4400';
-  const request = start(t, [api], { env: { APP_URL: webOrigin, PORT: '0' } });
+  const request = startHttpServer(t, [api], { env: { APP_URL: webOrigin, PORT: '0' } });
 
   const allowed = await request('/v1/health', { headers: { Origin: webOrigin } });
   assert.equal(allowed.status, 200);
@@ -83,7 +86,7 @@ test('the API serves its public health endpoint from the configured web origin',
 });
 
 test('the compiled web app serves its root page over HTTP', { skip: skipWeb }, async (t) => {
-  const request = start(
+  const request = startHttpServer(
     t,
     ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '0'],
     { cwd: web }

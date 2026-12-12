@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DATABASE_URL: postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo
+
 jobs:
   changes:
     name: Detect affected workspaces
@@ -77,8 +80,6 @@ jobs:
     name: Test
     needs: [changes, typecheck]
     runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo
     steps:
       - uses: actions/checkout@v7
         with:
@@ -86,11 +87,7 @@ jobs:
       - uses: ./.github/actions/pnpm-setup
       - name: Build types package
         run: pnpm --filter @nyxo/types run build
-      - name: Start PostgreSQL and verify connectivity
-        run: |
-          docker compose -f packages/infra/compose.yaml up -d --wait --wait-timeout 120 postgres
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc 'SELECT 1'
-        shell: bash
+      - uses: ./.github/actions/postgres-setup
       - name: Apply database migrations
         run: pnpm db:migrate
       - name: Seed the catalog
@@ -136,13 +133,12 @@ jobs:
           pnpm -r "${filters[@]/%/...}" --if-present run build
       - name: Start PostgreSQL for the API smoke check
         if: contains(needs.changes.outputs.filters, '--filter=@nyxo/api')
-        run: docker compose -f packages/infra/compose.yaml up -d --wait --wait-timeout 120 postgres
+        uses: ./.github/actions/postgres-setup
       - name: Check the built apps over HTTP
         if: >-
           contains(needs.changes.outputs.filters, '--filter=@nyxo/api') ||
           contains(needs.changes.outputs.filters, '--filter=@nyxo/web')
         env:
-          DATABASE_URL: postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo
           SMOKE_API: ${{ contains(needs.changes.outputs.filters, '--filter=@nyxo/api') }}
           SMOKE_WEB: ${{ contains(needs.changes.outputs.filters, '--filter=@nyxo/web') }}
         run: node --test .github/scripts/foundation-http.mjs
@@ -208,3 +204,22 @@ jobs:
             )
           ' <<< "$RESULTS"
         shell: bash
+
+  release:
+    name: Release a validated workspace version
+    needs: required
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm-setup
+      - name: Publish the GitHub release
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/publish-workspace-release.mjs "$BEFORE" "$GITHUB_SHA"

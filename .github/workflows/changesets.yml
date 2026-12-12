@@ -22,12 +22,6 @@ jobs:
       - name: Setup pnpm
         uses: ./.github/actions/pnpm-setup
 
-      - name: Create GitHub Release for a merged version
-        env:
-          BEFORE: ${{ github.event.before }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node .github/scripts/publish-workspace-release.mjs "$BEFORE" "$GITHUB_SHA"
-
       - name: Create version bump and changelog
         uses: changesets/action@v1
         with:
