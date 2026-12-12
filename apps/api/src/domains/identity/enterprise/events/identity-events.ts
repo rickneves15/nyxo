@@ -14,6 +14,14 @@ export abstract class IdentityDomainEvent extends DomainEvent {
   }
 }
 
+export class UserCreatedEvent extends IdentityDomainEvent {
+  static readonly EVENT_NAME = 'identity.user.created';
+
+  constructor(userId: UniqueEntityID, payload: { email: string; userType: UserType }) {
+    super(UserCreatedEvent.EVENT_NAME, userId, payload);
+  }
+}
+
 /**
  * Event emitted when a new user is registered.
  */
@@ -217,6 +225,7 @@ export class ScanlatorApplicationRejectedEvent extends IdentityDomainEvent {
  * Type union of all identity domain events.
  */
 export type IdentityDomainEventType =
+  | UserCreatedEvent
   | UserRegisteredEvent
   | UserEmailVerifiedEvent
   | SessionCreatedEvent
