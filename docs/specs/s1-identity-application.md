@@ -16,11 +16,11 @@ The solo pilot needs one operator to sign in and manage sessions. This ticket im
 | `LogoutUseCase` | Session ID from verified access-token claims | Revokes that session; repeating the operation is safe. |
 | `RevokeSessionUseCase` | `RevokeSessionInput` and an authenticated session from verified access-token claims | An omitted ID revokes the caller's session; `null` revokes all sessions for the caller; a supplied ID revokes that session only when owned by the caller. Unknown, foreign, and already-revoked targets are no-ops. |
 
-`IdentityService` delegates to the five use cases. Expected failures use the application's `Result` type. Login returns `InvalidCredentialsError` for an unknown email or wrong password, and `UserInactiveError` for correct credentials on an inactive account. Refresh and session lookup distinguish unknown tokens, revoked sessions, and expired sessions. An inactive user cannot refresh or resume a session.
+`IdentityService` delegates to the five use cases. They return the API's shared `Either`: a `Left` holds an expected failure, and a `Right` holds the success value. Check `isLeft()` or `isRight()` before reading `value`. Login returns `InvalidCredentialsError` for an unknown email or wrong password, and `UserInactiveError` for correct credentials on an inactive account. Refresh and session lookup distinguish unknown tokens, revoked sessions, and expired sessions. An inactive user cannot refresh or resume a session.
 
 ### Presentation boundary
 
-On successful login or refresh, `body` is the response DTO; the separate `refreshToken` and `refreshExpiresAt` values are for the HTTP-only cookie. The controller must not serialize the whole application result. Cookie writes and clears remain in presentation. `GET /v1/auth/me` follows [decision 0003](../decisions-log.md#0003--get-v1authme-defined-as-a-non-rotating-session-check-distinct-from-post-v1authrefresh) and works with the refresh cookie alone, including during SSR.
+On successful login or refresh, `value.body` is the response DTO; the separate `value.refreshToken` and `value.refreshExpiresAt` are for the HTTP-only cookie. The controller must not serialize the whole `Either` or its full success value. Cookie writes and clears remain in presentation. `GET /v1/auth/me` follows [decision 0003](../decisions-log.md#0003--get-v1authme-defined-as-a-non-rotating-session-check-distinct-from-post-v1authrefresh) and works with the refresh cookie alone, including during SSR.
 
 ### Infrastructure boundary
 

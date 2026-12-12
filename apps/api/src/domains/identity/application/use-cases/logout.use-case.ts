@@ -1,7 +1,7 @@
 import type { UniqueEntityID } from '@nyxo/types';
+import { type Either, right } from '../../../../core/either';
 import type { SessionRevokedHandler } from '../handlers/session-revoked.handler';
 import type { IdentitySessionRepository } from '../ports/identity-session.repository';
-import { type Result, success } from '../result';
 
 export class LogoutUseCase {
   constructor(
@@ -9,11 +9,11 @@ export class LogoutUseCase {
     private readonly sessionRevoked: SessionRevokedHandler
   ) {}
 
-  async execute(sessionId: UniqueEntityID): Promise<Result<never, void>> {
+  async execute(sessionId: UniqueEntityID): Promise<Either<never, void>> {
     const revoked = await this.sessions.revokeOnce(sessionId);
     if (revoked) {
       await this.sessionRevoked.handle(revoked, 'logout');
     }
-    return success(undefined);
+    return right(undefined);
   }
 }

@@ -1,10 +1,10 @@
+import { type Either, left, right } from '../../../../core/either';
 import type { SessionRepositoryInterface } from '../../enterprise/repositories/session.repository.interface';
 import type { UserRepositoryInterface } from '../../enterprise/repositories/user.repository.interface';
 import type { LoginInput, LoginOutput } from '../dtos/login.dto';
 import { toUserPublic } from '../dtos/user-public.dto';
 import { InvalidCredentialsError } from '../errors/invalid-credentials-error';
 import { UserInactiveError } from '../errors/user-inactive-error';
-import { failure, type Result, success } from '../result';
 import type {
   SessionClientMetadata,
   SessionIssuer,
@@ -21,18 +21,18 @@ export class LoginUseCase {
   async execute(
     input: LoginInput,
     client: SessionClientMetadata
-  ): Promise<Result<InvalidCredentialsError | UserInactiveError, SessionOutput<LoginOutput>>> {
+  ): Promise<Either<InvalidCredentialsError | UserInactiveError, SessionOutput<LoginOutput>>> {
     const user = await this.users.findByEmail(input.email);
     if (!user || !(await user.verifyPassword(input.password))) {
-      return failure(new InvalidCredentialsError());
+      return left(new InvalidCredentialsError());
     }
     if (!user.isActive()) {
-      return failure(new UserInactiveError());
+      return left(new UserInactiveError());
     }
 
     const { session, accessToken, refresh } = this.issuer.issue(user, client);
     await this.sessions.create(session);
-    return success({
+    return right({
       body: { accessToken, user: toUserPublic(user) },
       ...refresh,
     });

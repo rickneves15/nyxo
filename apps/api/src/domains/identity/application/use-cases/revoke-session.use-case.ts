@@ -1,7 +1,7 @@
+import { type Either, right } from '../../../../core/either';
 import type { AuthenticatedSession, RevokeSessionInput } from '../dtos/revoke-session.dto';
 import type { SessionRevokedHandler } from '../handlers/session-revoked.handler';
 import type { IdentitySessionRepository } from '../ports/identity-session.repository';
-import { type Result, success } from '../result';
 
 export class RevokeSessionUseCase {
   constructor(
@@ -12,7 +12,7 @@ export class RevokeSessionUseCase {
   async execute(
     input: RevokeSessionInput,
     actor: AuthenticatedSession
-  ): Promise<Result<never, void>> {
+  ): Promise<Either<never, void>> {
     if (input.sessionId === null) {
       const revoked = await this.sessions.revokeAllOnce(actor.userId);
       for (const session of revoked) {
@@ -27,6 +27,6 @@ export class RevokeSessionUseCase {
         await this.sessionRevoked.handle(revoked, 'security');
       }
     }
-    return success(undefined);
+    return right(undefined);
   }
 }

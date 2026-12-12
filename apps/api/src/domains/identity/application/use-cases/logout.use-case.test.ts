@@ -2,6 +2,7 @@ import { UniqueEntityID } from '@nyxo/types';
 import { describe, expect, it } from 'vitest';
 import { makeSession } from '@/test/factories/make-session';
 import { InMemoryIdentitySessionRepository } from '@/test/repositories/in-memory-identity-session-repository';
+import { right } from '../../../../core/either';
 import type { IdentityDomainEvent } from '../../enterprise/events/identity-events';
 import { SessionRevokedHandler } from '../handlers/session-revoked.handler';
 import { LogoutUseCase } from './logout.use-case';
@@ -43,10 +44,7 @@ describe('LogoutUseCase', () => {
       })
     );
 
-    await expect(logout.execute(UniqueEntityID.create())).resolves.toEqual({
-      ok: true,
-      value: undefined,
-    });
+    await expect(logout.execute(UniqueEntityID.create())).resolves.toEqual(right(undefined));
     expect(events).toEqual([]);
   });
 });

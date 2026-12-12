@@ -1,3 +1,4 @@
+import { type Either, left, right } from '../../../../core/either';
 import type { Session } from '../../enterprise/entities/session.entity';
 import type { User } from '../../enterprise/entities/user.entity';
 import type { SessionRepositoryInterface } from '../../enterprise/repositories/session.repository.interface';
@@ -6,7 +7,6 @@ import { InvalidRefreshTokenError } from '../errors/invalid-refresh-token-error'
 import { SessionExpiredError } from '../errors/session-expired-error';
 import { SessionRevokedError } from '../errors/session-revoked-error';
 import { UserInactiveError } from '../errors/user-inactive-error';
-import { failure, type Result, success } from '../result';
 import type { DigestRefreshToken } from './session-issuer';
 
 export type RefreshSessionError =
@@ -34,24 +34,24 @@ export class RefreshSessionLookup {
 
   async resolve(
     token: string | undefined
-  ): Promise<Result<RefreshSessionError, { session: Session; user: User }>> {
+  ): Promise<Either<RefreshSessionError, { session: Session; user: User }>> {
     if (!token) {
-      return failure(new InvalidRefreshTokenError());
+      return left(new InvalidRefreshTokenError());
     }
 
     const hash = this.digestRefreshToken(token);
     const session = await this.sessions.findValidByRefreshTokenHash(hash);
     if (!session) {
-      return failure(unavailableSessionError(await this.sessions.findByRefreshTokenHash(hash)));
+      return left(unavailableSessionError(await this.sessions.findByRefreshTokenHash(hash)));
     }
 
     const user = await this.users.findById(session.userId);
     if (!user) {
-      return failure(new InvalidRefreshTokenError());
+      return left(new InvalidRefreshTokenError());
     }
     if (!user.isActive()) {
-      return failure(new UserInactiveError());
+      return left(new UserInactiveError());
     }
-    return success({ session, user });
+    return right({ session, user });
   }
 }

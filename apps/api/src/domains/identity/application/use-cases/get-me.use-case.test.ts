@@ -4,6 +4,7 @@ import { makeSession } from '@/test/factories/make-session';
 import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemorySessionRepository } from '@/test/repositories/in-memory-session-repository';
 import { InMemoryUserRepository } from '@/test/repositories/in-memory-user-repository';
+import { left, right } from '../../../../core/either';
 import { Session } from '../../enterprise/entities/session.entity';
 import { InvalidRefreshTokenError } from '../errors/invalid-refresh-token-error';
 import { SessionExpiredError } from '../errors/session-expired-error';
@@ -40,10 +41,9 @@ describe('GetMeUseCase', () => {
   it('returns public identity from the refresh token without updating the session', async () => {
     const { getMe, sessions, user, session } = await setup();
 
-    await expect(getMe.execute(token)).resolves.toEqual({
-      ok: true,
-      value: { id: user.id.toString(), email: user.email.value, userType: user.userType },
-    });
+    await expect(getMe.execute(token)).resolves.toEqual(
+      right({ id: user.id.toString(), email: user.email.value, userType: user.userType })
+    );
     expect(await sessions.findByUserId(user.id)).toEqual([session]);
     expect(await sessions.findValidByRefreshTokenHash(digestRefreshToken(token))).toBe(session);
     expect(session.lastSeenAt).toEqual(new Date(0));
@@ -53,32 +53,22 @@ describe('GetMeUseCase', () => {
     const { getMe, sessions, session } = await setup();
     await sessions.revoke(session.id);
 
-    await expect(getMe.execute(token)).resolves.toEqual({
-      ok: false,
-      error: expect.any(SessionRevokedError),
-    });
+    await expect(getMe.execute(token)).resolves.toEqual(left(expect.any(SessionRevokedError)));
   });
 
   it('distinguishes an unknown token from an expired session', async () => {
     const { getMe } = await setup(new Date(0));
 
-    await expect(getMe.execute('unrecognized')).resolves.toEqual({
-      ok: false,
-      error: expect.any(InvalidRefreshTokenError),
-    });
-    await expect(getMe.execute(token)).resolves.toEqual({
-      ok: false,
-      error: expect.any(SessionExpiredError),
-    });
+    await expect(getMe.execute('unrecognized')).resolves.toEqual(
+      left(expect.any(InvalidRefreshTokenError))
+    );
+    await expect(getMe.execute(token)).resolves.toEqual(left(expect.any(SessionExpiredError)));
   });
 
   it('does not identify an inactive user from a valid session', async () => {
     const { getMe, user } = await setup();
     user.suspend();
 
-    await expect(getMe.execute(token)).resolves.toEqual({
-      ok: false,
-      error: expect.any(UserInactiveError),
-    });
+    await expect(getMe.execute(token)).resolves.toEqual(left(expect.any(UserInactiveError)));
   });
 });

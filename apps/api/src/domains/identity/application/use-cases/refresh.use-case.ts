@@ -1,6 +1,6 @@
+import { type Either, left, right } from '../../../../core/either';
 import type { RefreshOutput } from '../dtos/refresh.dto';
 import type { IdentitySessionRepository } from '../ports/identity-session.repository';
-import { failure, type Result, success } from '../result';
 import {
   type RefreshSessionError,
   type RefreshSessionLookup,
@@ -17,10 +17,10 @@ export class RefreshUseCase {
 
   async execute(
     refreshToken: string | undefined
-  ): Promise<Result<RefreshSessionError, SessionOutput<RefreshOutput>>> {
+  ): Promise<Either<RefreshSessionError, SessionOutput<RefreshOutput>>> {
     const resolved = await this.lookup.resolve(refreshToken);
-    if (!resolved.ok) {
-      return resolved;
+    if (resolved.isLeft()) {
+      return left(resolved.value);
     }
 
     const { session: current, user } = resolved.value;
@@ -30,10 +30,10 @@ export class RefreshUseCase {
     });
     if (!(await this.sessions.rotate(current.id, session))) {
       const unavailable = await this.sessions.findByRefreshTokenHash(current.refreshTokenHash);
-      return failure(unavailableSessionError(unavailable));
+      return left(unavailableSessionError(unavailable));
     }
 
-    return success({
+    return right({
       body: { accessToken },
       ...refresh,
     });

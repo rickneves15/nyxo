@@ -4,6 +4,7 @@ import { makeSession } from '@/test/factories/make-session';
 import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemoryIdentitySessionRepository } from '@/test/repositories/in-memory-identity-session-repository';
 import { InMemoryUserRepository } from '@/test/repositories/in-memory-user-repository';
+import { left } from '../../../../core/either';
 import { TokenPair } from '../../enterprise/value-objects/token-pair.vo';
 import { InvalidRefreshTokenError } from '../errors/invalid-refresh-token-error';
 import { SessionExpiredError } from '../errors/session-expired-error';
@@ -44,7 +45,7 @@ describe('RefreshUseCase', () => {
 
     const result = await refresh.execute(refreshToken);
 
-    if (!result.ok) throw result.error;
+    if (result.isLeft()) throw result.value;
     const [replacement] = await sessions.findValidByUserId(user.id);
     expect(replacement?.id.equals(current.id)).toBe(false);
     expect(result.value).toEqual({
@@ -57,10 +58,9 @@ describe('RefreshUseCase', () => {
     ).toBe(replacement);
     expect(replacement?.deviceInfo).toEqual(current.deviceInfo);
     expect(replacement?.ipAddress).toBe(current.ipAddress);
-    await expect(refresh.execute(refreshToken)).resolves.toEqual({
-      ok: false,
-      error: expect.any(SessionRevokedError),
-    });
+    await expect(refresh.execute(refreshToken)).resolves.toEqual(
+      left(expect.any(SessionRevokedError))
+    );
   });
 
   it('allows exactly one exchange when requests arrive with the same token', async () => {
@@ -71,8 +71,8 @@ describe('RefreshUseCase', () => {
       refresh.execute(refreshToken),
     ]);
 
-    expect(results.filter((result) => result.ok)).toHaveLength(1);
-    expect(results).toContainEqual({ ok: false, error: expect.any(SessionRevokedError) });
+    expect(results.filter((result) => result.isRight())).toHaveLength(1);
+    expect(results).toContainEqual(left(expect.any(SessionRevokedError)));
     expect(await sessions.findValidByUserId(user.id)).toHaveLength(1);
   });
 
@@ -91,38 +91,33 @@ describe('RefreshUseCase', () => {
       await revokeSession.execute({ sessionId: null }, { sessionId: current.id, userId: user.id });
     };
 
-    await expect(refresh.execute(refreshToken)).resolves.toEqual({
-      ok: false,
-      error: expect.any(SessionRevokedError),
-    });
+    await expect(refresh.execute(refreshToken)).resolves.toEqual(
+      left(expect.any(SessionRevokedError))
+    );
     expect(await sessions.findValidByUserId(user.id)).toEqual([]);
   });
 
   it('distinguishes an invalid token from an expired session', async () => {
     const { refresh } = await setup(issuePair, new Date(0));
 
-    await expect(refresh.execute(undefined)).resolves.toEqual({
-      ok: false,
-      error: expect.any(InvalidRefreshTokenError),
-    });
-    await expect(refresh.execute('unrecognized')).resolves.toEqual({
-      ok: false,
-      error: expect.any(InvalidRefreshTokenError),
-    });
-    await expect(refresh.execute(refreshToken)).resolves.toEqual({
-      ok: false,
-      error: expect.any(SessionExpiredError),
-    });
+    await expect(refresh.execute(undefined)).resolves.toEqual(
+      left(expect.any(InvalidRefreshTokenError))
+    );
+    await expect(refresh.execute('unrecognized')).resolves.toEqual(
+      left(expect.any(InvalidRefreshTokenError))
+    );
+    await expect(refresh.execute(refreshToken)).resolves.toEqual(
+      left(expect.any(SessionExpiredError))
+    );
   });
 
   it('rejects refresh after the user becomes inactive', async () => {
     const { refresh, user, sessions } = await setup();
     user.suspend();
 
-    await expect(refresh.execute(refreshToken)).resolves.toEqual({
-      ok: false,
-      error: expect.any(UserInactiveError),
-    });
+    await expect(refresh.execute(refreshToken)).resolves.toEqual(
+      left(expect.any(UserInactiveError))
+    );
     expect(await sessions.findValidByUserId(user.id)).toHaveLength(1);
   });
 

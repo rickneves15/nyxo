@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeSession } from '@/test/factories/make-session';
 import { InMemoryIdentitySessionRepository } from '@/test/repositories/in-memory-identity-session-repository';
+import { right } from '../../../../core/either';
 import type { IdentityDomainEvent } from '../../enterprise/events/identity-events';
 import { SessionRevokedHandler } from '../handlers/session-revoked.handler';
 import { RevokeSessionUseCase } from './revoke-session.use-case';
@@ -36,7 +37,7 @@ describe('RevokeSessionUseCase', () => {
   it('revokes the current session when the input omits a target', async () => {
     const { revoke, actor, sessions, otherDevice } = await setup();
 
-    await expect(revoke.execute({}, actor)).resolves.toEqual({ ok: true, value: undefined });
+    await expect(revoke.execute({}, actor)).resolves.toEqual(right(undefined));
 
     expect(await sessions.findValidByUserId(actor.userId)).toEqual([otherDevice]);
   });
@@ -69,10 +70,7 @@ describe('RevokeSessionUseCase', () => {
       throw new Error('Notification delivery failed');
     });
 
-    await expect(revoke.execute({ sessionId: null }, actor)).resolves.toEqual({
-      ok: true,
-      value: undefined,
-    });
+    await expect(revoke.execute({ sessionId: null }, actor)).resolves.toEqual(right(undefined));
     expect(await sessions.findValidByUserId(actor.userId)).toEqual([]);
     expect(events).toHaveLength(2);
   });

@@ -1,5 +1,5 @@
+import { type Either, left, right } from '../../../../core/either';
 import { toUserPublic, type UserPublic } from '../dtos/user-public.dto';
-import { type Result, success } from '../result';
 import type { RefreshSessionError, RefreshSessionLookup } from '../services/refresh-session-lookup';
 
 export class GetMeUseCase {
@@ -7,11 +7,11 @@ export class GetMeUseCase {
 
   async execute(
     refreshToken: string | undefined
-  ): Promise<Result<RefreshSessionError, UserPublic>> {
+  ): Promise<Either<RefreshSessionError, UserPublic>> {
     const resolved = await this.lookup.resolve(refreshToken);
-    if (!resolved.ok) {
-      return resolved;
+    if (resolved.isLeft()) {
+      return left(resolved.value);
     }
-    return success(toUserPublic(resolved.value.user));
+    return right(toUserPublic(resolved.value.user));
   }
 }

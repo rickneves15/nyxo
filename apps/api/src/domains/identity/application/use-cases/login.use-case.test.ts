@@ -3,6 +3,7 @@ import { digestRefreshToken } from '@/test/digest-refresh-token';
 import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemorySessionRepository } from '@/test/repositories/in-memory-session-repository';
 import { InMemoryUserRepository } from '@/test/repositories/in-memory-user-repository';
+import { left, right } from '../../../../core/either';
 import { UserType } from '../../enterprise/entities/user.entity';
 import { Email } from '../../enterprise/value-objects/email.vo';
 import { PasswordHash } from '../../enterprise/value-objects/password-hash.vo';
@@ -48,9 +49,8 @@ describe('LoginUseCase', () => {
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
     );
     expect(session).toMatchObject(client);
-    expect(result).toEqual({
-      ok: true,
-      value: {
+    expect(result).toEqual(
+      right({
         body: {
           accessToken: `access:${session?.id}`,
           user: {
@@ -61,8 +61,8 @@ describe('LoginUseCase', () => {
         },
         refreshToken: 'abc',
         refreshExpiresAt: session?.expiresAt,
-      },
-    });
+      })
+    );
   });
 
   it('returns the same error for an unknown email and an incorrect password', async () => {
@@ -79,7 +79,7 @@ describe('LoginUseCase', () => {
       client
     );
 
-    const invalidCredentials = { ok: false, error: expect.any(InvalidCredentialsError) };
+    const invalidCredentials = left(expect.any(InvalidCredentialsError));
     expect(wrongPassword).toEqual(invalidCredentials);
     expect(unknownEmail).toEqual(invalidCredentials);
     expect(await sessions.findByUserId(user.id)).toEqual([]);
@@ -96,7 +96,7 @@ describe('LoginUseCase', () => {
 
     const result = await login.execute({ email, password }, client);
 
-    expect(result).toEqual({ ok: false, error: expect.any(UserInactiveError) });
+    expect(result).toEqual(left(expect.any(UserInactiveError)));
     expect(await sessions.findByUserId(user.id)).toEqual([]);
   });
 
@@ -111,11 +111,10 @@ describe('LoginUseCase', () => {
 
     await expect(
       login.execute({ email, password: `${passwordAtLimit}!` }, client)
-    ).resolves.toEqual({
-      ok: false,
-      error: expect.any(InvalidCredentialsError),
-    });
+    ).resolves.toEqual(left(expect.any(InvalidCredentialsError)));
     expect(await sessions.findByUserId(user.id)).toEqual([]);
-    expect((await login.execute({ email, password: passwordAtLimit }, client)).ok).toBe(true);
+    expect((await login.execute({ email, password: passwordAtLimit }, client)).isRight()).toBe(
+      true
+    );
   });
 });
