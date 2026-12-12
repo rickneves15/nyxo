@@ -6,7 +6,7 @@ Start with the [product PRD](prd.md) for current scope. The [Wayfinder map](http
 
 The first delivery is a solo production pilot: public-domain content, a fixed production workflow, QA, private publishing, reading, and a correction cycle. The pilot must complete two releases end to end.
 
-The three Phase 11 prototypes have been reviewed: [J6 reader](discovery/reader-j6-validation.md), [J3 AssetGrid](discovery/asset-grid-j3.md), and [J4 QA review](discovery/qa-review-j4.md). In Phase 18, Rick approved [S0 Foundation](specs/s0-foundation.md) as the basis for backlog planning. S1 (minimum identity) is the next pilot slice to specify. The production screens and apps have yet to be created.
+The three Phase 11 prototypes have been reviewed: [J6 reader](discovery/reader-j6-validation.md), [J3 AssetGrid](discovery/asset-grid-j3.md), and [J4 QA review](discovery/qa-review-j4.md). In Phase 18, Rick approved [S0 Foundation](specs/s0-foundation.md) as the basis for backlog planning. The [S1 identity application contract](specs/s1-identity-application.md) defines the use cases and the interfaces for the infrastructure, presentation, and seed tickets.
 
 ## Architecture and repository
 

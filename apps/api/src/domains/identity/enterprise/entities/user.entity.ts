@@ -86,6 +86,10 @@ export class User extends Entity<UserProps> {
     return this.props.status;
   }
 
+  isActive(): boolean {
+    return this.status === UserStatus.ACTIVE;
+  }
+
   get emailVerifiedAt(): Date | null {
     return this.props.emailVerifiedAt;
   }
