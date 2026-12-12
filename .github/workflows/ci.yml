@@ -134,6 +134,18 @@ jobs:
           read -ra filters <<< "$FILTERS"
           # Append pnpm's dependency selector so build artifacts include workspace dependencies.
           pnpm -r "${filters[@]/%/...}" --if-present run build
+      - name: Start PostgreSQL for the API smoke check
+        if: contains(needs.changes.outputs.filters, '--filter=@nyxo/api')
+        run: docker compose -f packages/infra/compose.yaml up -d --wait --wait-timeout 120 postgres
+      - name: Check the built apps over HTTP
+        if: >-
+          contains(needs.changes.outputs.filters, '--filter=@nyxo/api') ||
+          contains(needs.changes.outputs.filters, '--filter=@nyxo/web')
+        env:
+          DATABASE_URL: postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo
+          SMOKE_API: ${{ contains(needs.changes.outputs.filters, '--filter=@nyxo/api') }}
+          SMOKE_WEB: ${{ contains(needs.changes.outputs.filters, '--filter=@nyxo/web') }}
+        run: node --test .github/scripts/foundation-http.mjs
       - run: pnpm --filter @nyxo/infra synth:local
       - uses: actions/upload-artifact@v7
         with:

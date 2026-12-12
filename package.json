@@ -18,6 +18,7 @@
     "db:migrate": "pnpm --filter @nyxo/api run db:migrate",
     "db:seed": "pnpm --filter @nyxo/api run db:seed",
     "changeset": "changeset",
+    "version:workspace": "changeset version && node .github/scripts/sync-workspace-version.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

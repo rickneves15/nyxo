@@ -22,25 +22,15 @@ jobs:
       - name: Setup pnpm
         uses: ./.github/actions/pnpm-setup
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Create GitHub Release for a merged version
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/publish-workspace-release.mjs "$BEFORE" "$GITHUB_SHA"
 
       - name: Create version bump and changelog
-        id: changesets
         uses: changesets/action@v1
         with:
-          version: pnpm changeset version
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create GitHub Release
-        if: steps.changesets.outputs.published == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.changesets.outputs.version }}
-          name: Release v${{ steps.changesets.outputs.version }}
-          body: ${{ steps.changesets.outputs.changelog }}
-          draft: false
-          prerelease: false
+          version: pnpm version:workspace
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
