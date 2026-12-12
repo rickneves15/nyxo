@@ -1,5 +1,5 @@
-import { ValueObject } from '@nyxo/types';
 import * as bcrypt from 'bcrypt';
+import { ValueObject } from '../../../../core/value-objects/value-object';
 
 /**
  * Error thrown when password validation fails.
@@ -71,7 +71,11 @@ export class PasswordHash extends ValueObject<string> {
   }
 
   async verify(plainPassword: string): Promise<boolean> {
-    if (!plainPassword || typeof plainPassword !== 'string') {
+    if (
+      !plainPassword ||
+      typeof plainPassword !== 'string' ||
+      Buffer.byteLength(plainPassword, 'utf8') > PasswordHash.MAX_BYTES
+    ) {
       return false;
     }
     return bcrypt.compare(plainPassword, this.props);

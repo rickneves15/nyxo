@@ -1,4 +1,6 @@
-import { Entity, UniqueEntityID } from '@nyxo/types';
+import { Entity } from '../../../../core/entities/entity';
+import type { Optional } from '../../../../core/types/optional';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 
 export interface DeviceInfo {
   browser: string;
@@ -18,15 +20,10 @@ export interface SessionProps {
   createdAt: Date;
 }
 
-export interface CreateSessionProps {
-  userId: UniqueEntityID;
-  refreshTokenHash: string;
-  deviceInfo: DeviceInfo;
-  ipAddress: string;
-  expiresAt: Date;
-  id?: UniqueEntityID;
-  createdAt?: Date;
-}
+export type CreateSessionProps = Optional<
+  Omit<SessionProps, 'lastSeenAt' | 'revokedAt'>,
+  'id' | 'createdAt'
+>;
 
 /**
  * Session entity representing a user's authenticated session.

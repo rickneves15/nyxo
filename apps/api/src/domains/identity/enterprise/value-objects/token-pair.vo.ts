@@ -1,4 +1,4 @@
-import { ValueObject } from '@nyxo/types';
+import { ValueObject } from '../../../../core/value-objects/value-object';
 
 interface TokenPairProps {
   accessToken: string;

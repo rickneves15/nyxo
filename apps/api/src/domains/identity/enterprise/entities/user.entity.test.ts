@@ -1,5 +1,5 @@
-import { UniqueEntityID } from '@nyxo/types';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import { Email } from '../value-objects/email.vo';
 import { PasswordHash } from '../value-objects/password-hash.vo';
 import { User, UserStatus, UserType } from './user.entity';

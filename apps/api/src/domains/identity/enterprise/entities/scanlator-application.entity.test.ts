@@ -1,5 +1,5 @@
-import { UniqueEntityID } from '@nyxo/types';
 import { describe, expect, it } from 'vitest';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import { ScanlatorApplication, ScanlatorApplicationStatus } from './scanlator-application.entity';
 
 describe('ScanlatorApplication', () => {

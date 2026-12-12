@@ -1,5 +1,5 @@
-import { UniqueEntityID } from '@nyxo/types';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import { makeSession } from '../../../../test/factories/make-session';
 import { InMemorySessionRepository } from '../../../../test/repositories/in-memory-session-repository';
 

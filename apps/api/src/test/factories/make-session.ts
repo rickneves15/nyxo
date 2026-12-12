@@ -1,9 +1,9 @@
 import { faker } from '@faker-js/faker';
-import { UniqueEntityID } from '@nyxo/types';
 import {
   type CreateSessionProps,
   Session,
 } from '@/domains/identity/enterprise/entities/session.entity';
+import { UniqueEntityID } from '../../core/value-objects/unique-entity-id';
 
 export function makeSession(
   override: Partial<CreateSessionProps> = {},

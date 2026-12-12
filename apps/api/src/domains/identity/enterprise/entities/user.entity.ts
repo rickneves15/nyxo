@@ -1,4 +1,6 @@
-import { Entity, UniqueEntityID } from '@nyxo/types';
+import { Entity } from '../../../../core/entities/entity';
+import type { Optional } from '../../../../core/types/optional';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { Email } from '../value-objects/email.vo';
 import type { PasswordHash } from '../value-objects/password-hash.vo';
 
@@ -29,16 +31,10 @@ export interface UserProps {
   updatedAt: Date;
 }
 
-export interface CreateUserProps {
-  email: Email;
-  passwordHash: PasswordHash;
-  userType: UserType;
-  status?: UserStatus;
-  emailVerifiedAt?: Date | null;
-  id?: UniqueEntityID;
-  createdAt?: Date;
-  updatedAt?: Date;
-}
+export type CreateUserProps = Optional<
+  UserProps,
+  'id' | 'status' | 'emailVerifiedAt' | 'createdAt' | 'updatedAt'
+>;
 
 /**
  * User entity representing an authenticated user in the system.
@@ -84,6 +80,10 @@ export class User extends Entity<UserProps> {
 
   get status(): UserStatus {
     return this.props.status;
+  }
+
+  isActive(): boolean {
+    return this.status === UserStatus.ACTIVE;
   }
 
   get emailVerifiedAt(): Date | null {

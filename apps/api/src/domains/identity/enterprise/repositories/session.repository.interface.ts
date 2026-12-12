@@ -1,4 +1,4 @@
-import type { UniqueEntityID } from '@nyxo/types';
+import type { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { Session } from '../entities/session.entity';
 
 /**

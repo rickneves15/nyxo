@@ -1,5 +1,5 @@
-import { UniqueEntityID } from '@nyxo/types';
 import { describe, expect, it } from 'vitest';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import { Session } from './session.entity';
 
 describe('Session', () => {

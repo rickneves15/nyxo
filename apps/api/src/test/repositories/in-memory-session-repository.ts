@@ -1,6 +1,6 @@
-import type { UniqueEntityID } from '@nyxo/types';
 import type { Session } from '@/domains/identity/enterprise/entities/session.entity';
 import type { SessionRepositoryInterface } from '@/domains/identity/enterprise/repositories/session.repository.interface';
+import type { UniqueEntityID } from '../../core/value-objects/unique-entity-id';
 
 export class InMemorySessionRepository implements SessionRepositoryInterface {
   public items: Session[] = [];

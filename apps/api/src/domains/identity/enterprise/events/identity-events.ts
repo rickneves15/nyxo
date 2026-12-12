@@ -1,4 +1,5 @@
-import { DomainEvent, type UniqueEntityID } from '@nyxo/types';
+import { DomainEvent } from '../../../../core/events/domain-event';
+import type { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { UserType } from '../entities/user.entity';
 
 /**
@@ -11,6 +12,14 @@ export abstract class IdentityDomainEvent extends DomainEvent {
     payload: Record<string, unknown>
   ) {
     super(eventName, aggregateId, payload);
+  }
+}
+
+export class UserCreatedEvent extends IdentityDomainEvent {
+  static readonly EVENT_NAME = 'identity.user.created';
+
+  constructor(userId: UniqueEntityID, payload: { email: string; userType: UserType }) {
+    super(UserCreatedEvent.EVENT_NAME, userId, payload);
   }
 }
 
@@ -217,6 +226,7 @@ export class ScanlatorApplicationRejectedEvent extends IdentityDomainEvent {
  * Type union of all identity domain events.
  */
 export type IdentityDomainEventType =
+  | UserCreatedEvent
   | UserRegisteredEvent
   | UserEmailVerifiedEvent
   | SessionCreatedEvent

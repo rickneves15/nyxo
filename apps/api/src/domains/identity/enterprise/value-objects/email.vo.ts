@@ -1,4 +1,4 @@
-import { ValueObject } from '@nyxo/types';
+import { ValueObject } from '../../../../core/value-objects/value-object';
 
 /**
  * Email value object with RFC 5322 compliant validation.

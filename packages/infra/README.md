@@ -104,15 +104,19 @@ for the web app (`.next/`) and emits JavaScript, declarations, and source maps
 under `dist/` for the API and TypeScript packages. The config package ships
 the JSON config directly.
 
-The API disables the inherited source aliases to keep its `src` compilation
-boundary. It consumes `@nyxo/types` as a workspace dependency: the `nyxo-source`
-TypeScript export condition allows checking from a clean checkout. Other
-TypeScript consumers use the compiled declarations, and Node uses the compiled
-JavaScript. To build only the API and its dependencies, run
+The API keeps domain primitives in `apps/api/src/core` and Drizzle schemas in
+API infrastructure. Its dependency on `@nyxo/types` is for shared HTTP
+contracts. The `nyxo-source` TypeScript export condition allows the API to
+type-check these contracts before building the package. Other TypeScript
+consumers use the compiled declarations, and Node uses the compiled JavaScript
+for any runtime contract exports. Migrations and seeds use the API's own
+schema and can run without a build of `@nyxo/types`. To build only the API and
+its dependencies, run
 `pnpm --filter '@nyxo/api...' --if-present run build`.
 
 The TypeScript workflow tests use a disposable workspace to verify artifact
-generation, API imports from `@nyxo/types`, and the Next.js health page build.
+generation, the public `@nyxo/types` entry point, and the Next.js health page
+build.
 
 To run the full set of local quality checks:
 
