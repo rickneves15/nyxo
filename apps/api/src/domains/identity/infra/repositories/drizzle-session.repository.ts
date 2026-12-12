@@ -146,11 +146,6 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
 
   async rotate(currentSessionId: UniqueEntityID, replacement: SessionEntity): Promise<boolean> {
     const now = new Date();
-    const currentSession = await this.findById(currentSessionId);
-
-    if (!currentSession || currentSession.isRevoked() || currentSession.isExpired()) {
-      return false;
-    }
 
     const result = await db.transaction(async (tx) => {
       const updated = await tx
@@ -166,7 +161,6 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
         .returning({ id: sessions.id });
 
       if (updated.length === 0) {
-        tx.rollback();
         return false;
       }
 
@@ -213,15 +207,5 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
       .returning();
 
     return rows.map(mapRowToEntity);
-  }
-
-  private async findById(id: UniqueEntityID): Promise<SessionEntity | null> {
-    const row = await db
-      .select()
-      .from(sessions)
-      .where(eq(sessions.id, id.value))
-      .limit(1)
-      .then((r) => r[0]);
-    return toEntityOrNull(row);
   }
 }
