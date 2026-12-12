@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { digestRefreshToken } from '@/test/digest-refresh-token';
 import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemorySessionRepository } from '@/test/repositories/in-memory-session-repository';
 import { InMemoryUserRepository } from '@/test/repositories/in-memory-user-repository';
@@ -22,6 +23,7 @@ function setup() {
   const sessions = new InMemorySessionRepository();
   const issuer = new SessionIssuer(
     ({ sessionId }) => TokenPair.create(`access:${sessionId}`, 'abc', 900),
+    digestRefreshToken,
     7 * 24 * 60 * 60 * 1000
   );
   return { users, sessions, login: new LoginUseCase(users, sessions, issuer) };
@@ -95,5 +97,24 @@ describe('LoginUseCase', () => {
 
     expect(result).toEqual({ ok: false, error: expect.any(UserInactiveError) });
     expect(await sessions.findByUserId(user.id)).toEqual([]);
+  });
+
+  it('rejects a password that exceeds bcrypt’s byte limit', async () => {
+    const { login, sessions, users } = setup();
+    const passwordAtLimit = 'é'.repeat(36);
+    const user = await makeActiveUser({
+      email,
+      passwordHash: await PasswordHash.createFromPlain(passwordAtLimit),
+    });
+    await users.save(user);
+
+    await expect(
+      login.execute({ email, password: `${passwordAtLimit}!` }, client)
+    ).resolves.toEqual({
+      ok: false,
+      error: expect.any(InvalidCredentialsError),
+    });
+    expect(await sessions.findByUserId(user.id)).toEqual([]);
+    expect((await login.execute({ email, password: passwordAtLimit }, client)).ok).toBe(true);
   });
 });

@@ -12,7 +12,7 @@ export class LogoutUseCase {
   async execute(sessionId: UniqueEntityID): Promise<Result<never, void>> {
     const revoked = await this.sessions.revokeOnce(sessionId);
     if (revoked) {
-      this.sessionRevoked.handle(revoked, 'logout');
+      await this.sessionRevoked.handle(revoked, 'logout');
     }
     return success(undefined);
   }

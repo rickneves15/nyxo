@@ -16,7 +16,7 @@ export class RevokeSessionUseCase {
     if (input.sessionId === null) {
       const revoked = await this.sessions.revokeAllOnce(actor.userId);
       for (const session of revoked) {
-        this.sessionRevoked.handle(session, 'revoke_all');
+        await this.sessionRevoked.handle(session, 'revoke_all');
       }
     } else {
       const revoked = await this.sessions.revokeOnce(
@@ -24,7 +24,7 @@ export class RevokeSessionUseCase {
         actor.userId
       );
       if (revoked) {
-        this.sessionRevoked.handle(revoked, 'security');
+        await this.sessionRevoked.handle(revoked, 'security');
       }
     }
     return success(undefined);

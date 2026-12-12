@@ -1,17 +1,16 @@
-import type { UserRepositoryInterface } from '../../enterprise/repositories/user.repository.interface';
 import type { RefreshOutput } from '../dtos/refresh.dto';
 import type { IdentitySessionRepository } from '../ports/identity-session.repository';
 import { failure, type Result, success } from '../result';
 import {
   type RefreshSessionError,
-  resolveRefreshSession,
+  type RefreshSessionLookup,
   unavailableSessionError,
-} from '../services/resolve-refresh-session';
+} from '../services/refresh-session-lookup';
 import type { SessionIssuer, SessionOutput } from '../services/session-issuer';
 
 export class RefreshUseCase {
   constructor(
-    private readonly users: UserRepositoryInterface,
+    private readonly lookup: RefreshSessionLookup,
     private readonly sessions: IdentitySessionRepository,
     private readonly issuer: SessionIssuer
   ) {}
@@ -19,13 +18,13 @@ export class RefreshUseCase {
   async execute(
     refreshToken: string | undefined
   ): Promise<Result<RefreshSessionError, SessionOutput<RefreshOutput>>> {
-    const resolved = await resolveRefreshSession(refreshToken, this.sessions, this.users);
+    const resolved = await this.lookup.resolve(refreshToken);
     if (!resolved.ok) {
       return resolved;
     }
 
     const { session: current, user } = resolved.value;
-    const { session, tokens } = this.issuer.issue(user, {
+    const { session, accessToken, refresh } = this.issuer.issue(user, {
       deviceInfo: current.deviceInfo,
       ipAddress: current.ipAddress,
     });
@@ -35,9 +34,8 @@ export class RefreshUseCase {
     }
 
     return success({
-      body: { accessToken: tokens.accessToken },
-      refreshToken: tokens.refreshToken,
-      refreshExpiresAt: session.expiresAt,
+      body: { accessToken },
+      ...refresh,
     });
   }
 }

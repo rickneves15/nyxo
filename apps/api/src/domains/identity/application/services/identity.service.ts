@@ -6,7 +6,7 @@ import type { LoginUseCase } from '../use-cases/login.use-case';
 import type { LogoutUseCase } from '../use-cases/logout.use-case';
 import type { RefreshUseCase } from '../use-cases/refresh.use-case';
 import type { RevokeSessionUseCase } from '../use-cases/revoke-session.use-case';
-import type { SessionClient } from './session-issuer';
+import type { SessionClientMetadata } from './session-issuer';
 
 export class IdentityService {
   constructor(
@@ -19,7 +19,7 @@ export class IdentityService {
     }
   ) {}
 
-  login(input: LoginInput, client: SessionClient) {
+  login(input: LoginInput, client: SessionClientMetadata) {
     return this.useCases.login.execute(input, client);
   }
 

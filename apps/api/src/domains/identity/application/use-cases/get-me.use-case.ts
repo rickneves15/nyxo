@@ -1,22 +1,14 @@
-import type { SessionRepositoryInterface } from '../../enterprise/repositories/session.repository.interface';
-import type { UserRepositoryInterface } from '../../enterprise/repositories/user.repository.interface';
 import { toUserPublic, type UserPublic } from '../dtos/user-public.dto';
 import { type Result, success } from '../result';
-import {
-  type RefreshSessionError,
-  resolveRefreshSession,
-} from '../services/resolve-refresh-session';
+import type { RefreshSessionError, RefreshSessionLookup } from '../services/refresh-session-lookup';
 
 export class GetMeUseCase {
-  constructor(
-    private readonly users: UserRepositoryInterface,
-    private readonly sessions: SessionRepositoryInterface
-  ) {}
+  constructor(private readonly lookup: RefreshSessionLookup) {}
 
   async execute(
     refreshToken: string | undefined
   ): Promise<Result<RefreshSessionError, UserPublic>> {
-    const resolved = await resolveRefreshSession(refreshToken, this.sessions, this.users);
+    const resolved = await this.lookup.resolve(refreshToken);
     if (!resolved.ok) {
       return resolved;
     }

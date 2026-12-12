@@ -5,13 +5,14 @@ import type { IdentityDomainEvent } from '../../enterprise/events/identity-event
 import { SessionRevokedHandler } from '../handlers/session-revoked.handler';
 import { RevokeSessionUseCase } from './revoke-session.use-case';
 
-async function setup() {
+async function setup(onEvent?: (event: IdentityDomainEvent) => void | Promise<void>) {
   const sessions = new InMemoryIdentitySessionRepository();
   const events: IdentityDomainEvent[] = [];
   const revoke = new RevokeSessionUseCase(
     sessions,
     new SessionRevokedHandler((event) => {
       events.push(event);
+      return onEvent?.(event);
     })
   );
   const current = makeSession();
@@ -61,5 +62,18 @@ describe('RevokeSessionUseCase', () => {
     expect(await sessions.findValidByUserId(otherUser.userId)).toEqual([otherUser]);
     expect(events.map((event) => event.aggregateId)).toEqual([current.id, otherDevice.id]);
     expect(events.map((event) => event.payload.reason)).toEqual(['revoke_all', 'revoke_all']);
+  });
+
+  it('completes revocation and attempts every notification if delivery fails', async () => {
+    const { actor, events, revoke, sessions } = await setup(async () => {
+      throw new Error('Notification delivery failed');
+    });
+
+    await expect(revoke.execute({ sessionId: null }, actor)).resolves.toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(await sessions.findValidByUserId(actor.userId)).toEqual([]);
+    expect(events).toHaveLength(2);
   });
 });

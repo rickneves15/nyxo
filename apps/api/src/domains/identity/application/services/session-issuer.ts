@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
 import { UniqueEntityID } from '@nyxo/types';
 import { type CreateSessionProps, Session } from '../../enterprise/entities/session.entity';
 import type { User, UserType } from '../../enterprise/entities/user.entity';
 import type { TokenPair } from '../../enterprise/value-objects/token-pair.vo';
 
-export type SessionClient = Pick<CreateSessionProps, 'deviceInfo' | 'ipAddress'>;
+export type SessionClientMetadata = Pick<CreateSessionProps, 'deviceInfo' | 'ipAddress'>;
 
 export type IssueTokenPair = (claims: {
   sub: string;
@@ -14,23 +13,28 @@ export type IssueTokenPair = (claims: {
   refreshExpiresAt: Date;
 }) => TokenPair;
 
-export interface SessionOutput<Body> {
-  body: Body;
+export type DigestRefreshToken = (token: string) => string;
+
+interface RefreshCredentials {
   refreshToken: string;
   refreshExpiresAt: Date;
 }
 
-export function hashRefreshToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
+export interface SessionOutput<Body> extends RefreshCredentials {
+  body: Body;
 }
 
 export class SessionIssuer {
   constructor(
     private readonly issueTokenPair: IssueTokenPair,
+    private readonly digestRefreshToken: DigestRefreshToken,
     private readonly refreshTtlMs: number
   ) {}
 
-  issue(user: User, client: SessionClient): { session: Session; tokens: TokenPair } {
+  issue(
+    user: User,
+    client: SessionClientMetadata
+  ): { session: Session; accessToken: string; refresh: RefreshCredentials } {
     const id = UniqueEntityID.create();
     const createdAt = new Date();
     const expiresAt = new Date(createdAt.getTime() + this.refreshTtlMs);
@@ -45,10 +49,14 @@ export class SessionIssuer {
       ...client,
       id,
       userId: user.id,
-      refreshTokenHash: hashRefreshToken(tokens.refreshToken),
+      refreshTokenHash: this.digestRefreshToken(tokens.refreshToken),
       createdAt,
       expiresAt,
     });
-    return { session, tokens };
+    return {
+      session,
+      accessToken: tokens.accessToken,
+      refresh: { refreshToken: tokens.refreshToken, refreshExpiresAt: expiresAt },
+    };
   }
 }

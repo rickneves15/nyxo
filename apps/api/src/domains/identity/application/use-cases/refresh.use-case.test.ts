@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { digestRefreshToken } from '@/test/digest-refresh-token';
 import { makeSession } from '@/test/factories/make-session';
 import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemoryIdentitySessionRepository } from '@/test/repositories/in-memory-identity-session-repository';
@@ -10,26 +11,33 @@ import {
   SessionRevokedError,
   UserInactiveError,
 } from '../errors/identity-errors';
-import { hashRefreshToken, type IssueTokenPair, SessionIssuer } from '../services/session-issuer';
+import { SessionRevokedHandler } from '../handlers/session-revoked.handler';
+import { RefreshSessionLookup } from '../services/refresh-session-lookup';
+import { type IssueTokenPair, SessionIssuer } from '../services/session-issuer';
 import { RefreshUseCase } from './refresh.use-case';
+import { RevokeSessionUseCase } from './revoke-session.use-case';
 
 const refreshToken = 'current-refresh-token';
 const issuePair: IssueTokenPair = ({ sessionId }) =>
   TokenPair.create(`access:${sessionId}`, `refresh:${sessionId}`, 900);
 
-async function setup(issueTokenPair = issuePair, expiresAt?: Date) {
+async function setup(
+  issueTokenPair = issuePair,
+  expiresAt?: Date,
+  sessions = new InMemoryIdentitySessionRepository()
+) {
   const users = new InMemoryUserRepository();
-  const sessions = new InMemoryIdentitySessionRepository();
-  const issuer = new SessionIssuer(issueTokenPair, 7 * 24 * 60 * 60 * 1000);
+  const issuer = new SessionIssuer(issueTokenPair, digestRefreshToken, 7 * 24 * 60 * 60 * 1000);
   const user = await makeActiveUser();
   const current = makeSession({
     userId: user.id,
-    refreshTokenHash: hashRefreshToken(refreshToken),
+    refreshTokenHash: digestRefreshToken(refreshToken),
     ...(expiresAt && { expiresAt }),
   });
   await users.save(user);
   await sessions.create(current);
-  return { current, sessions, user, refresh: new RefreshUseCase(users, sessions, issuer) };
+  const lookup = new RefreshSessionLookup(sessions, users, digestRefreshToken);
+  return { current, sessions, user, refresh: new RefreshUseCase(lookup, sessions, issuer) };
 }
 
 describe('RefreshUseCase', () => {
@@ -46,9 +54,9 @@ describe('RefreshUseCase', () => {
       refreshToken: `refresh:${replacement?.id}`,
       refreshExpiresAt: replacement?.expiresAt,
     });
-    expect(await sessions.findByRefreshTokenHash(hashRefreshToken(result.value.refreshToken))).toBe(
-      replacement
-    );
+    expect(
+      await sessions.findByRefreshTokenHash(digestRefreshToken(result.value.refreshToken))
+    ).toBe(replacement);
     expect(replacement?.deviceInfo).toEqual(current.deviceInfo);
     expect(replacement?.ipAddress).toBe(current.ipAddress);
     await expect(refresh.execute(refreshToken)).resolves.toEqual({
@@ -68,6 +76,28 @@ describe('RefreshUseCase', () => {
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     expect(results).toContainEqual({ ok: false, error: expect.any(SessionRevokedError) });
     expect(await sessions.findValidByUserId(user.id)).toHaveLength(1);
+  });
+
+  it('cannot create a replacement after a concurrent revoke-all wins the write', async () => {
+    const repository = new (class extends InMemoryIdentitySessionRepository {
+      beforeRotate?: () => Promise<void>;
+
+      override async rotate(...args: Parameters<InMemoryIdentitySessionRepository['rotate']>) {
+        await this.beforeRotate?.();
+        return super.rotate(...args);
+      }
+    })();
+    const { current, refresh, sessions, user } = await setup(issuePair, undefined, repository);
+    const revokeSession = new RevokeSessionUseCase(sessions, new SessionRevokedHandler(() => {}));
+    repository.beforeRotate = async () => {
+      await revokeSession.execute({ sessionId: null }, { sessionId: current.id, userId: user.id });
+    };
+
+    await expect(refresh.execute(refreshToken)).resolves.toEqual({
+      ok: false,
+      error: expect.any(SessionRevokedError),
+    });
+    expect(await sessions.findValidByUserId(user.id)).toEqual([]);
   });
 
   it('distinguishes an invalid token from an expired session', async () => {

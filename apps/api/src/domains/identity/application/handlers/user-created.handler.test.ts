@@ -16,7 +16,7 @@ describe('UserCreatedHandler', () => {
       events.push(event);
     });
 
-    handler.handle(user);
+    await handler.handle(user);
 
     expect(events).toEqual([
       expect.objectContaining({
