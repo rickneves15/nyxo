@@ -5,12 +5,10 @@ import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemorySessionRepository } from '@/test/repositories/in-memory-session-repository';
 import { InMemoryUserRepository } from '@/test/repositories/in-memory-user-repository';
 import { Session } from '../../enterprise/entities/session.entity';
-import {
-  InvalidRefreshTokenError,
-  SessionExpiredError,
-  SessionRevokedError,
-  UserInactiveError,
-} from '../errors/identity-errors';
+import { InvalidRefreshTokenError } from '../errors/invalid-refresh-token-error';
+import { SessionExpiredError } from '../errors/session-expired-error';
+import { SessionRevokedError } from '../errors/session-revoked-error';
+import { UserInactiveError } from '../errors/user-inactive-error';
 import { RefreshSessionLookup } from '../services/refresh-session-lookup';
 import { GetMeUseCase } from './get-me.use-case';
 

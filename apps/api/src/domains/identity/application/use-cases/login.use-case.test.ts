@@ -7,7 +7,8 @@ import { UserType } from '../../enterprise/entities/user.entity';
 import { Email } from '../../enterprise/value-objects/email.vo';
 import { PasswordHash } from '../../enterprise/value-objects/password-hash.vo';
 import { TokenPair } from '../../enterprise/value-objects/token-pair.vo';
-import { InvalidCredentialsError, UserInactiveError } from '../errors/identity-errors';
+import { InvalidCredentialsError } from '../errors/invalid-credentials-error';
+import { UserInactiveError } from '../errors/user-inactive-error';
 import { SessionIssuer } from '../services/session-issuer';
 import { LoginUseCase } from './login.use-case';
 

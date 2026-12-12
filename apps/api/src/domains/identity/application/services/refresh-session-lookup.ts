@@ -2,12 +2,10 @@ import type { Session } from '../../enterprise/entities/session.entity';
 import type { User } from '../../enterprise/entities/user.entity';
 import type { SessionRepositoryInterface } from '../../enterprise/repositories/session.repository.interface';
 import type { UserRepositoryInterface } from '../../enterprise/repositories/user.repository.interface';
-import {
-  InvalidRefreshTokenError,
-  SessionExpiredError,
-  SessionRevokedError,
-  UserInactiveError,
-} from '../errors/identity-errors';
+import { InvalidRefreshTokenError } from '../errors/invalid-refresh-token-error';
+import { SessionExpiredError } from '../errors/session-expired-error';
+import { SessionRevokedError } from '../errors/session-revoked-error';
+import { UserInactiveError } from '../errors/user-inactive-error';
 import { failure, type Result, success } from '../result';
 import type { DigestRefreshToken } from './session-issuer';
 

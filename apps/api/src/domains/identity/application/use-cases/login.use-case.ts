@@ -2,7 +2,8 @@ import type { SessionRepositoryInterface } from '../../enterprise/repositories/s
 import type { UserRepositoryInterface } from '../../enterprise/repositories/user.repository.interface';
 import type { LoginInput, LoginOutput } from '../dtos/login.dto';
 import { toUserPublic } from '../dtos/user-public.dto';
-import { InvalidCredentialsError, UserInactiveError } from '../errors/identity-errors';
+import { InvalidCredentialsError } from '../errors/invalid-credentials-error';
+import { UserInactiveError } from '../errors/user-inactive-error';
 import { failure, type Result, success } from '../result';
 import type {
   SessionClientMetadata,
