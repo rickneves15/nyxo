@@ -1,4 +1,5 @@
-import { DomainEvent, type UniqueEntityID } from '@nyxo/types';
+import { DomainEvent } from '../../../../core/events/domain-event';
+import type { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { UserType } from '../entities/user.entity';
 
 /**

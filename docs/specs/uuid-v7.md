@@ -5,7 +5,7 @@
 
 ## Context
 
-`@nyxo/types` already generates UUID v7 for domain entities. The original catalog migration generated UUID v4 for `Serie` and `Chapter` when an insert omitted the ID. Catalog inserts should use the same generator as domain entities.
+The [API core](../../apps/api/src/core/value-objects/unique-entity-id.ts) generates UUID v7 for domain entities. The original catalog migration generated UUID v4 for `Serie` and `Chapter` when an insert omitted the ID. Catalog inserts use the same generator as domain entities.
 
 ## Contract
 
@@ -29,4 +29,4 @@ Test the Drizzle insert parameters and verify the fresh database and upgrade pat
 
 ## Out of scope
 
-Rewriting persisted IDs, linking the seed's placeholder `createdBy` to the operator from [#37](https://github.com/rickneves15/nyxo/issues/37), and changing other shared domain contracts.
+Rewriting persisted IDs, linking the seed's placeholder `createdBy` to the operator from [#37](https://github.com/rickneves15/nyxo/issues/37), and changing other domain contracts.

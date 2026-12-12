@@ -6,11 +6,6 @@
       "nyxo-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./*": {
-      "nyxo-source": "./src/*.ts",
-      "types": "./dist/*.d.ts",
-      "default": "./dist/*.js"
     }
   },
   "scripts": {
@@ -18,10 +13,6 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@nyxo/config": "workspace:*",
-    "@types/node": "^26.6.12"
-  },
-  "dependencies": {
-    "uuid": "^14.0.3"
+    "@nyxo/config": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
-import { ValueObject } from '@nyxo/types';
 import * as bcrypt from 'bcrypt';
+import { ValueObject } from '../../../../core/value-objects/value-object';
 
 /**
  * Error thrown when password validation fails.

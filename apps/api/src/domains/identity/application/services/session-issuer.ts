@@ -1,4 +1,4 @@
-import { UniqueEntityID } from '@nyxo/types';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import { type CreateSessionProps, Session } from '../../enterprise/entities/session.entity';
 import type { User, UserType } from '../../enterprise/entities/user.entity';
 import type { TokenPair } from '../../enterprise/value-objects/token-pair.vo';

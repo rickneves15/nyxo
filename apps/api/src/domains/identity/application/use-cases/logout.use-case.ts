@@ -1,5 +1,5 @@
-import type { UniqueEntityID } from '@nyxo/types';
 import { type Either, right } from '../../../../core/either';
+import type { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { SessionRevokedPublisher } from '../events/session-revoked.publisher';
 import type { IdentitySessionRepository } from '../repositories/identity-session.repository';
 

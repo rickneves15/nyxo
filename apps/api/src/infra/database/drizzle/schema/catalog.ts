@@ -1,4 +1,3 @@
-import { UniqueEntityID } from '@nyxo/types';
 import { relations } from 'drizzle-orm';
 import {
   boolean,
@@ -12,6 +11,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 
 export const serieStatusEnum = pgEnum('serie_status', [
   'ongoing',

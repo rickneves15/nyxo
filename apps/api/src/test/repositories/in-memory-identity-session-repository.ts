@@ -1,6 +1,6 @@
-import type { UniqueEntityID } from '@nyxo/types';
 import type { IdentitySessionRepository } from '@/domains/identity/application/repositories/identity-session.repository';
 import type { Session } from '@/domains/identity/enterprise/entities/session.entity';
+import type { UniqueEntityID } from '../../core/value-objects/unique-entity-id';
 import { InMemorySessionRepository } from './in-memory-session-repository';
 
 export class InMemoryIdentitySessionRepository

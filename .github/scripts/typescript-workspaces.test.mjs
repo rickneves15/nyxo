@@ -88,26 +88,35 @@ test('the API recreates missing outputs even when its incremental cache is prese
   assertBuildOutput('apps/api/dist/index');
 });
 
-test('the API checks a shared import before building and runs it after a dependency build', (t) => {
+test('the API can use the public contract export but cannot import old internal modules', (t) => {
   const consumer = 'apps/api/src/consume.ts';
   writeFixture(
-    'packages/types/src/contract.ts',
+    'packages/types/src/index.ts',
     "export type Contract = 'ready';\nexport const contract: Contract = 'ready';\n"
   );
   writeFixture(
     consumer,
-    "import { type Contract, contract } from '@nyxo/types/contract';\n" +
+    "import { type Contract, contract } from '@nyxo/types';\n" +
       "const status: Contract = contract;\nif (status !== 'ready') throw new Error(status);\n"
   );
   t.after(() => rmSync(join(workspace, consumer)));
 
   pnpm('--filter', '@nyxo/api', 'run', 'typecheck');
   pnpm('--filter', '@nyxo/api...', '--if-present', 'run', 'build');
-  assertBuildOutput('packages/types/dist/contract');
-  const { status, output } = run(process.execPath, ['apps/api/dist/consume.js']);
-  assert.equal(status, 0, output);
-  assert.ok(!existsSync(join(workspace, 'packages/types/src/contract.d.ts')));
-  assert.ok(!existsSync(join(workspace, 'packages/types/src/contract.js')));
+  assertBuildOutput('packages/types/dist/index');
+  const publicImport = run(process.execPath, ['apps/api/dist/consume.js']);
+  assert.equal(publicImport.status, 0, publicImport.output);
+  assert.ok(!existsSync(join(workspace, 'packages/types/src/index.d.ts')));
+  assert.ok(!existsSync(join(workspace, 'packages/types/src/index.js')));
+
+  // An old build can still have a file on disk. It must not be package-importable.
+  writeFixture('packages/types/dist/entities/entity.js', 'exports.Entity = class Entity {};\n');
+  const privateImport = run(process.execPath, [
+    '-e',
+    "require.resolve('@nyxo/types/entities/entity', { paths: ['./apps/api'] });",
+  ]);
+  assert.notEqual(privateImport.status, 0, privateImport.output);
+  assert.match(privateImport.output, /ERR_PACKAGE_PATH_NOT_EXPORTED/);
 });
 
 test('the API does not emit JavaScript for invalid input', (t) => {

@@ -1,7 +1,7 @@
-import type { UniqueEntityID } from '@nyxo/types';
 import type { User } from '@/domains/identity/enterprise/entities/user.entity';
 import type { UserRepositoryInterface } from '@/domains/identity/enterprise/repositories/user.repository.interface';
 import type { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
+import type { UniqueEntityID } from '../../core/value-objects/unique-entity-id';
 
 export class InMemoryUserRepository implements UserRepositoryInterface {
   public items: User[] = [];

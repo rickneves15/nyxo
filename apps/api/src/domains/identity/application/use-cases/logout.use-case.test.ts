@@ -1,8 +1,8 @@
-import { UniqueEntityID } from '@nyxo/types';
 import { describe, expect, it } from 'vitest';
 import { makeSession } from '@/test/factories/make-session';
 import { InMemoryIdentitySessionRepository } from '@/test/repositories/in-memory-identity-session-repository';
 import { right } from '../../../../core/either';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { IdentityDomainEvent } from '../../enterprise/events/identity-events';
 import { SessionRevokedPublisher } from '../events/session-revoked.publisher';
 import { LogoutUseCase } from './logout.use-case';

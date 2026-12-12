@@ -1,5 +1,6 @@
-import { Entity, UniqueEntityID } from '@nyxo/types';
+import { Entity } from '../../../../core/entities/entity';
 import type { Optional } from '../../../../core/types/optional';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { Email } from '../value-objects/email.vo';
 import type { PasswordHash } from '../value-objects/password-hash.vo';
 

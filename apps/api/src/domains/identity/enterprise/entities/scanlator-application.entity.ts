@@ -1,4 +1,5 @@
-import { Entity, UniqueEntityID } from '@nyxo/types';
+import { Entity } from '../../../../core/entities/entity';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 
 export enum ScanlatorApplicationStatus {
   PENDING = 'pending',

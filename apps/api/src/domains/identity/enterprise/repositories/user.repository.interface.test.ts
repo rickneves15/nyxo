@@ -1,7 +1,7 @@
-import { UniqueEntityID } from '@nyxo/types';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UserStatus, UserType } from '@/domains/identity/enterprise/entities/user.entity';
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
+import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import { makeUser } from '../../../../test/factories/make-user';
 import { InMemoryUserRepository } from '../../../../test/repositories/in-memory-user-repository';
 

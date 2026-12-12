@@ -1,4 +1,4 @@
-import type { UniqueEntityID } from '@nyxo/types';
+import type { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
 import type { LoginInput } from '../dtos/login.dto';
 import type { AuthenticatedSession, RevokeSessionInput } from '../dtos/revoke-session.dto';
 import type { GetMeUseCase } from '../use-cases/get-me.use-case';

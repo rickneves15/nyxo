@@ -1,5 +1,4 @@
 import { faker } from '@faker-js/faker';
-import type { UniqueEntityID } from '@nyxo/types';
 import {
   type CreateUserProps,
   User,
@@ -8,6 +7,7 @@ import {
 } from '@/domains/identity/enterprise/entities/user.entity';
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
 import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
+import type { UniqueEntityID } from '../../core/value-objects/unique-entity-id';
 
 export async function makeUser(
   override: Partial<CreateUserProps> = {},

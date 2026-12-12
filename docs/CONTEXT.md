@@ -13,6 +13,7 @@ The three Phase 11 prototypes have been reviewed: [J6 reader](discovery/reader-j
 | Decision | Current direction | Record |
 | --- | --- | --- |
 | Repository | A single pnpm workspace in this repository. The approved target uses `apps/api`, `apps/web`, and `packages/{types,config,ui,infra}`. Project documentation and specs live under `docs/`. | [D3](https://github.com/rickneves15/nyxo/issues/14), [decision 0017](decisions-log.md) |
+| Shared contracts | `@nyxo/types` contains HTTP request and response contracts for the API and web app. The API owns domain primitives and database schemas. | [ADR-007](adr/ADR-007-shared-http-contracts.md) |
 | Application | NestJS API, Next.js web, four DDD layers in the API, REST/OpenAPI, and JWT with a refresh cookie. Cross-context events and direct intra-context calls are the approved direction; concrete contracts belong in slice specs. | [D1](https://github.com/rickneves15/nyxo/issues/8), [D3](https://github.com/rickneves15/nyxo/issues/14) |
 | Infrastructure | For S0, use a machine-wide LocalStack installation managed by `lstk` for development and a disposable LocalStack S3 service in CI. PostgreSQL 16 runs separately. AWS for V1 staging and production, AWS CDK for infrastructure, and ECS Fargate for the API. | [S0 setup](../packages/infra/README.md), [D2](https://github.com/rickneves15/nyxo/issues/13), [F2 revision](https://github.com/rickneves15/nyxo/issues/10) |
 
