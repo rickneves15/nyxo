@@ -98,6 +98,47 @@ test('the API serves its public health endpoint from the configured web origin',
   assert.equal(denied.headers.get('access-control-allow-origin'), null);
 });
 
+test('the compiled API describes its S1 authentication routes in OpenAPI', {
+  skip: skipApi,
+}, async (t) => {
+  const request = startHttpServer(t, [api], {
+    env: { PORT: '0', REFRESH_COOKIE_NAME: 's1_fixture' },
+  });
+  const response = await request('/v1/openapi.json');
+  assert.equal(response.status, 200);
+  const { paths, components } = await response.json();
+  const jsonSchema = (message) => message.content['application/json'].schema;
+  assert.deepEqual(components.securitySchemes.refreshCookie, {
+    type: 'apiKey',
+    in: 'cookie',
+    name: 's1_fixture',
+  });
+  assert.equal(components.securitySchemes.bearer.scheme, 'bearer');
+
+  const login = paths['/v1/auth/login'].post;
+  assert.deepEqual(jsonSchema(login.requestBody).required, ['email', 'password']);
+  assert.deepEqual(jsonSchema(login.responses['200']).required, ['accessToken', 'user']);
+  assert.equal(login.responses['200'].headers['Set-Cookie'].schema.type, 'string');
+  const refresh = paths['/v1/auth/refresh'].post;
+  assert.deepEqual(refresh.security, [{ refreshCookie: [] }]);
+  assert.deepEqual(jsonSchema(refresh.responses['200']).required, ['accessToken']);
+  assert.equal(refresh.responses['200'].headers['Set-Cookie'].schema.type, 'string');
+  const me = paths['/v1/auth/me'].get;
+  assert.deepEqual(me.security, [{ refreshCookie: [] }]);
+  assert.deepEqual(jsonSchema(me.responses['200']).required, ['id', 'email', 'userType']);
+  for (const path of ['/v1/auth/logout', '/v1/auth/revoke-all']) {
+    const { post } = paths[path];
+    assert.deepEqual(post.security, [{ bearer: [] }]);
+    assert.equal(post.responses['204'].headers['Set-Cookie'].schema.type, 'string');
+    assert.ok(post.responses['401']);
+  }
+  for (const operation of [login, refresh, me]) {
+    assert.ok(operation.responses['401']);
+    assert.deepEqual(operation.tags, ['Auth']);
+    assert.ok(operation.summary);
+  }
+});
+
 test('the compiled web app serves its root page over HTTP', { skip: skipWeb }, async (t) => {
   const request = startHttpServer(
     t,

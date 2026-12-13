@@ -28,6 +28,8 @@ pnpm --filter @nyxo/web dev
 
 `GET http://127.0.0.1:3001/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` serves `NYXO OK`. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin. The API and database commands require a PostgreSQL `DATABASE_URL`; an invalid URL fails before the API listens, without printing the configuration value.
 
+For the S1 authentication routes, see the [presentation contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). The running API serves the generated contract at `/v1/openapi.json`.
+
 To smoke-test both builds without starting either app manually:
 
 ```sh
@@ -76,7 +78,9 @@ GitHub Actions files and shared root configuration, including root JSON and JSON
 
 CI runs Biome from the root and runs package lint scripts where present, then type checks and tests the selected workspaces. It builds those workspaces and their dependencies, runs HTTP smoke checks on the selected apps, and synthesizes the development stack with `cdklocal`. The API smoke check uses PostgreSQL and verifies the health response, CORS, and startup failure on an invalid database URL. The web smoke check starts the built app and verifies `/`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs, JUnit and LCOV reports from the Vitest infrastructure suite when selected, build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
 
-The test job starts PostgreSQL, verifies connectivity, runs `pnpm db:migrate`, and runs `pnpm db:seed` before the tests. These steps share the same database. The independent S3 job runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
+The test job starts PostgreSQL, verifies connectivity, runs `pnpm db:migrate`, and runs `pnpm db:seed` before the tests. These steps share the same database. The Identity repository and HTTP integration tests use `IDENTITY_TEST_DATABASE_URL`, which CI points to this migrated database. To run them locally after migrating, set that variable to a disposable PostgreSQL database and run `pnpm --filter @nyxo/types build` followed by `pnpm --filter @nyxo/api test`.
+
+The independent S3 job runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
 
 To protect `main`, configure GitHub to require a pull request and the **Foundation CI required** status check from GitHub Actions, with no bypass. The check reports failures or cancellations in any CI job and accepts expected skips. Required status checks for a private repository need a GitHub plan that supports branch protection.
 

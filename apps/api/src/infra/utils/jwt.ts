@@ -61,6 +61,10 @@ export function signAccessToken(claims: AccessClaims): string {
   return issueAccessToken(claims).token;
 }
 
+export function getRefreshTokenTtl(): string {
+  return process.env.REFRESH_TOKEN_TTL ?? '7d';
+}
+
 export function signRefreshToken(claims: RefreshClaims, expiresAt?: Date): string {
   const payload: JwtPayload = { ...claims, tokenUse: 'refresh' };
   const options: SignOptions = { ...audienceAndIssuer(), algorithm: 'HS256' };
@@ -71,7 +75,7 @@ export function signRefreshToken(claims: RefreshClaims, expiresAt?: Date): strin
       throw new Error('Refresh token expiration must be in the future');
     }
   } else {
-    options.expiresIn = (process.env.REFRESH_TOKEN_TTL ?? '7d') as TokenTtl;
+    options.expiresIn = getRefreshTokenTtl() as TokenTtl;
   }
 
   return jwt.sign(payload, tokenSecret('refresh'), options);

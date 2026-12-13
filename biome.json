@@ -109,6 +109,14 @@
   },
   "overrides": [
     {
+      "includes": ["apps/api/src/**/*.ts"],
+      "javascript": {
+        "parser": {
+          "unsafeParameterDecoratorsEnabled": true
+        }
+      }
+    },
+    {
       "includes": ["**/*.json", "**/*.jsonc"],
       "linter": {
         "rules": {

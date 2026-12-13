@@ -20,7 +20,19 @@ The solo pilot needs one operator to sign in and manage sessions. This ticket im
 
 ### Presentation boundary
 
-On successful login or refresh, `value.body` is the response DTO; the separate `value.refreshToken` and `value.refreshExpiresAt` are for the HTTP-only cookie. The controller must not serialize the whole `Either` or its full success value. Cookie writes and clears remain in presentation. The HTTP request and response contracts belong in `@nyxo/types` when the [presentation ticket](https://github.com/rickneves15/nyxo/issues/36) adds the routes; internal application inputs and cookie credentials stay in the API. `GET /v1/auth/me` follows [decision 0003](../decisions-log.md#0003--get-v1authme-defined-as-a-non-rotating-session-check-distinct-from-post-v1authrefresh) and works with the refresh cookie alone, including during SSR.
+On successful login or refresh, `value.body` is the response DTO; the separate `value.refreshToken` and `value.refreshExpiresAt` are for the HTTP-only cookie. The controller must not serialize the whole `Either` or its full success value. Cookie writes and clears remain in presentation. The [presentation routes](https://github.com/rickneves15/nyxo/issues/36) share their JSON body schemas through `@nyxo/types`; internal application inputs and cookie credentials stay in the API. The API serves the generated OpenAPI definition at `GET /v1/openapi.json`.
+
+| Route | Input | Success |
+| --- | --- | --- |
+| `POST /v1/auth/login` | JSON `{ email, password }` | `200`, `{ accessToken, user }`, sets the refresh cookie |
+| `POST /v1/auth/refresh` | Refresh cookie | `200`, `{ accessToken }`, replaces the refresh cookie |
+| `GET /v1/auth/me` | Refresh cookie | `200`, `UserPublic`; no session or cookie updates |
+| `POST /v1/auth/logout` | Bearer access token | `204`, revokes the current session and clears the refresh cookie |
+| `POST /v1/auth/revoke-all` | Bearer access token | `204`, revokes all sessions owned by the authenticated user and clears the refresh cookie |
+
+Malformed login input returns `400`; invalid credentials, tokens, and unavailable sessions return `401`. The global guard requires a Bearer access token backed by an active session and user on protected routes. Login, refresh, and `/me` bypass the Bearer check and authenticate through their own inputs. The existing `/v1/health` probe remains public. As defined in [decision 0003](../decisions-log.md#0003--get-v1authme-defined-as-a-non-rotating-session-check-distinct-from-post-v1authrefresh), `/me` works with the refresh cookie alone. Browsers only send the cookie under `/v1/auth`; a Next.js page request outside that path cannot forward it for SSR. Browser-to-Next.js session forwarding belongs to the web integration.
+
+The refresh cookie defaults to `refresh_token` (`REFRESH_COOKIE_NAME`), with `HttpOnly`, `Secure`, `SameSite=Lax`, and `Path=/v1/auth`. Its maximum age follows the session expiry. Set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to different values, each at least 32 characters, to issue tokens. `ACCESS_TOKEN_TTL` defaults to `15m` and `REFRESH_TOKEN_TTL` to `7d`.
 
 ### Infrastructure boundary
 
@@ -29,7 +41,7 @@ On successful login or refresh, `value.body` is the response DTO; the separate `
 - `application/repositories/identity-session.repository.ts` extends the base session repository. Its `rotate` operation must revoke and insert in one transaction. The revoke must conditionally accept only a still-valid current session. A failed insert must roll back revocation. If the session was consumed concurrently, the loser returns no tokens. Retain revoked sessions until they expire so a lookup can distinguish a replay from an unknown token.
 - `revokeOnce` checks the owner when supplied; it and `revokeAllOnce` return only sessions they changed. Serialize rotation and revoke-all for the same owner, so revoke-all also revokes a replacement if rotation committed first. Use a common per-user lock or an equivalent storage guarantee.
 - The publishers in `application/events/` send their domain events through an injected `PublishDomainEvent` callback from the API core. They do not register subscribers or provide an event bus.
-- After revocation commits, `SessionRevokedPublisher` attempts to publish `identity.session.revoked` for each changed session from logout or explicit revocation. A publication failure must not fail the operation or prevent attempts for the remaining sessions. Report delivery errors in the publisher adapter. Token rotation does not publish that notification. `UserCreatedPublisher` publishes `identity.user.created` after actual user creation; the seed must invoke it only on insert, not on an idempotent rerun or login. `identity.user.registered` remains a separate event.
+- After revocation commits, `SessionRevokedPublisher` attempts to publish `identity.session.revoked` for each changed session from logout or explicit revocation. The S1 HTTP module sends these events to the API log; this slice has no event subscribers. A publication failure must not fail the operation or prevent attempts for the remaining sessions. Report delivery errors in the publisher adapter. Token rotation does not publish that notification. `UserCreatedPublisher` publishes `identity.user.created` after actual user creation; the seed must invoke it only on insert, not on an idempotent rerun or login. `identity.user.registered` remains a separate event.
 
 ## Scenarios and acceptance criteria
 

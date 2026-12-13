@@ -1,9 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
 import type { HealthResponse } from '@nyxo/types';
 import { sql } from 'drizzle-orm';
+import { SkipBearerAuth } from '../../domains/identity/presentation/guards/skip-bearer-auth.decorator';
 import { db } from '../../infra/database/drizzle/client';
 
 @Controller('health')
+@SkipBearerAuth()
 export class HealthController {
   @Get()
   async check(): Promise<HealthResponse> {
