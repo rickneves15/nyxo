@@ -2,7 +2,7 @@ import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 import type { IssueTokenPair } from '@/domains/identity/application/services/session-issuer';
 import { UserType } from '@/domains/identity/enterprise/entities/user.entity';
 import { TokenPair } from '@/domains/identity/enterprise/value-objects/token-pair.vo';
-import { readAuthEnv } from '@/env';
+import { readAuthEnv } from '../env/env';
 
 type TokenUse = 'access' | 'refresh';
 

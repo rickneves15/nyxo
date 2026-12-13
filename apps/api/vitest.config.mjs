@@ -10,7 +10,7 @@ export default defineConfig({
     reporters: ['default'],
     globals: true,
     coverage: {
-      include: ['src/domains/**/*.ts'],
+      include: ['src/domains/**/*.ts', 'src/infra/{auth,http}/**/*.ts'],
       exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
       reporter: ['text', 'lcovonly'],
     },

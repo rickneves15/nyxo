@@ -2,11 +2,11 @@ import { UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { signAccessToken } from '@/infra/utils/jwt';
 import { makeSession } from '@/test/factories/make-session';
 import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemorySessionRepository } from '@/test/repositories/in-memory-session-repository';
 import { InMemoryUserRepository } from '@/test/repositories/in-memory-user-repository';
+import { signAccessToken } from '../cryptography/jwt';
 import { AuthGuard } from './auth.guard';
 
 class ProtectedController {

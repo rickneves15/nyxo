@@ -1,37 +1,35 @@
 import { Logger, Module } from '@nestjs/common';
-import { APP_GUARD, Reflector } from '@nestjs/core';
-import { readAuthEnv } from '@/env';
-import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository';
-import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository';
-import { digestRefreshToken } from '@/infra/utils/digest-refresh-token';
-import { issueTokenPair } from '@/infra/utils/jwt';
-import { SessionRevokedPublisher } from '../application/events/session-revoked.publisher';
-import { IdentityService } from '../application/services/identity.service';
-import { RefreshSessionLookup } from '../application/services/refresh-session-lookup';
-import { SessionIssuer } from '../application/services/session-issuer';
-import { GetMeUseCase } from '../application/use-cases/get-me.use-case';
-import { LoginUseCase } from '../application/use-cases/login.use-case';
-import { LogoutUseCase } from '../application/use-cases/logout.use-case';
-import { RefreshUseCase } from '../application/use-cases/refresh.use-case';
-import { RevokeSessionUseCase } from '../application/use-cases/revoke-session.use-case';
-import { AuthController } from './controllers/auth.controller';
-import { AuthGuard } from './guards/auth.guard';
+import { SessionRevokedPublisher } from '@/domains/identity/application/events/session-revoked.publisher';
+import { IdentityService } from '@/domains/identity/application/services/identity.service';
+import { RefreshSessionLookup } from '@/domains/identity/application/services/refresh-session-lookup';
+import { SessionIssuer } from '@/domains/identity/application/services/session-issuer';
+import { GetMeUseCase } from '@/domains/identity/application/use-cases/get-me.use-case';
+import { LoginUseCase } from '@/domains/identity/application/use-cases/login.use-case';
+import { LogoutUseCase } from '@/domains/identity/application/use-cases/logout.use-case';
+import { RefreshUseCase } from '@/domains/identity/application/use-cases/refresh.use-case';
+import { RevokeSessionUseCase } from '@/domains/identity/application/use-cases/revoke-session.use-case';
+import { digestRefreshToken } from '../cryptography/digest-refresh-token';
+import { issueTokenPair } from '../cryptography/jwt';
+import { DatabaseModule } from '../database/database.module';
+import { DrizzleSessionRepository } from '../database/drizzle/repositories/identity/drizzle-session.repository';
+import { DrizzleUserRepository } from '../database/drizzle/repositories/identity/drizzle-user.repository';
+import { readAuthEnv } from '../env/env';
+import { GetMeController } from './controllers/identity/get-me.controller';
+import { LoginController } from './controllers/identity/login.controller';
+import { LogoutController } from './controllers/identity/logout.controller';
+import { RefreshController } from './controllers/identity/refresh.controller';
+import { RevokeAllController } from './controllers/identity/revoke-all.controller';
 
 @Module({
-  controllers: [AuthController],
+  imports: [DatabaseModule],
+  controllers: [
+    LoginController,
+    RefreshController,
+    GetMeController,
+    LogoutController,
+    RevokeAllController,
+  ],
   providers: [
-    {
-      provide: AuthGuard,
-      inject: [Reflector, DrizzleSessionRepository, DrizzleUserRepository],
-      useFactory: (
-        reflector: Reflector,
-        sessions: DrizzleSessionRepository,
-        users: DrizzleUserRepository
-      ) => new AuthGuard(reflector, sessions, users),
-    },
-    { provide: APP_GUARD, useExisting: AuthGuard },
-    { provide: DrizzleUserRepository, useFactory: () => new DrizzleUserRepository() },
-    { provide: DrizzleSessionRepository, useFactory: () => new DrizzleSessionRepository() },
     {
       provide: SessionRevokedPublisher,
       useFactory: () => {
@@ -105,6 +103,5 @@ import { AuthGuard } from './guards/auth.guard';
       ) => new IdentityService({ login, refresh, logout, revokeSession, getMe }),
     },
   ],
-  exports: [AuthGuard],
 })
-export class IdentityModule {}
+export class HttpModule {}

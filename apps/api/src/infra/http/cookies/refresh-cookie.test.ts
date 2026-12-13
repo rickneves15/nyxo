@@ -15,7 +15,7 @@ it('sets, reads, and clears a __Secure- refresh cookie on the auth path', async 
   onTestFinished(() => app.close());
   await app.register(fastifyCookie);
   app.post('/v1/auth/login', (_request, reply) => {
-    setRefreshCookie(reply, 'fixture', 60);
+    setRefreshCookie(reply, 'fixture', new Date(Date.now() + 60_000));
     return reply.code(204).send();
   });
   app.get('/v1/auth/me', (request) => ({

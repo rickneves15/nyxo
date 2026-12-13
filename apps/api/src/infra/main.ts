@@ -1,5 +1,5 @@
 import { createApp } from './app';
-import { readServerEnv } from './env';
+import { readServerEnv } from './env/env';
 
 async function bootstrap() {
   const { PORT } = readServerEnv();

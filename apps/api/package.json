@@ -7,7 +7,7 @@
     "start": "pnpm --filter @nyxo/types build && nest start",
     "start:dev": "pnpm --filter @nyxo/types build && PORT=\"$API_PORT\" nest start --watch",
     "start:debug": "pnpm --filter @nyxo/types build && PORT=\"$API_PORT\" nest start --watch --debug 127.0.0.1:9229",
-    "start:prod": "node --env-file-if-exists=.env dist/main.js",
+    "start:prod": "node --env-file-if-exists=.env dist/infra/main.js",
     "format": "biome format --write .",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",

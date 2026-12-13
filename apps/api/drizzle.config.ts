@@ -1,5 +1,5 @@
 import { defineConfig } from 'drizzle-kit';
-import { readDatabaseEnv } from './src/env';
+import { readDatabaseEnv } from './src/infra/env/env';
 
 const { DATABASE_URL } = readDatabaseEnv('postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo');
 

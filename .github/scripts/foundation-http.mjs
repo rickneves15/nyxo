@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const api = fileURLToPath(new URL('../../apps/api/dist/main.js', import.meta.url));
+const api = fileURLToPath(new URL('../../apps/api/dist/infra/main.js', import.meta.url));
 const web = fileURLToPath(new URL('../../apps/web/', import.meta.url));
 const skipApi = process.env.SMOKE_API === 'false';
 const skipWeb = process.env.SMOKE_WEB === 'false';
@@ -121,6 +121,19 @@ test('the compiled API describes its S1 authentication routes in OpenAPI', {
   const response = await request('/v1/openapi.json');
   assert.equal(response.status, 200);
   const { paths, components } = await response.json();
+  const operationIds = Object.fromEntries(
+    Object.entries(paths).map(([path, methods]) => [
+      path,
+      (methods.get ?? methods.post).operationId,
+    ])
+  );
+  assert.deepEqual(operationIds, {
+    '/v1/auth/login': 'AuthController_login',
+    '/v1/auth/refresh': 'AuthController_refresh',
+    '/v1/auth/me': 'AuthController_me',
+    '/v1/auth/logout': 'AuthController_logout',
+    '/v1/auth/revoke-all': 'AuthController_revokeAll',
+  });
   const jsonSchema = (message) => message.content['application/json'].schema;
   assert.deepEqual(components.securitySchemes.refreshCookie, {
     type: 'apiKey',
@@ -146,6 +159,7 @@ test('the compiled API describes its S1 authentication routes in OpenAPI', {
   assert.deepEqual(jsonSchema(me.responses['200']).required, ['id', 'email', 'userType']);
   for (const path of ['/v1/auth/logout', '/v1/auth/revoke-all']) {
     const { post } = paths[path];
+    assert.deepEqual(post.tags, ['Auth']);
     assert.deepEqual(post.security, [{ bearer: [] }]);
     assert.equal(post.responses['204'].headers['Set-Cookie'].schema.type, 'string');
     assert.deepEqual(jsonSchema(post.responses['401']).required, [

@@ -2,7 +2,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
-import { PasswordHash } from '../enterprise/value-objects/password-hash.vo';
+import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
 
 const databaseUrl = process.env.IDENTITY_TEST_DATABASE_URL;
 

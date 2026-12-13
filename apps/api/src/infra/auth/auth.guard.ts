@@ -3,10 +3,10 @@ import type { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
 import { validate as isUuid } from 'uuid';
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
-import { verifyAccessToken } from '@/infra/utils/jwt';
-import type { User } from '../../enterprise/entities/user.entity';
-import type { SessionRepositoryInterface } from '../../enterprise/repositories/session.repository.interface';
-import type { UserRepositoryInterface } from '../../enterprise/repositories/user.repository.interface';
+import type { User } from '@/domains/identity/enterprise/entities/user.entity';
+import type { SessionRepositoryInterface } from '@/domains/identity/enterprise/repositories/session.repository.interface';
+import type { UserRepositoryInterface } from '@/domains/identity/enterprise/repositories/user.repository.interface';
+import { verifyAccessToken } from '../cryptography/jwt';
 import { SKIP_BEARER_AUTH } from './skip-bearer-auth.decorator';
 
 export interface AuthenticatedRequest extends FastifyRequest {

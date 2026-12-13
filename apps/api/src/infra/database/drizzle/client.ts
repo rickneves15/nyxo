@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { readDatabaseEnv } from '../../../env';
+import { readDatabaseEnv } from '../../env/env';
 import * as schema from './schema';
 
 const { DATABASE_URL, NODE_ENV } = readDatabaseEnv();

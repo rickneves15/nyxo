@@ -6,7 +6,7 @@ import { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
 import { UserStatus } from '@/domains/identity/enterprise/entities/user.entity';
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
 import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
-import { digestRefreshToken } from '@/infra/utils/digest-refresh-token';
+import { digestRefreshToken } from '@/infra/cryptography/digest-refresh-token';
 import { makeSession } from '@/test/factories/make-session';
 import { makeActiveUser } from '@/test/factories/make-user';
 import type { DB } from '../../client';
