@@ -174,6 +174,23 @@ describe.skipIf(!databaseUrl)('S1 Identity HTTP', () => {
     }
   )
 
+  it.each(['{', ''])('returns the login error contract for raw JSON %j', async (payload) => {
+    const result = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/login',
+      headers: { 'content-type': 'application/json' },
+      payload,
+    })
+
+    expect(result.statusCode).toBe(400)
+    expect(result.json()).toEqual({
+      statusCode: 400,
+      error: 'Bad Request',
+      message: expect.any(String),
+    })
+    expect(result.headers['set-cookie']).toBeUndefined()
+  })
+
   it.each(['Basic dGVzdA==', 'Bearer invalid-token', undefined])(
     'rejects a protected request with authorization %s',
     async (authorization) => {

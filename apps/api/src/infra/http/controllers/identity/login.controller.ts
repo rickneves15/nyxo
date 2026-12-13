@@ -19,14 +19,15 @@ import { SkipBearerAuth } from '@/infra/auth/skip-bearer-auth.decorator'
 import { setRefreshCookie } from '@/infra/http/cookies/refresh-cookie'
 import { LoginOpenApi } from '@/infra/http/openapi/identity.openapi'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
+import { AUTH_ROUTE, LOGIN_ROUTE } from '@/infra/http/routes'
 
 const invalidLogin = 'Invalid login request'
 
-@Controller('auth')
+@Controller(AUTH_ROUTE)
 export class LoginController {
   constructor(@Inject(IdentityService) private readonly identity: IdentityService) {}
 
-  @Post('login')
+  @Post(LOGIN_ROUTE)
   @SkipBearerAuth()
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')

@@ -5,8 +5,9 @@ import { IdentityService } from '@/domains/identity/application/services/identit
 import { SkipBearerAuth } from '@/infra/auth/skip-bearer-auth.decorator'
 import { getRefreshCookie } from '@/infra/http/cookies/refresh-cookie'
 import { GetMeOpenApi } from '@/infra/http/openapi/identity.openapi'
+import { AUTH_ROUTE } from '@/infra/http/routes'
 
-@Controller('auth')
+@Controller(AUTH_ROUTE)
 export class GetMeController {
   constructor(@Inject(IdentityService) private readonly identity: IdentityService) {}
 

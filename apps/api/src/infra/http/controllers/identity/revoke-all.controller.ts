@@ -4,8 +4,9 @@ import { IdentityService } from '@/domains/identity/application/services/identit
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { clearRefreshCookie } from '@/infra/http/cookies/refresh-cookie'
 import { RevokeAllOpenApi } from '@/infra/http/openapi/identity.openapi'
+import { AUTH_ROUTE } from '@/infra/http/routes'
 
-@Controller('auth')
+@Controller(AUTH_ROUTE)
 export class RevokeAllController {
   constructor(@Inject(IdentityService) private readonly identity: IdentityService) {}
 

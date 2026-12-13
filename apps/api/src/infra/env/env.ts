@@ -1,5 +1,6 @@
 import ms from 'ms'
 import { z } from 'zod'
+import { AUTH_PATH } from '@/infra/http/routes'
 
 const portError = 'PORT must be an integer from 0 to 65535'
 const serverEnvSchema = z.object({
@@ -28,7 +29,7 @@ const serverEnvSchema = z.object({
     .regex(/^[!#$%&'*+.^_`|~\w-]+$/, 'REFRESH_COOKIE_NAME must be a valid cookie name')
     .refine(
       (name) => !name.toLowerCase().startsWith('__host-'),
-      'REFRESH_COOKIE_NAME cannot use __Host- because the refresh cookie is scoped to /v1/auth'
+      `REFRESH_COOKIE_NAME cannot use __Host- because the refresh cookie is scoped to ${AUTH_PATH}`
     )
     .default('refresh_token'),
 })
