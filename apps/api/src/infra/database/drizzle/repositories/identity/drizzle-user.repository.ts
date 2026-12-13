@@ -1,24 +1,21 @@
 import { eq } from 'drizzle-orm';
-import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
-import { UniqueEntityID as UID } from '@/core/value-objects/unique-entity-id';
-import type { UserStatus, UserType } from '@/domains/identity/enterprise/entities/user.entity';
-import { User } from '@/domains/identity/enterprise/entities/user.entity';
-import type { UserRepositoryInterface } from '@/domains/identity/enterprise/repositories/user.repository.interface';
-import type { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
-import { Email as EmailVO } from '@/domains/identity/enterprise/value-objects/email.vo';
-import { PasswordHash as PasswordHashVO } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
-import { db } from '@/infra/database/drizzle/client';
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
 import {
-  type NewUser,
-  type User as UserRow,
-  users,
-} from '@/infra/database/drizzle/schema/identity';
+  User,
+  type UserStatus,
+  type UserType,
+} from '@/domains/identity/enterprise/entities/user.entity';
+import type { UserRepositoryInterface } from '@/domains/identity/enterprise/repositories/user.repository.interface';
+import { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
+import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
+import { type DB, db } from '../../client';
+import { type NewUser, type User as UserRow, users } from '../../schema/identity';
 
 function mapRowToEntity(row: UserRow): User {
   return User.reconstitute({
-    id: UID.createFromString(row.id),
-    email: EmailVO.create(row.email),
-    passwordHash: PasswordHashVO.createFromHash(row.passwordHash),
+    id: UniqueEntityID.createFromString(row.id),
+    email: Email.create(row.email),
+    passwordHash: PasswordHash.createFromHash(row.passwordHash),
     userType: row.userType as UserType,
     status: row.status as UserStatus,
     emailVerifiedAt: row.emailVerifiedAt ?? null,
@@ -46,8 +43,10 @@ function toEntityOrNull(row: UserRow | undefined): User | null {
 }
 
 export class DrizzleUserRepository implements UserRepositoryInterface {
+  constructor(private readonly database: DB = db) {}
+
   async findByEmail(email: Email): Promise<User | null> {
-    const row = await db
+    const row = await this.database
       .select()
       .from(users)
       .where(eq(users.email, email.value))
@@ -57,7 +56,7 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
   }
 
   async findById(id: UniqueEntityID): Promise<User | null> {
-    const row = await db
+    const row = await this.database
       .select()
       .from(users)
       .where(eq(users.id, id.value))
@@ -68,7 +67,7 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
 
   async save(user: User): Promise<void> {
     const row = mapEntityToRow(user);
-    await db
+    await this.database
       .insert(users)
       .values(row)
       .onConflictDoUpdate({
@@ -85,7 +84,7 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
   }
 
   async existsByEmail(email: Email): Promise<boolean> {
-    const result = await db
+    const result = await this.database
       .select({ id: users.id })
       .from(users)
       .where(eq(users.email, email.value))

@@ -7,11 +7,11 @@
 
 ## Context
 
-The reference architecture repos (`forum-with-ddd`, `05-nest-clean`) use Prisma. NYXO needs to choose an ORM for the `infra/` layer of each bounded context.
+The reference architecture repos ([`forum-with-ddd`](https://github.com/rickneves15/forum-with-ddd), `05-nest-clean`) use Prisma. NYXO needs to choose an ORM for the `infra/` layer of each bounded context.
 
 ## Decision
 
-Use **Drizzle ORM** instead of Prisma, adapting the same DDD repository pattern (interfaces in `enterprise/`, implementations in `infra/`).
+Use **Drizzle ORM** instead of Prisma. Following `forum-with-ddd`, repository interfaces live in each bounded context's `application/repositories/`. ORM-specific implementations live in API infrastructure under `infra/database/<orm>/repositories/`.
 
 ## Rationale
 

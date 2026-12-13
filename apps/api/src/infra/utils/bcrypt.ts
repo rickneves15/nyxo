@@ -1,12 +1,10 @@
-import * as bcrypt from 'bcrypt';
-
-const BCRYPT_COST = 12;
+import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
 
 /**
  * Hashes a plain text password using bcrypt with cost 12.
  */
 export async function hash(plain: string): Promise<string> {
-  return bcrypt.hash(plain, BCRYPT_COST);
+  return (await PasswordHash.createFromPlain(plain)).value;
 }
 
 /**
@@ -14,7 +12,7 @@ export async function hash(plain: string): Promise<string> {
  */
 export async function verify(plain: string, hash: string): Promise<boolean> {
   try {
-    return await bcrypt.compare(plain, hash);
+    return await PasswordHash.createFromHash(hash).verify(plain);
   } catch {
     return false;
   }

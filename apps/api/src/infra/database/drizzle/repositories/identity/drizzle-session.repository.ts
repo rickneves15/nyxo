@@ -1,19 +1,30 @@
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
-import { UniqueEntityID as UID } from '@/core/value-objects/unique-entity-id';
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
 import type { IdentitySessionRepository } from '@/domains/identity/application/repositories/identity-session.repository';
-import { Session as SessionEntity } from '@/domains/identity/enterprise/entities/session.entity';
-import { db } from '@/infra/database/drizzle/client';
+import { Session } from '@/domains/identity/enterprise/entities/session.entity';
+import { type DB, db } from '../../client';
 import {
   type NewSession,
   type Session as SessionRow,
   sessions,
-} from '@/infra/database/drizzle/schema/identity';
+  users,
+} from '../../schema/identity';
 
-function mapRowToEntity(row: SessionRow): SessionEntity {
-  return SessionEntity.reconstitute({
-    id: UID.createFromString(row.id),
-    userId: UID.createFromString(row.userId),
+type Transaction = Parameters<Parameters<DB['transaction']>[0]>[0];
+
+async function lockSessionOwner(transaction: Transaction, userId: UniqueEntityID): Promise<void> {
+  // Hold the same row lock in rotation and bulk revocation without blocking foreign-key checks.
+  await transaction
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId.value))
+    .for('no key update');
+}
+
+function mapRowToEntity(row: SessionRow): Session {
+  return Session.reconstitute({
+    id: UniqueEntityID.createFromString(row.id),
+    userId: UniqueEntityID.createFromString(row.userId),
     refreshTokenHash: row.refreshTokenHash,
     deviceInfo: {
       browser: row.deviceBrowser,
@@ -28,7 +39,7 @@ function mapRowToEntity(row: SessionRow): SessionEntity {
   });
 }
 
-function mapEntityToRow(entity: SessionEntity): NewSession {
+function mapEntityToRow(entity: Session): NewSession {
   return {
     id: entity.id.value,
     userId: entity.userId.value,
@@ -44,23 +55,25 @@ function mapEntityToRow(entity: SessionEntity): NewSession {
   };
 }
 
-function toEntityOrNull(row: SessionRow | undefined): SessionEntity | null {
+function toEntityOrNull(row: SessionRow | undefined): Session | null {
   if (!row) return null;
   return mapRowToEntity(row);
 }
 
-function toEntityArray(rows: SessionRow[]): SessionEntity[] {
+function toEntityArray(rows: SessionRow[]): Session[] {
   return rows.map(mapRowToEntity);
 }
 
 export class DrizzleSessionRepository implements IdentitySessionRepository {
-  async create(session: SessionEntity): Promise<void> {
+  constructor(private readonly database: DB = db) {}
+
+  async create(session: Session): Promise<void> {
     const row = mapEntityToRow(session);
-    await db.insert(sessions).values(row);
+    await this.database.insert(sessions).values(row);
   }
 
-  async findByRefreshTokenHash(refreshTokenHash: string): Promise<SessionEntity | null> {
-    const row = await db
+  async findByRefreshTokenHash(refreshTokenHash: string): Promise<Session | null> {
+    const row = await this.database
       .select()
       .from(sessions)
       .where(eq(sessions.refreshTokenHash, refreshTokenHash))
@@ -69,9 +82,9 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
     return toEntityOrNull(row);
   }
 
-  async findValidByRefreshTokenHash(refreshTokenHash: string): Promise<SessionEntity | null> {
+  async findValidByRefreshTokenHash(refreshTokenHash: string): Promise<Session | null> {
     const now = new Date();
-    const row = await db
+    const row = await this.database
       .select()
       .from(sessions)
       .where(
@@ -86,8 +99,8 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
     return toEntityOrNull(row);
   }
 
-  async findByUserId(userId: UniqueEntityID): Promise<SessionEntity[]> {
-    const rows = await db
+  async findByUserId(userId: UniqueEntityID): Promise<Session[]> {
+    const rows = await this.database
       .select()
       .from(sessions)
       .where(eq(sessions.userId, userId.value))
@@ -95,9 +108,9 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
     return toEntityArray(rows);
   }
 
-  async findValidByUserId(userId: UniqueEntityID): Promise<SessionEntity[]> {
+  async findValidByUserId(userId: UniqueEntityID): Promise<Session[]> {
     const now = new Date();
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(sessions)
       .where(
@@ -113,20 +126,19 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
 
   async revoke(sessionId: UniqueEntityID): Promise<void> {
     const now = new Date();
-    await db.update(sessions).set({ revokedAt: now }).where(eq(sessions.id, sessionId.value));
+    await this.database
+      .update(sessions)
+      .set({ revokedAt: now })
+      .where(eq(sessions.id, sessionId.value));
   }
 
   async revokeAllForUser(userId: UniqueEntityID): Promise<void> {
-    const now = new Date();
-    await db
-      .update(sessions)
-      .set({ revokedAt: now })
-      .where(and(eq(sessions.userId, userId.value), isNull(sessions.revokedAt)));
+    await this.revokeAllOnce(userId);
   }
 
-  async save(session: SessionEntity): Promise<void> {
+  async save(session: Session): Promise<void> {
     const row = mapEntityToRow(session);
-    await db
+    await this.database
       .insert(sessions)
       .values(row)
       .onConflictDoUpdate({
@@ -144,68 +156,64 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
       });
   }
 
-  async rotate(currentSessionId: UniqueEntityID, replacement: SessionEntity): Promise<boolean> {
-    const now = new Date();
-
-    const result = await db.transaction(async (tx) => {
-      const updated = await tx
-        .update(sessions)
-        .set({ revokedAt: now })
-        .where(
-          and(
-            eq(sessions.id, currentSessionId.value),
-            isNull(sessions.revokedAt),
-            gt(sessions.expiresAt, now)
+  async rotate(currentSessionId: UniqueEntityID, replacement: Session): Promise<boolean> {
+    return this.database.transaction(
+      async (tx) => {
+        await lockSessionOwner(tx, replacement.userId);
+        const now = new Date();
+        const updated = await tx
+          .update(sessions)
+          .set({ revokedAt: now })
+          .where(
+            and(
+              eq(sessions.id, currentSessionId.value),
+              eq(sessions.userId, replacement.userId.value),
+              isNull(sessions.revokedAt),
+              gt(sessions.expiresAt, now)
+            )
           )
-        )
-        .returning({ id: sessions.id });
+          .returning({ id: sessions.id });
 
-      if (updated.length === 0) {
-        return false;
-      }
+        if (updated.length === 0) {
+          return false;
+        }
 
-      await tx.insert(sessions).values(mapEntityToRow(replacement));
-      return true;
-    });
-
-    return result;
+        await tx.insert(sessions).values(mapEntityToRow(replacement));
+        return true;
+      },
+      { isolationLevel: 'read committed' }
+    );
   }
 
-  async revokeOnce(
-    sessionId: UniqueEntityID,
-    ownerId?: UniqueEntityID
-  ): Promise<SessionEntity | null> {
-    const now = new Date();
-    const conditions = [
-      eq(sessions.id, sessionId.value),
-      isNull(sessions.revokedAt),
-      gt(sessions.expiresAt, now),
-    ];
+  async revokeOnce(sessionId: UniqueEntityID, ownerId?: UniqueEntityID): Promise<Session | null> {
+    const conditions = [eq(sessions.id, sessionId.value), isNull(sessions.revokedAt)];
 
     if (ownerId) {
       conditions.push(eq(sessions.userId, ownerId.value));
     }
 
-    const rows = await db
+    const [row] = await this.database
       .update(sessions)
-      .set({ revokedAt: now })
+      .set({ revokedAt: new Date() })
       .where(and(...conditions))
       .returning();
 
-    if (rows.length === 0) return null;
-    const row = rows[0];
-    if (!row) return null;
-    return mapRowToEntity(row);
+    return toEntityOrNull(row);
   }
 
-  async revokeAllOnce(userId: UniqueEntityID): Promise<SessionEntity[]> {
-    const now = new Date();
-    const rows = await db
-      .update(sessions)
-      .set({ revokedAt: now })
-      .where(and(eq(sessions.userId, userId.value), isNull(sessions.revokedAt)))
-      .returning();
+  async revokeAllOnce(userId: UniqueEntityID): Promise<Session[]> {
+    return this.database.transaction(
+      async (tx) => {
+        await lockSessionOwner(tx, userId);
+        const rows = await tx
+          .update(sessions)
+          .set({ revokedAt: new Date() })
+          .where(and(eq(sessions.userId, userId.value), isNull(sessions.revokedAt)))
+          .returning();
 
-    return rows.map(mapRowToEntity);
+        return toEntityArray(rows);
+      },
+      { isolationLevel: 'read committed' }
+    );
   }
 }
