@@ -65,7 +65,9 @@ function toEntityArray(rows: SessionRow[]): Session[] {
 }
 
 export class DrizzleSessionRepository implements IdentitySessionRepository {
-  constructor(private readonly database: DB = db) {}
+  constructor(
+    private readonly database: Pick<DB, 'insert' | 'select' | 'transaction' | 'update'> = db
+  ) {}
 
   async create(session: Session): Promise<void> {
     const row = mapEntityToRow(session)

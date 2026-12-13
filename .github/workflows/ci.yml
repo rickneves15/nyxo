@@ -90,7 +90,7 @@ jobs:
       - uses: ./.github/actions/postgres-setup
       - name: Apply database migrations
         run: pnpm db:migrate
-      - name: Seed the catalog
+      - name: Seed the admin user and catalog
         run: pnpm db:seed
       - name: Run tests and record reports
         shell: bash
