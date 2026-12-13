@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { digestRefreshToken } from '@/test/digest-refresh-token';
+import { digestRefreshToken } from '@/infra/utils/digest-refresh-token';
 import { makeActiveUser } from '@/test/factories/make-user';
 import { InMemorySessionRepository } from '@/test/repositories/in-memory-session-repository';
 import { InMemoryUserRepository } from '@/test/repositories/in-memory-user-repository';

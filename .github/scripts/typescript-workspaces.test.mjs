@@ -51,6 +51,7 @@ before(() => {
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
     'patches/changesets-format-biome-binary.patch',
+    'apps/api/tsconfig.aliases.json',
     'apps/web/next.config.ts',
     'apps/web/src/app/layout.tsx',
     'apps/web/src/app/page.tsx',

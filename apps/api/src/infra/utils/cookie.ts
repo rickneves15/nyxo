@@ -1,0 +1,39 @@
+import type { CookieSerializeOptions } from '@fastify/cookie';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+
+const REFRESH_COOKIE_NAME = process.env.REFRESH_COOKIE_NAME ?? 'refresh_token';
+const REFRESH_COOKIE_PATH = '/v1/auth';
+
+const cookieOptions: CookieSerializeOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'lax',
+  path: REFRESH_COOKIE_PATH,
+};
+
+/**
+ * Sets the refresh token cookie on the response.
+ * HttpOnly, Secure, SameSite=Lax, Path=/v1/auth
+ */
+export function setRefreshCookie(res: FastifyReply, token: string, maxAge: number): void {
+  res.setCookie(REFRESH_COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge,
+  });
+}
+
+/**
+ * Clears the refresh token cookie.
+ */
+export function clearRefreshCookie(res: FastifyReply): void {
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    path: REFRESH_COOKIE_PATH,
+  });
+}
+
+/**
+ * Gets the refresh token from the request cookies.
+ */
+export function getRefreshCookie(req: FastifyRequest): string | undefined {
+  return req.cookies?.[REFRESH_COOKIE_NAME];
+}

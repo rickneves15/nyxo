@@ -67,6 +67,19 @@ for (const [reason, url] of Object.entries(invalidUrls)) {
   });
 }
 
+test('Node loads the compiled identity repositories', { skip: skipApi }, async () => {
+  const directory = new URL(
+    '../../apps/api/dist/infra/database/drizzle/repositories/identity/',
+    import.meta.url
+  );
+  const [{ DrizzleUserRepository }, { DrizzleSessionRepository }] = await Promise.all([
+    import(new URL('drizzle-user.repository.js', directory)),
+    import(new URL('drizzle-session.repository.js', directory)),
+  ]);
+  assert.equal(typeof DrizzleUserRepository, 'function');
+  assert.equal(typeof DrizzleSessionRepository, 'function');
+});
+
 test('the API serves its public health endpoint from the configured web origin', {
   skip: skipApi,
 }, async (t) => {

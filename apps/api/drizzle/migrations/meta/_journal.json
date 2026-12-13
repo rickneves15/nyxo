@@ -15,6 +15,13 @@
       "when": 1796961549038,
       "tag": "0001_drop_catalog_uuid_v4_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797118059377,
+      "tag": "0002_goofy_hulk",
+      "breakpoints": true
     }
   ]
 }
