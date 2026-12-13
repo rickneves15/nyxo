@@ -2,7 +2,7 @@
   "name": "@nyxo/api",
   "version": "0.1.0",
   "scripts": {
-    "dev": "PORT=${API_PORT:-3001} tsx watch --conditions=nyxo-source src/main.ts",
+    "dev": "PORT=\"$API_PORT\" tsx watch --conditions=nyxo-source src/main.ts",
     "build": "tsc --build --force && tsc-alias -p tsconfig.aliases.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
