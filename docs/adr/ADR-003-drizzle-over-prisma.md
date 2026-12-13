@@ -7,11 +7,11 @@
 
 ## Context
 
-The reference architecture repos ([`forum-with-ddd`](https://github.com/rickneves15/forum-with-ddd), `05-nest-clean`) use Prisma. NYXO needs to choose an ORM for the `infra/` layer of each bounded context.
+The reference architecture repos ([`forum-with-ddd`](https://github.com/rickneves15/forum-with-ddd), `05-nest-clean`) use Prisma. NYXO needs to choose an ORM for the API persistence adapters.
 
 ## Decision
 
-Use **Drizzle ORM** instead of Prisma. Following `forum-with-ddd`, repository interfaces live in each bounded context's `application/repositories/`. ORM-specific implementations live in API infrastructure under `infra/database/<orm>/repositories/`.
+Use **Drizzle ORM** instead of Prisma. Repository ports stay in their owning bounded context, normally in `application/repositories/`; Identity keeps its existing enterprise base ports. ORM-specific implementations live under `apps/api/src/infra/database/drizzle/repositories/<context>/`. See [ADR-008](ADR-008-api-infrastructure-layout.md) for Nest composition and adapter placement.
 
 ## Rationale
 
@@ -24,4 +24,4 @@ Use **Drizzle ORM** instead of Prisma. Following `forum-with-ddd`, repository in
 
 - Repository implementations look different from the Prisma examples in reference repos — mappers convert between Drizzle row types and domain entities
 - Less ecosystem tooling than Prisma (e.g., Prisma Studio) — mitigated by Drizzle Studio
-- The DDD folder structure (`enterprise/application/infra/presentation`) remains identical regardless of ORM choice
+- Enterprise and application code remain independent of the ORM choice.

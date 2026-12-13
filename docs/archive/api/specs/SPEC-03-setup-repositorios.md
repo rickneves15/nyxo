@@ -1,5 +1,7 @@
 # SPEC-03: Initialize two separate repositories (nyxo-api and nyxo-web)
 
+> Historical spec. See the [current workspace foundation](../../../specs/s0-foundation.md) and [API layout](../../../adr/ADR-008-api-infrastructure-layout.md) before reusing any directory guidance from this document.
+
 **Status:** Ready
 **Context:** `shared` (affects all bounded contexts — project setup)
 **Related ClickUp task:** https://app.clickup.com/t/868jj8766

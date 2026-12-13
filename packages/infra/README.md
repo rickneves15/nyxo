@@ -23,11 +23,11 @@ cp apps/api/.env.example apps/api/.env
 pnpm dev
 ```
 
-The API validates its environment in `apps/api/src/env.ts`. The API startup and database scripts load `apps/api/.env` if present. For `pnpm dev`, `start:dev`, and `start:debug`, set `API_PORT` in the shell or `apps/api/.env` to override the API port; `PORT` is left for the web app when running both. Shell variables take precedence over values from the file for the same setting. The web app manages its own environment separately.
+The API validates its environment in `apps/api/src/infra/env/env.ts`. The API startup and database scripts load `apps/api/.env` if present. For `pnpm dev`, `start:dev`, and `start:debug`, set `API_PORT` in the shell or `apps/api/.env` to override the API port; `PORT` is left for the web app when running both. Shell variables take precedence over values from the file for the same setting. The web app manages its own environment separately.
 
 `GET http://127.0.0.1:8888/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` serves `NYXO OK`. For `start` and `start:prod`, `PORT` overrides the API port. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin. The API and database commands require a PostgreSQL `DATABASE_URL`; an invalid URL fails before the API listens, without printing the configuration value.
 
-For the S1 authentication routes, see the [presentation contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). Open the interactive [Scalar reference](http://127.0.0.1:8888/v1/docs) in the running API, or fetch the generated OpenAPI JSON at `/v1/openapi.json`. The reference UI loads its browser bundle from jsDelivr.
+For the S1 authentication routes, see the [HTTP contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). [ADR-008](../../docs/adr/ADR-008-api-infrastructure-layout.md) describes the NestJS and HTTP layout. Open the interactive [Scalar reference](http://127.0.0.1:8888/v1/docs) in the running API, or fetch the generated OpenAPI JSON at `/v1/openapi.json`. The reference UI loads its browser bundle from jsDelivr.
 
 To run API scripts individually, use `pnpm --filter @nyxo/api <script>` from the workspace root:
 
