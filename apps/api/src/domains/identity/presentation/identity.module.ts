@@ -1,10 +1,10 @@
 import { Logger, Module } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
-import ms from 'ms';
+import { readAuthEnv } from '@/env';
 import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository';
 import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository';
 import { digestRefreshToken } from '@/infra/utils/digest-refresh-token';
-import { getRefreshTokenTtl, issueTokenPair } from '@/infra/utils/jwt';
+import { issueTokenPair } from '@/infra/utils/jwt';
 import { SessionRevokedPublisher } from '../application/events/session-revoked.publisher';
 import { IdentityService } from '../application/services/identity.service';
 import { RefreshSessionLookup } from '../application/services/refresh-session-lookup';
@@ -60,12 +60,8 @@ import { AuthGuard } from './guards/auth.guard';
     {
       provide: SessionIssuer,
       useFactory: () => {
-        const ttl = getRefreshTokenTtl();
-        const duration = ttl ? ms(ttl as ms.StringValue) : undefined;
-        if (!duration || !Number.isSafeInteger(duration) || duration < 1000) {
-          throw new Error('REFRESH_TOKEN_TTL must be a duration of at least one second');
-        }
-        return new SessionIssuer(issueTokenPair, digestRefreshToken, duration);
+        const { REFRESH_TOKEN_TTL } = readAuthEnv();
+        return new SessionIssuer(issueTokenPair, digestRefreshToken, REFRESH_TOKEN_TTL);
       },
     },
     {

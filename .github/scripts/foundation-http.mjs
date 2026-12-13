@@ -67,6 +67,20 @@ for (const [reason, url] of Object.entries(invalidUrls)) {
   });
 }
 
+test('the API rejects a partially numeric port instead of silently using its numeric prefix', {
+  skip: skipApi,
+}, () => {
+  const result = spawnSync(process.execPath, [api], {
+    encoding: 'utf8',
+    env: { ...process.env, DATABASE_URL: 'postgresql://127.0.0.1/nyxo', PORT: '0invalid' },
+    timeout: 4000,
+  });
+
+  assert.ifError(result.error);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /PORT must be an integer/);
+});
+
 test('Node loads the compiled identity repositories', { skip: skipApi }, async () => {
   const directory = new URL(
     '../../apps/api/dist/infra/database/drizzle/repositories/identity/',

@@ -1,7 +1,8 @@
 import type { CookieSerializeOptions } from '@fastify/cookie';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { readServerEnv } from '../../env';
 
-export const REFRESH_COOKIE_NAME = process.env.REFRESH_COOKIE_NAME ?? 'refresh_token';
+export const { REFRESH_COOKIE_NAME } = readServerEnv();
 const REFRESH_COOKIE_PATH = '/v1/auth';
 
 const cookieOptions: CookieSerializeOptions = {

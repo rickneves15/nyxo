@@ -6,19 +6,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import { AppModule } from './app.module';
 import { IdentityModule } from './domains/identity/presentation/identity.module';
+import { readServerEnv } from './env';
 import { REFRESH_COOKIE_NAME } from './infra/utils/cookie';
 
 export async function createApp(options?: NestApplicationOptions): Promise<NestFastifyApplication> {
-  const appUrl = URL.parse(process.env.APP_URL ?? 'http://localhost:3000');
-  if (
-    !appUrl ||
-    (appUrl.protocol !== 'http:' && appUrl.protocol !== 'https:') ||
-    appUrl.username ||
-    appUrl.password
-  ) {
-    throw new Error('APP_URL must be an HTTP or HTTPS URL without credentials');
-  }
-
+  const { APP_URL } = readServerEnv();
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter(),
@@ -27,7 +19,7 @@ export async function createApp(options?: NestApplicationOptions): Promise<NestF
   const apiVersion = 'v1';
   const openApiFile = 'openapi.json';
   app.setGlobalPrefix(apiVersion);
-  app.enableCors({ origin: [appUrl.origin], credentials: true });
+  app.enableCors({ origin: [APP_URL.origin], credentials: true });
   await app.register(fastifyCookie);
 
   const openApiConfig = new DocumentBuilder()

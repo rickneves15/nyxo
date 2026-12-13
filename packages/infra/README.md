@@ -16,11 +16,14 @@ pnpm --filter @nyxo/infra synth:local
 
 ## Run the apps and check HTTP
 
-After installing dependencies and [starting PostgreSQL](#check-postgresql), run this command from the workspace root to start the API and web app together with automatic reloads:
+After installing dependencies and [starting PostgreSQL](#check-postgresql), copy the [API environment example](../../apps/api/.env.example) and run both apps from the workspace root:
 
 ```sh
-DATABASE_URL=postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo pnpm dev
+cp apps/api/.env.example apps/api/.env
+pnpm dev
 ```
+
+The API validates its environment in `apps/api/src/env.ts`. The API and database package scripts load `apps/api/.env` if present; variables already set in the shell take precedence. The web app manages its own environment separately.
 
 `GET http://127.0.0.1:8888/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` serves `NYXO OK`. Set `API_PORT` to override the API port in development or `PORT` when running the compiled API. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin. The API and database commands require a PostgreSQL `DATABASE_URL`; an invalid URL fails before the API listens, without printing the configuration value.
 

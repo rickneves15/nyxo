@@ -2,6 +2,7 @@ import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 import type { IssueTokenPair } from '@/domains/identity/application/services/session-issuer';
 import { UserType } from '@/domains/identity/enterprise/entities/user.entity';
 import { TokenPair } from '@/domains/identity/enterprise/value-objects/token-pair.vo';
+import { readAuthEnv } from '@/env';
 
 type TokenUse = 'access' | 'refresh';
 
@@ -17,25 +18,18 @@ interface AccessClaims extends RefreshClaims {
 
 type RefreshTokenPayload = JwtPayload & RefreshClaims & { iat: number; exp: number };
 type AccessTokenPayload = RefreshTokenPayload & AccessClaims;
-type TokenTtl = NonNullable<SignOptions['expiresIn']>;
+type AuthEnv = ReturnType<typeof readAuthEnv>;
 
-function tokenSecret(use: TokenUse): string {
-  const { JWT_ACCESS_SECRET, JWT_REFRESH_SECRET } = process.env;
-  const isAccess = use === 'access';
-  const secret = isAccess ? JWT_ACCESS_SECRET : JWT_REFRESH_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error(
-      `${isAccess ? 'JWT_ACCESS_SECRET' : 'JWT_REFRESH_SECRET'} must be at least 32 characters`
-    );
-  }
-  if (JWT_ACCESS_SECRET === JWT_REFRESH_SECRET) {
-    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different');
+function tokenSecret(use: TokenUse, env: AuthEnv): string {
+  const name = use === 'access' ? 'JWT_ACCESS_SECRET' : 'JWT_REFRESH_SECRET';
+  const secret = env[name];
+  if (!secret) {
+    throw new Error(`${name} must be at least 32 characters`);
   }
   return secret;
 }
 
-function audienceAndIssuer() {
-  const { JWT_AUDIENCE, JWT_ISSUER } = process.env;
+function audienceAndIssuer({ JWT_AUDIENCE, JWT_ISSUER }: AuthEnv) {
   return {
     ...(JWT_AUDIENCE ? { audience: JWT_AUDIENCE } : {}),
     ...(JWT_ISSUER ? { issuer: JWT_ISSUER } : {}),
@@ -43,11 +37,12 @@ function audienceAndIssuer() {
 }
 
 function issueAccessToken(claims: AccessClaims) {
+  const env = readAuthEnv();
   const payload: JwtPayload = { ...claims, tokenUse: 'access' };
-  const token = jwt.sign(payload, tokenSecret('access'), {
-    ...audienceAndIssuer(),
+  const token = jwt.sign(payload, tokenSecret('access', env), {
+    ...audienceAndIssuer(env),
     algorithm: 'HS256',
-    expiresIn: (process.env.ACCESS_TOKEN_TTL ?? '15m') as TokenTtl,
+    expiresIn: Math.floor(env.ACCESS_TOKEN_TTL / 1000),
     mutatePayload: true,
   });
   const { iat, exp } = payload;
@@ -61,13 +56,10 @@ export function signAccessToken(claims: AccessClaims): string {
   return issueAccessToken(claims).token;
 }
 
-export function getRefreshTokenTtl(): string {
-  return process.env.REFRESH_TOKEN_TTL ?? '7d';
-}
-
 export function signRefreshToken(claims: RefreshClaims, expiresAt?: Date): string {
+  const env = readAuthEnv();
   const payload: JwtPayload = { ...claims, tokenUse: 'refresh' };
-  const options: SignOptions = { ...audienceAndIssuer(), algorithm: 'HS256' };
+  const options: SignOptions = { ...audienceAndIssuer(env), algorithm: 'HS256' };
 
   if (expiresAt) {
     payload.exp = Math.floor(expiresAt.getTime() / 1000);
@@ -75,10 +67,10 @@ export function signRefreshToken(claims: RefreshClaims, expiresAt?: Date): strin
       throw new Error('Refresh token expiration must be in the future');
     }
   } else {
-    options.expiresIn = getRefreshTokenTtl() as TokenTtl;
+    options.expiresIn = Math.floor(env.REFRESH_TOKEN_TTL / 1000);
   }
 
-  return jwt.sign(payload, tokenSecret('refresh'), options);
+  return jwt.sign(payload, tokenSecret('refresh', env), options);
 }
 
 export const issueTokenPair: IssueTokenPair = ({
@@ -111,10 +103,11 @@ function hasSessionClaims(
 }
 
 function verifyToken(token: string, use: TokenUse): RefreshTokenPayload {
+  const env = readAuthEnv();
   const name = use === 'access' ? 'Access' : 'Refresh';
   try {
-    const payload = jwt.verify(token, tokenSecret(use), {
-      ...audienceAndIssuer(),
+    const payload = jwt.verify(token, tokenSecret(use, env), {
+      ...audienceAndIssuer(env),
       algorithms: ['HS256'],
     });
     if (hasSessionClaims(payload, use)) {
