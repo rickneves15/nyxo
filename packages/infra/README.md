@@ -29,6 +29,18 @@ The API validates its environment in `apps/api/src/env.ts`. The API and database
 
 For the S1 authentication routes, see the [presentation contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). Open the interactive [Scalar reference](http://127.0.0.1:8888/v1/docs) in the running API, or fetch the generated OpenAPI JSON at `/v1/openapi.json`. The reference UI loads its browser bundle from jsDelivr.
 
+To run API scripts individually, use `pnpm --filter @nyxo/api <script>` from the workspace root:
+
+| Scripts                                        | Purpose                                                                                       |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `start:dev`, `start:debug`                     | Start with reloads; debug mode also enables the Node inspector on `127.0.0.1:9229`.           |
+| `start:prod`                                   | Run the API after `pnpm build`.                                                               |
+| `format`, `lint`, `typecheck`                  | Run formatting or quality checks for the API workspace.                                       |
+| `migrate:generate`, `migrate:run`, `db:studio` | Generate or apply Drizzle migrations, or open Drizzle Studio against the configured database. |
+| `test:cov`, `test:debug`                       | Run tests with coverage or pause them for a debugger.                                         |
+| `test:integration`, `test:integration:watch`   | Run the existing PostgreSQL integration tests with `IDENTITY_TEST_DATABASE_URL` set.          |
+| `test:e2e`                                     | Run the HTTP smoke tests against the compiled API after `pnpm build`.                         |
+
 To build and smoke-test both apps without starting them manually:
 
 ```sh
