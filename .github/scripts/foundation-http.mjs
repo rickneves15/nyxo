@@ -130,9 +130,13 @@ test('the compiled API describes its S1 authentication routes in OpenAPI', {
   assert.equal(components.securitySchemes.bearer.scheme, 'bearer');
 
   const login = paths['/v1/auth/login'].post;
-  assert.deepEqual(jsonSchema(login.requestBody).required, ['email', 'password']);
+  const loginRequest = jsonSchema(login.requestBody);
+  assert.deepEqual(loginRequest.required, ['email', 'password']);
+  assert.match(' ops/lead@nyxo.local ', new RegExp(loginRequest.properties.email.pattern));
+  assert.equal(loginRequest.properties.email.format, undefined);
   assert.deepEqual(jsonSchema(login.responses['200']).required, ['accessToken', 'user']);
   assert.equal(login.responses['200'].headers['Set-Cookie'].schema.type, 'string');
+  assert.deepEqual(jsonSchema(login.responses['400']).required, ['statusCode', 'error', 'message']);
   const refresh = paths['/v1/auth/refresh'].post;
   assert.deepEqual(refresh.security, [{ refreshCookie: [] }]);
   assert.deepEqual(jsonSchema(refresh.responses['200']).required, ['accessToken']);
@@ -144,10 +148,18 @@ test('the compiled API describes its S1 authentication routes in OpenAPI', {
     const { post } = paths[path];
     assert.deepEqual(post.security, [{ bearer: [] }]);
     assert.equal(post.responses['204'].headers['Set-Cookie'].schema.type, 'string');
-    assert.ok(post.responses['401']);
+    assert.deepEqual(jsonSchema(post.responses['401']).required, [
+      'statusCode',
+      'error',
+      'message',
+    ]);
   }
   for (const operation of [login, refresh, me]) {
-    assert.ok(operation.responses['401']);
+    assert.deepEqual(jsonSchema(operation.responses['401']).required, [
+      'statusCode',
+      'error',
+      'message',
+    ]);
     assert.deepEqual(operation.tags, ['Auth']);
     assert.ok(operation.summary);
   }

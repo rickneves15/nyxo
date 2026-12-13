@@ -1,6 +1,6 @@
 import type { CookieSerializeOptions } from '@fastify/cookie';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { readServerEnv } from '../../env';
+import { readServerEnv } from '@/env';
 
 export const { REFRESH_COOKIE_NAME } = readServerEnv();
 const REFRESH_COOKIE_PATH = '/v1/auth';
@@ -27,9 +27,7 @@ export function setRefreshCookie(res: FastifyReply, token: string, maxAge: numbe
  * Clears the refresh token cookie.
  */
 export function clearRefreshCookie(res: FastifyReply): void {
-  res.clearCookie(REFRESH_COOKIE_NAME, {
-    path: REFRESH_COOKIE_PATH,
-  });
+  res.clearCookie(REFRESH_COOKIE_NAME, cookieOptions);
 }
 
 /**

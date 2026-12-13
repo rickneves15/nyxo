@@ -6,8 +6,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import { AppModule } from './app.module';
 import { IdentityModule } from './domains/identity/presentation/identity.module';
+import { REFRESH_COOKIE_NAME } from './domains/identity/presentation/refresh-cookie';
 import { readServerEnv } from './env';
-import { REFRESH_COOKIE_NAME } from './infra/utils/cookie';
 
 export async function createApp(options?: NestApplicationOptions): Promise<NestFastifyApplication> {
   const { APP_URL } = readServerEnv();

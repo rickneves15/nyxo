@@ -165,6 +165,11 @@ describe.skipIf(!databaseUrl)('S1 Identity HTTP', () => {
     async ({ payload, status }) => {
       const result = await app.inject({ method: 'POST', url: '/v1/auth/login', payload });
       expect(result.statusCode).toBe(status);
+      expect(result.json()).toEqual({
+        statusCode: status,
+        error: status === 400 ? 'Bad Request' : 'Unauthorized',
+        message: expect.any(String),
+      });
       expect(result.headers['set-cookie']).toBeUndefined();
     }
   );

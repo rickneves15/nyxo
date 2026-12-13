@@ -26,6 +26,10 @@ const serverEnvSchema = z.object({
   REFRESH_COOKIE_NAME: z
     .string()
     .regex(/^[!#$%&'*+.^_`|~\w-]+$/, 'REFRESH_COOKIE_NAME must be a valid cookie name')
+    .refine(
+      (name) => !name.toLowerCase().startsWith('__host-'),
+      'REFRESH_COOKIE_NAME cannot use __Host- because the refresh cookie is scoped to /v1/auth'
+    )
     .default('refresh_token'),
 });
 

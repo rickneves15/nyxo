@@ -22,6 +22,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
+  authBadRequestResponseSchema,
+  authUnauthorizedResponseSchema,
   type LoginResponse,
   loginRequestSchema,
   loginResponseSchema,
@@ -31,12 +33,12 @@ import {
   userPublicSchema,
 } from '@nyxo/types';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { clearRefreshCookie, getRefreshCookie, setRefreshCookie } from '@/infra/utils/cookie';
 import { IdentityService } from '../../application/services/identity.service';
 import type { SessionOutput } from '../../application/services/session-issuer';
 import { Email } from '../../enterprise/value-objects/email.vo';
 import type { AuthenticatedRequest } from '../guards/auth.guard';
 import { SkipBearerAuth } from '../guards/skip-bearer-auth.decorator';
+import { clearRefreshCookie, getRefreshCookie, setRefreshCookie } from '../refresh-cookie';
 
 type OpenApiSchemaOptions = { target: 'openapi-3.0'; io: 'input' | 'output' };
 
@@ -55,6 +57,11 @@ function openApiSchema(
   return schema.toJSONSchema({ target: 'openapi-3.0', io }) as ApiResponseSchemaHost['schema'];
 }
 
+const unauthorizedResponse = {
+  status: HttpStatus.UNAUTHORIZED,
+  schema: openApiSchema(authUnauthorizedResponseSchema),
+};
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
@@ -72,8 +79,12 @@ export class AuthController {
     schema: openApiSchema(loginResponseSchema),
     headers: refreshCookieHeader,
   })
-  @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid login request.' })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Invalid credentials.' })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid login request.',
+    schema: openApiSchema(authBadRequestResponseSchema),
+  })
+  @ApiResponse({ ...unauthorizedResponse, description: 'Invalid credentials.' })
   async login(
     @Body() body: unknown,
     @Req() request: FastifyRequest,
@@ -120,7 +131,7 @@ export class AuthController {
     schema: openApiSchema(refreshResponseSchema),
     headers: refreshCookieHeader,
   })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Invalid or unavailable session.' })
+  @ApiResponse({ ...unauthorizedResponse, description: 'Invalid or unavailable session.' })
   async refresh(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
@@ -142,7 +153,7 @@ export class AuthController {
     description: 'Public user for the current session.',
     schema: openApiSchema(userPublicSchema),
   })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Invalid or unavailable session.' })
+  @ApiResponse({ ...unauthorizedResponse, description: 'Invalid or unavailable session.' })
   async me(@Req() request: FastifyRequest): Promise<UserPublic> {
     const result = await this.identity.getMe(getRefreshCookie(request));
     if (result.isLeft()) {
@@ -160,7 +171,7 @@ export class AuthController {
     description: 'Signed out of the current session.',
     headers: refreshCookieHeader,
   })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Invalid access token or session.' })
+  @ApiResponse({ ...unauthorizedResponse, description: 'Invalid access token or session.' })
   async logout(
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) reply: FastifyReply
@@ -180,7 +191,7 @@ export class AuthController {
     description: 'All sessions revoked.',
     headers: refreshCookieHeader,
   })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Invalid access token or session.' })
+  @ApiResponse({ ...unauthorizedResponse, description: 'Invalid access token or session.' })
   async revokeAll(
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) reply: FastifyReply

@@ -2,12 +2,15 @@ import fastifyCookie from '@fastify/cookie';
 import Fastify from 'fastify';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
-it('sets, reads, and clears the secure refresh cookie on the auth path', async () => {
-  vi.stubEnv('REFRESH_COOKIE_NAME', undefined);
+it('sets, reads, and clears a __Secure- refresh cookie on the auth path', async () => {
+  const cookieName = '__Secure-refresh_token';
+  vi.stubEnv('REFRESH_COOKIE_NAME', cookieName);
   onTestFinished(() => {
     vi.unstubAllEnvs();
   });
-  const { clearRefreshCookie, getRefreshCookie, setRefreshCookie } = await import('./cookie.js');
+  const { clearRefreshCookie, getRefreshCookie, setRefreshCookie } = await import(
+    './refresh-cookie.js'
+  );
   const app = Fastify();
   onTestFinished(() => app.close());
   await app.register(fastifyCookie);
@@ -27,7 +30,7 @@ it('sets, reads, and clears the secure refresh cookie on the auth path', async (
   const cookie = String(login.headers['set-cookie']).split('; ');
   expect(cookie).toEqual(
     expect.arrayContaining([
-      'refresh_token=fixture',
+      `${cookieName}=fixture`,
       'Max-Age=60',
       'Path=/v1/auth',
       'HttpOnly',
@@ -37,12 +40,12 @@ it('sets, reads, and clears the secure refresh cookie on the auth path', async (
   );
   const me = await app.inject({
     url: '/v1/auth/me',
-    headers: { cookie: 'refresh_token=fixture' },
+    headers: { cookie: `${cookieName}=fixture` },
   });
   expect(me.json()).toEqual({ hasRefreshCookie: true });
 
   const logout = await app.inject({ method: 'POST', url: '/v1/auth/logout' });
   expect(String(logout.headers['set-cookie']).split('; ')).toEqual(
-    expect.arrayContaining(['refresh_token=', 'Max-Age=0', 'Path=/v1/auth'])
+    expect.arrayContaining([`${cookieName}=`, 'Max-Age=0', 'Path=/v1/auth', 'Secure'])
   );
 });
