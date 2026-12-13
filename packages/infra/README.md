@@ -31,15 +31,15 @@ For the S1 authentication routes, see the [presentation contract and JWT setting
 
 To run API scripts individually, use `pnpm --filter @nyxo/api <script>` from the workspace root:
 
-| Scripts                                        | Purpose                                                                                       |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `start:dev`, `start:debug`                     | Start with reloads; debug mode also enables the Node inspector on `127.0.0.1:9229`.           |
-| `start:prod`                                   | Run the API after `pnpm build`.                                                               |
-| `format`, `lint`, `typecheck`                  | Run formatting or quality checks for the API workspace.                                       |
-| `migrate:generate`, `migrate:run`, `db:studio` | Generate or apply Drizzle migrations, or open Drizzle Studio against the configured database. |
-| `test:cov`, `test:debug`                       | Run tests with coverage or pause them for a debugger.                                         |
-| `test:integration`, `test:integration:watch`   | Run the existing PostgreSQL integration tests with `IDENTITY_TEST_DATABASE_URL` set.          |
-| `test:e2e`                                     | Run the HTTP smoke tests against the compiled API after `pnpm build`.                         |
+| Scripts                                        | Purpose                                                                                                   |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `start`, `start:dev`, `start:debug`            | Build and start with the Nest CLI. Development watches for edits; debug also listens on `127.0.0.1:9229`. |
+| `start:prod`                                   | Run the compiled API after `pnpm build`.                                                                  |
+| `format`, `lint`, `typecheck`                  | Run formatting or quality checks for the API workspace.                                                   |
+| `migrate:generate`, `migrate:run`, `db:studio` | Generate or apply Drizzle migrations, or open Drizzle Studio against the configured database.             |
+| `test:cov`, `test:debug`                       | Run tests with coverage or pause them for a debugger.                                                     |
+| `test:integration`, `test:integration:watch`   | Run the existing PostgreSQL integration tests with `IDENTITY_TEST_DATABASE_URL` set.                      |
+| `test:e2e`                                     | Run the HTTP smoke tests against the compiled API after `pnpm build`.                                     |
 
 To build and smoke-test both apps without starting them manually:
 
