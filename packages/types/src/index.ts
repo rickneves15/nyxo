@@ -1,4 +1,4 @@
-export type { HealthResponse } from './http/health-response';
+export type { HealthResponse } from './http/health-response'
 export {
   type AuthBadRequestResponse,
   type AuthUnauthorizedResponse,
@@ -12,4 +12,4 @@ export {
   refreshResponseSchema,
   type UserPublic,
   userPublicSchema,
-} from './http/identity';
+} from './http/identity'

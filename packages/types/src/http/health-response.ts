@@ -1,5 +1,5 @@
 export interface HealthResponse {
-  status: 'ok' | 'error';
-  timestamp: string;
-  version: string;
+  status: 'ok' | 'error'
+  timestamp: string
+  version: string
 }

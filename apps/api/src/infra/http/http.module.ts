@@ -1,24 +1,24 @@
-import { Logger, Module } from '@nestjs/common';
-import { SessionRevokedPublisher } from '@/domains/identity/application/events/session-revoked.publisher';
-import { IdentityService } from '@/domains/identity/application/services/identity.service';
-import { RefreshSessionLookup } from '@/domains/identity/application/services/refresh-session-lookup';
-import { SessionIssuer } from '@/domains/identity/application/services/session-issuer';
-import { GetMeUseCase } from '@/domains/identity/application/use-cases/get-me.use-case';
-import { LoginUseCase } from '@/domains/identity/application/use-cases/login.use-case';
-import { LogoutUseCase } from '@/domains/identity/application/use-cases/logout.use-case';
-import { RefreshUseCase } from '@/domains/identity/application/use-cases/refresh.use-case';
-import { RevokeSessionUseCase } from '@/domains/identity/application/use-cases/revoke-session.use-case';
-import { digestRefreshToken } from '../cryptography/digest-refresh-token';
-import { issueTokenPair } from '../cryptography/jwt';
-import { DatabaseModule } from '../database/database.module';
-import { DrizzleSessionRepository } from '../database/drizzle/repositories/identity/drizzle-session.repository';
-import { DrizzleUserRepository } from '../database/drizzle/repositories/identity/drizzle-user.repository';
-import { readAuthEnv } from '../env/env';
-import { GetMeController } from './controllers/identity/get-me.controller';
-import { LoginController } from './controllers/identity/login.controller';
-import { LogoutController } from './controllers/identity/logout.controller';
-import { RefreshController } from './controllers/identity/refresh.controller';
-import { RevokeAllController } from './controllers/identity/revoke-all.controller';
+import { Logger, Module } from '@nestjs/common'
+import { SessionRevokedPublisher } from '@/domains/identity/application/events/session-revoked.publisher'
+import { IdentityService } from '@/domains/identity/application/services/identity.service'
+import { RefreshSessionLookup } from '@/domains/identity/application/services/refresh-session-lookup'
+import { SessionIssuer } from '@/domains/identity/application/services/session-issuer'
+import { GetMeUseCase } from '@/domains/identity/application/use-cases/get-me.use-case'
+import { LoginUseCase } from '@/domains/identity/application/use-cases/login.use-case'
+import { LogoutUseCase } from '@/domains/identity/application/use-cases/logout.use-case'
+import { RefreshUseCase } from '@/domains/identity/application/use-cases/refresh.use-case'
+import { RevokeSessionUseCase } from '@/domains/identity/application/use-cases/revoke-session.use-case'
+import { digestRefreshToken } from '@/infra/cryptography/digest-refresh-token'
+import { issueTokenPair } from '@/infra/cryptography/jwt'
+import { DatabaseModule } from '@/infra/database/database.module'
+import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
+import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
+import { readAuthEnv } from '@/infra/env/env'
+import { GetMeController } from './controllers/identity/get-me.controller'
+import { LoginController } from './controllers/identity/login.controller'
+import { LogoutController } from './controllers/identity/logout.controller'
+import { RefreshController } from './controllers/identity/refresh.controller'
+import { RevokeAllController } from './controllers/identity/revoke-all.controller'
 
 @Module({
   imports: [DatabaseModule],
@@ -33,14 +33,14 @@ import { RevokeAllController } from './controllers/identity/revoke-all.controlle
     {
       provide: SessionRevokedPublisher,
       useFactory: () => {
-        const logger = new Logger(SessionRevokedPublisher.name);
+        const logger = new Logger(SessionRevokedPublisher.name)
         return new SessionRevokedPublisher((event) => {
           try {
-            logger.log(event);
+            logger.log(event)
           } catch (error) {
-            logger.error('Identity event delivery failed', error);
+            logger.error('Identity event delivery failed', error)
           }
-        });
+        })
       },
     },
     {
@@ -58,8 +58,8 @@ import { RevokeAllController } from './controllers/identity/revoke-all.controlle
     {
       provide: SessionIssuer,
       useFactory: () => {
-        const { REFRESH_TOKEN_TTL } = readAuthEnv();
-        return new SessionIssuer(issueTokenPair, digestRefreshToken, REFRESH_TOKEN_TTL);
+        const { REFRESH_TOKEN_TTL } = readAuthEnv()
+        return new SessionIssuer(issueTokenPair, digestRefreshToken, REFRESH_TOKEN_TTL)
       },
     },
     {

@@ -1,22 +1,13 @@
-import { relations } from 'drizzle-orm';
-import {
-  index,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
-import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
+import { relations } from 'drizzle-orm'
+import { index, pgEnum, pgTable, text, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core'
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 
 export const userTypeEnum = pgEnum('user_type', [
   'reader',
   'scanlator',
   'community_moderator',
   'platform_admin',
-]);
+])
 
 export const userStatusEnum = pgEnum('user_status', [
   'pending_verification',
@@ -25,9 +16,9 @@ export const userStatusEnum = pgEnum('user_status', [
   'suspended',
   'banned',
   'deleted',
-]);
+])
 
-const generateId = () => UniqueEntityID.create().value;
+const generateId = () => UniqueEntityID.create().value
 
 export const users = pgTable(
   'users',
@@ -45,7 +36,7 @@ export const users = pgTable(
     uniqueEmail: unique().on(t.email),
     emailIdx: index('users_email_idx').on(t.email),
   })
-);
+)
 
 export const sessions = pgTable(
   'sessions',
@@ -69,20 +60,20 @@ export const sessions = pgTable(
     refreshTokenHashIdx: index('sessions_refresh_token_hash_idx').on(t.refreshTokenHash),
     validSessionIdx: index('sessions_valid_idx').on(t.userId, t.revokedAt, t.expiresAt),
   })
-);
+)
 
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
-}));
+}))
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, {
     fields: [sessions.userId],
     references: [users.id],
   }),
-}));
+}))
 
-export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
-export type Session = typeof sessions.$inferSelect;
-export type NewSession = typeof sessions.$inferInsert;
+export type User = typeof users.$inferSelect
+export type NewUser = typeof users.$inferInsert
+export type Session = typeof sessions.$inferSelect
+export type NewSession = typeof sessions.$inferInsert

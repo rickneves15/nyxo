@@ -10,17 +10,17 @@ import {
   Req,
   Res,
   UnauthorizedException,
-} from '@nestjs/common';
-import { type LoginRequest, type LoginResponse, loginRequestSchema } from '@nyxo/types';
-import type { FastifyReply, FastifyRequest } from 'fastify';
-import { IdentityService } from '@/domains/identity/application/services/identity.service';
-import { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
-import { SkipBearerAuth } from '../../../auth/skip-bearer-auth.decorator';
-import { setRefreshCookie } from '../../cookies/refresh-cookie';
-import { LoginOpenApi } from '../../openapi/identity.openapi';
-import { ZodValidationPipe } from '../../pipes/zod-validation.pipe';
+} from '@nestjs/common'
+import { type LoginRequest, type LoginResponse, loginRequestSchema } from '@nyxo/types'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { IdentityService } from '@/domains/identity/application/services/identity.service'
+import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
+import { SkipBearerAuth } from '@/infra/auth/skip-bearer-auth.decorator'
+import { setRefreshCookie } from '@/infra/http/cookies/refresh-cookie'
+import { LoginOpenApi } from '@/infra/http/openapi/identity.openapi'
+import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
 
-const invalidLogin = 'Invalid login request';
+const invalidLogin = 'Invalid login request'
 
 @Controller('auth')
 export class LoginController {
@@ -36,11 +36,11 @@ export class LoginController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
   ): Promise<LoginResponse> {
-    let email: Email;
+    let email: Email
     try {
-      email = Email.create(body.email);
+      email = Email.create(body.email)
     } catch {
-      throw new BadRequestException(invalidLogin);
+      throw new BadRequestException(invalidLogin)
     }
     const result = await this.identity.login(
       { email, password: body.password },
@@ -52,13 +52,13 @@ export class LoginController {
         },
         ipAddress: request.ip,
       }
-    );
+    )
     if (result.isLeft()) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Invalid credentials')
     }
 
-    const { body: response, refreshToken, refreshExpiresAt } = result.value;
-    setRefreshCookie(reply, refreshToken, refreshExpiresAt);
-    return response;
+    const { body: response, refreshToken, refreshExpiresAt } = result.value
+    setRefreshCookie(reply, refreshToken, refreshExpiresAt)
+    return response
   }
 }

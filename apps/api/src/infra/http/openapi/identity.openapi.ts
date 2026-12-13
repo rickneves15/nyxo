@@ -1,4 +1,4 @@
-import { applyDecorators, HttpStatus } from '@nestjs/common';
+import { applyDecorators, HttpStatus } from '@nestjs/common'
 import {
   ApiBearerAuth,
   ApiBody,
@@ -7,7 +7,7 @@ import {
   ApiResponse,
   type ApiResponseSchemaHost,
   ApiTags,
-} from '@nestjs/swagger';
+} from '@nestjs/swagger'
 import {
   authBadRequestResponseSchema,
   authUnauthorizedResponseSchema,
@@ -15,16 +15,16 @@ import {
   loginResponseSchema,
   refreshResponseSchema,
   userPublicSchema,
-} from '@nyxo/types';
+} from '@nyxo/types'
 
-type OpenApiSchemaOptions = { target: 'openapi-3.0'; io: 'input' | 'output' };
+type OpenApiSchemaOptions = { target: 'openapi-3.0'; io: 'input' | 'output' }
 
 function openApiSchema(
   schema: { toJSONSchema(options: OpenApiSchemaOptions): object },
   io: OpenApiSchemaOptions['io'] = 'output'
 ) {
   // Zod's return type spans multiple dialects; the target selects Nest Swagger's dialect.
-  return schema.toJSONSchema({ target: 'openapi-3.0', io }) as ApiResponseSchemaHost['schema'];
+  return schema.toJSONSchema({ target: 'openapi-3.0', io }) as ApiResponseSchemaHost['schema']
 }
 
 const refreshCookieHeader = {
@@ -32,12 +32,12 @@ const refreshCookieHeader = {
     description: 'Sets, replaces, or clears the HTTP-only refresh cookie.',
     schema: { type: 'string' },
   },
-};
+}
 
 const unauthorizedResponse = {
   status: HttpStatus.UNAUTHORIZED,
   schema: openApiSchema(authUnauthorizedResponseSchema),
-};
+}
 
 // Operation IDs are stable even when the corresponding controller is renamed.
 export function LoginOpenApi() {
@@ -57,7 +57,7 @@ export function LoginOpenApi() {
       schema: openApiSchema(authBadRequestResponseSchema),
     }),
     ApiResponse({ ...unauthorizedResponse, description: 'Invalid credentials.' })
-  );
+  )
 }
 
 export function RefreshOpenApi() {
@@ -75,7 +75,7 @@ export function RefreshOpenApi() {
       headers: refreshCookieHeader,
     }),
     ApiResponse({ ...unauthorizedResponse, description: 'Invalid or unavailable session.' })
-  );
+  )
 }
 
 export function GetMeOpenApi() {
@@ -92,7 +92,7 @@ export function GetMeOpenApi() {
       schema: openApiSchema(userPublicSchema),
     }),
     ApiResponse({ ...unauthorizedResponse, description: 'Invalid or unavailable session.' })
-  );
+  )
 }
 
 export function LogoutOpenApi() {
@@ -109,7 +109,7 @@ export function LogoutOpenApi() {
       headers: refreshCookieHeader,
     }),
     ApiResponse({ ...unauthorizedResponse, description: 'Invalid access token or session.' })
-  );
+  )
 }
 
 export function RevokeAllOpenApi() {
@@ -126,5 +126,5 @@ export function RevokeAllOpenApi() {
       headers: refreshCookieHeader,
     }),
     ApiResponse({ ...unauthorizedResponse, description: 'Invalid access token or session.' })
-  );
+  )
 }

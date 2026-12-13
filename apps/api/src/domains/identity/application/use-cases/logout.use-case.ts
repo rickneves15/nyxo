@@ -1,7 +1,7 @@
-import { type Either, right } from '../../../../core/either';
-import type { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
-import type { SessionRevokedPublisher } from '../events/session-revoked.publisher';
-import type { IdentitySessionRepository } from '../repositories/identity-session.repository';
+import { type Either, right } from '@/core/either'
+import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
+import type { SessionRevokedPublisher } from '@/domains/identity/application/events/session-revoked.publisher'
+import type { IdentitySessionRepository } from '@/domains/identity/application/repositories/identity-session.repository'
 
 export class LogoutUseCase {
   constructor(
@@ -10,10 +10,10 @@ export class LogoutUseCase {
   ) {}
 
   async execute(sessionId: UniqueEntityID): Promise<Either<never, void>> {
-    const revoked = await this.sessions.revokeOnce(sessionId);
+    const revoked = await this.sessions.revokeOnce(sessionId)
     if (revoked) {
-      await this.sessionRevoked.publish(revoked, 'logout');
+      await this.sessionRevoked.publish(revoked, 'logout')
     }
-    return right(undefined);
+    return right(undefined)
   }
 }

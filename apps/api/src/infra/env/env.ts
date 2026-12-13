@@ -1,7 +1,7 @@
-import ms from 'ms';
-import { z } from 'zod';
+import ms from 'ms'
+import { z } from 'zod'
 
-const portError = 'PORT must be an integer from 0 to 65535';
+const portError = 'PORT must be an integer from 0 to 65535'
 const serverEnvSchema = z.object({
   PORT: z
     .string()
@@ -12,15 +12,15 @@ const serverEnvSchema = z.object({
   APP_URL: z
     .string()
     .transform((value, ctx) => {
-      const url = URL.parse(value);
+      const url = URL.parse(value)
       if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
         ctx.addIssue({
           code: 'custom',
           message: 'APP_URL must be an HTTP or HTTPS URL without credentials',
-        });
-        return z.NEVER;
+        })
+        return z.NEVER
       }
-      return url;
+      return url
     })
     .prefault('http://localhost:3000'),
   REFRESH_COOKIE_NAME: z
@@ -31,24 +31,24 @@ const serverEnvSchema = z.object({
       'REFRESH_COOKIE_NAME cannot use __Host- because the refresh cookie is scoped to /v1/auth'
     )
     .default('refresh_token'),
-});
+})
 
 function isPostgresUrl(value: string): boolean {
-  const url = URL.parse(value);
+  const url = URL.parse(value)
   if (!url || !/^postgres(?:ql)?:\/\//i.test(value)) {
-    return false;
+    return false
   }
   try {
     // The driver decodes connection parameters, while URL.parse accepts invalid escapes.
-    decodeURI(value);
+    decodeURI(value)
   } catch {
-    return false;
+    return false
   }
-  const ports = url.searchParams.getAll('port');
+  const ports = url.searchParams.getAll('port')
   if (url.port) {
-    ports.push(url.port);
+    ports.push(url.port)
   }
-  return ports.every((port) => /^\d+$/.test(port) && Number(port) >= 1 && Number(port) <= 65535);
+  return ports.every((port) => /^\d+$/.test(port) && Number(port) >= 1 && Number(port) <= 65535)
 }
 
 const databaseEnvSchema = z.object({
@@ -56,23 +56,23 @@ const databaseEnvSchema = z.object({
     .string({ error: 'DATABASE_URL is not set' })
     .refine(isPostgresUrl, 'DATABASE_URL must be a valid PostgreSQL connection URL'),
   NODE_ENV: z.string().optional(),
-});
+})
 
 function tokenTtl(name: 'ACCESS_TOKEN_TTL' | 'REFRESH_TOKEN_TTL', fallback: string) {
   return z
     .string()
     .default(fallback)
     .transform((value, ctx) => {
-      const duration = value ? ms(value as ms.StringValue) : undefined;
+      const duration = value ? ms(value as ms.StringValue) : undefined
       if (!duration || !Number.isSafeInteger(duration) || duration < 1000) {
         ctx.addIssue({
           code: 'custom',
           message: `${name} must be a duration of at least one second`,
-        });
-        return z.NEVER;
+        })
+        return z.NEVER
       }
-      return duration;
-    });
+      return duration
+    })
 }
 
 const authEnvSchema = z
@@ -97,22 +97,22 @@ const authEnvSchema = z
       path: ['JWT_REFRESH_SECRET'],
       message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different',
     }
-  );
+  )
 
 export function readServerEnv() {
   return serverEnvSchema.parse({
     ...process.env,
     PORT: process.env.PORT || process.env.API_PORT || undefined,
-  });
+  })
 }
 
 export function readDatabaseEnv(fallbackUrl?: string) {
   return databaseEnvSchema.parse({
     ...process.env,
     DATABASE_URL: process.env.DATABASE_URL || fallbackUrl,
-  });
+  })
 }
 
 export function readAuthEnv() {
-  return authEnvSchema.parse(process.env);
+  return authEnvSchema.parse(process.env)
 }

@@ -104,12 +104,15 @@ From the repository root, run `pnpm lint`, which is shorthand for the CI command
 
 The [root Biome configuration](../../biome.json) covers workspace files, root
 JSON and JSONC, and GitHub workflow scripts. It uses two spaces and a 100-column
-line width, with single quotes, semicolons, and ES5 trailing commas in JavaScript
-and TypeScript. Recommended correctness and suspicious rules report errors;
+line width, with single quotes, semicolons only where needed, and ES5 trailing
+commas in JavaScript and TypeScript. Recommended correctness and suspicious rules report errors;
 recommended style, complexity, and performance rules report warnings.
 The configuration spells out severity changes for individual rules because
 Biome's group-level severity also enables rules outside the recommended preset.
 JSON and JSONC have an explicit correctness error override.
+
+In `apps/api/src/`, use the `@/` alias (rooted at `apps/api/src/`) for imports
+that would otherwise traverse a parent directory. Use `./` for local imports.
 
 All six workspaces inherit the [strict TypeScript configuration](../config/tsconfig.base.json)
 from `@nyxo/config`. The base uses ES2022 and NodeNext; the web app uses bundler

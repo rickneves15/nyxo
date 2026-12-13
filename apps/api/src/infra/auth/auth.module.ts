@@ -1,9 +1,9 @@
-import { Module } from '@nestjs/common';
-import { APP_GUARD, Reflector } from '@nestjs/core';
-import { DatabaseModule } from '../database/database.module';
-import { DrizzleSessionRepository } from '../database/drizzle/repositories/identity/drizzle-session.repository';
-import { DrizzleUserRepository } from '../database/drizzle/repositories/identity/drizzle-user.repository';
-import { AuthGuard } from './auth.guard';
+import { Module } from '@nestjs/common'
+import { APP_GUARD, Reflector } from '@nestjs/core'
+import { DatabaseModule } from '@/infra/database/database.module'
+import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
+import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
+import { AuthGuard } from './auth.guard'
 
 @Module({
   imports: [DatabaseModule],

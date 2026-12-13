@@ -1,5 +1,5 @@
-import { Entity } from '../../../../core/entities/entity';
-import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
+import { Entity } from '@/core/entities/entity'
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 
 export enum ScanlatorApplicationStatus {
   PENDING = 'pending',
@@ -8,29 +8,29 @@ export enum ScanlatorApplicationStatus {
 }
 
 export interface ScanlatorApplicationProps {
-  id: UniqueEntityID;
-  userId: UniqueEntityID;
-  status: ScanlatorApplicationStatus;
-  experience: string;
-  languages: string[];
-  roles: string[];
-  portfolioUrl: string | null;
-  reviewedBy: UniqueEntityID | null;
-  reviewReason: string | null;
-  canReapplyAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
+  id: UniqueEntityID
+  userId: UniqueEntityID
+  status: ScanlatorApplicationStatus
+  experience: string
+  languages: string[]
+  roles: string[]
+  portfolioUrl: string | null
+  reviewedBy: UniqueEntityID | null
+  reviewReason: string | null
+  canReapplyAt: Date | null
+  createdAt: Date
+  updatedAt: Date
 }
 
 export interface CreateScanlatorApplicationProps {
-  userId: UniqueEntityID;
-  experience: string;
-  languages: string[];
-  roles: string[];
-  portfolioUrl?: string;
-  id?: UniqueEntityID;
-  createdAt?: Date;
-  updatedAt?: Date;
+  userId: UniqueEntityID
+  experience: string
+  languages: string[]
+  roles: string[]
+  portfolioUrl?: string
+  id?: UniqueEntityID
+  createdAt?: Date
+  updatedAt?: Date
 }
 
 /**
@@ -38,11 +38,11 @@ export interface CreateScanlatorApplicationProps {
  */
 export class ScanlatorApplication extends Entity<ScanlatorApplicationProps> {
   private constructor(props: ScanlatorApplicationProps) {
-    super(props);
+    super(props)
   }
 
   static create(props: CreateScanlatorApplicationProps): ScanlatorApplication {
-    const now = new Date();
+    const now = new Date()
 
     return new ScanlatorApplication({
       id: props.id ?? UniqueEntityID.create(),
@@ -57,59 +57,59 @@ export class ScanlatorApplication extends Entity<ScanlatorApplicationProps> {
       canReapplyAt: null,
       createdAt: props.createdAt ?? now,
       updatedAt: props.updatedAt ?? now,
-    });
+    })
   }
 
   static reconstitute(props: ScanlatorApplicationProps): ScanlatorApplication {
-    return new ScanlatorApplication(props);
+    return new ScanlatorApplication(props)
   }
 
   get id(): UniqueEntityID {
-    return this.props.id;
+    return this.props.id
   }
 
   get userId(): UniqueEntityID {
-    return this.props.userId;
+    return this.props.userId
   }
 
   get status(): ScanlatorApplicationStatus {
-    return this.props.status;
+    return this.props.status
   }
 
   get experience(): string {
-    return this.props.experience;
+    return this.props.experience
   }
 
   get languages(): string[] {
-    return this.props.languages;
+    return this.props.languages
   }
 
   get roles(): string[] {
-    return this.props.roles;
+    return this.props.roles
   }
 
   get portfolioUrl(): string | null {
-    return this.props.portfolioUrl;
+    return this.props.portfolioUrl
   }
 
   get reviewedBy(): UniqueEntityID | null {
-    return this.props.reviewedBy;
+    return this.props.reviewedBy
   }
 
   get reviewReason(): string | null {
-    return this.props.reviewReason;
+    return this.props.reviewReason
   }
 
   get canReapplyAt(): Date | null {
-    return this.props.canReapplyAt;
+    return this.props.canReapplyAt
   }
 
   get createdAt(): Date {
-    return this.props.createdAt;
+    return this.props.createdAt
   }
 
   get updatedAt(): Date {
-    return this.props.updatedAt;
+    return this.props.updatedAt
   }
 
   /**
@@ -117,12 +117,12 @@ export class ScanlatorApplication extends Entity<ScanlatorApplicationProps> {
    */
   approve(reviewedBy: UniqueEntityID): void {
     if (this.props.status !== ScanlatorApplicationStatus.PENDING) {
-      throw new Error('Only pending applications can be approved');
+      throw new Error('Only pending applications can be approved')
     }
-    this.props.status = ScanlatorApplicationStatus.APPROVED;
-    this.props.reviewedBy = reviewedBy;
-    this.props.canReapplyAt = null;
-    this.props.updatedAt = new Date();
+    this.props.status = ScanlatorApplicationStatus.APPROVED
+    this.props.reviewedBy = reviewedBy
+    this.props.canReapplyAt = null
+    this.props.updatedAt = new Date()
   }
 
   /**
@@ -130,16 +130,16 @@ export class ScanlatorApplication extends Entity<ScanlatorApplicationProps> {
    */
   reject(reviewedBy: UniqueEntityID, reason: string): void {
     if (this.props.status !== ScanlatorApplicationStatus.PENDING) {
-      throw new Error('Only pending applications can be rejected');
+      throw new Error('Only pending applications can be rejected')
     }
     if (!reason || reason.trim().length === 0) {
-      throw new Error('Review reason is required when rejecting an application');
+      throw new Error('Review reason is required when rejecting an application')
     }
-    this.props.status = ScanlatorApplicationStatus.REJECTED;
-    this.props.reviewedBy = reviewedBy;
-    this.props.reviewReason = reason.trim();
-    this.props.canReapplyAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000); // 14 days from now
-    this.props.updatedAt = new Date();
+    this.props.status = ScanlatorApplicationStatus.REJECTED
+    this.props.reviewedBy = reviewedBy
+    this.props.reviewReason = reason.trim()
+    this.props.canReapplyAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) // 14 days from now
+    this.props.updatedAt = new Date()
   }
 
   /**
@@ -147,15 +147,15 @@ export class ScanlatorApplication extends Entity<ScanlatorApplicationProps> {
    */
   canReapply(): boolean {
     if (this.props.status !== ScanlatorApplicationStatus.REJECTED) {
-      return true;
+      return true
     }
     if (!this.props.canReapplyAt) {
-      return false;
+      return false
     }
-    return new Date() >= this.props.canReapplyAt;
+    return new Date() >= this.props.canReapplyAt
   }
 
   equals(other: ScanlatorApplication): boolean {
-    return other instanceof ScanlatorApplication && this.id.equals(other.id);
+    return other instanceof ScanlatorApplication && this.id.equals(other.id)
   }
 }

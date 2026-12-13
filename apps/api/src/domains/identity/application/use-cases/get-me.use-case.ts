@@ -1,6 +1,9 @@
-import { type Either, left, right } from '../../../../core/either';
-import { toUserPublic, type UserPublic } from '../dtos/user-public.dto';
-import type { RefreshSessionError, RefreshSessionLookup } from '../services/refresh-session-lookup';
+import { type Either, left, right } from '@/core/either'
+import { toUserPublic, type UserPublic } from '@/domains/identity/application/dtos/user-public.dto'
+import type {
+  RefreshSessionError,
+  RefreshSessionLookup,
+} from '@/domains/identity/application/services/refresh-session-lookup'
 
 export class GetMeUseCase {
   constructor(private readonly lookup: RefreshSessionLookup) {}
@@ -8,10 +11,10 @@ export class GetMeUseCase {
   async execute(
     refreshToken: string | undefined
   ): Promise<Either<RefreshSessionError, UserPublic>> {
-    const resolved = await this.lookup.resolve(refreshToken);
+    const resolved = await this.lookup.resolve(refreshToken)
     if (resolved.isLeft()) {
-      return left(resolved.value);
+      return left(resolved.value)
     }
-    return right(toUserPublic(resolved.value.user));
+    return right(toUserPublic(resolved.value.user))
   }
 }

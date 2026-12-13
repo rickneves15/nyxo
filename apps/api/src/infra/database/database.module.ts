@@ -1,6 +1,6 @@
-import { Module } from '@nestjs/common';
-import { DrizzleSessionRepository } from './drizzle/repositories/identity/drizzle-session.repository';
-import { DrizzleUserRepository } from './drizzle/repositories/identity/drizzle-user.repository';
+import { Module } from '@nestjs/common'
+import { DrizzleSessionRepository } from './drizzle/repositories/identity/drizzle-session.repository'
+import { DrizzleUserRepository } from './drizzle/repositories/identity/drizzle-user.repository'
 
 @Module({
   providers: [

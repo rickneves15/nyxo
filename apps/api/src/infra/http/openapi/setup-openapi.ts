@@ -1,17 +1,17 @@
-import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { apiReference } from '@scalar/nestjs-api-reference';
-import { REFRESH_COOKIE_NAME } from '../cookies/refresh-cookie';
-import { HttpModule } from '../http.module';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { apiReference } from '@scalar/nestjs-api-reference'
+import { REFRESH_COOKIE_NAME } from '@/infra/http/cookies/refresh-cookie'
+import { HttpModule } from '@/infra/http/http.module'
 
 export function setupOpenApi(app: NestFastifyApplication, apiVersion: string): void {
-  const openApiFile = 'openapi.json';
+  const openApiFile = 'openapi.json'
   const config = new DocumentBuilder()
     .setTitle('NYXO Identity API')
     .setVersion(apiVersion)
     .addBearerAuth()
     .addCookieAuth(REFRESH_COOKIE_NAME, { type: 'apiKey' }, 'refreshCookie')
-    .build();
+    .build()
 
   SwaggerModule.setup(
     'openapi',
@@ -22,7 +22,7 @@ export function setupOpenApi(app: NestFastifyApplication, apiVersion: string): v
         autoTagControllers: false,
       }),
     { useGlobalPrefix: true, jsonDocumentUrl: openApiFile, ui: false, raw: ['json'] }
-  );
+  )
   app.use(
     `/${apiVersion}/docs`,
     apiReference({
@@ -31,5 +31,5 @@ export function setupOpenApi(app: NestFastifyApplication, apiVersion: string): v
       pageTitle: 'NYXO API Reference',
       cdn: 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.88.0',
     })
-  );
+  )
 }

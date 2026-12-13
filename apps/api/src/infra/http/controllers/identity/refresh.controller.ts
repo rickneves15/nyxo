@@ -8,13 +8,13 @@ import {
   Req,
   Res,
   UnauthorizedException,
-} from '@nestjs/common';
-import type { RefreshResponse } from '@nyxo/types';
-import type { FastifyReply, FastifyRequest } from 'fastify';
-import { IdentityService } from '@/domains/identity/application/services/identity.service';
-import { SkipBearerAuth } from '../../../auth/skip-bearer-auth.decorator';
-import { getRefreshCookie, setRefreshCookie } from '../../cookies/refresh-cookie';
-import { RefreshOpenApi } from '../../openapi/identity.openapi';
+} from '@nestjs/common'
+import type { RefreshResponse } from '@nyxo/types'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { IdentityService } from '@/domains/identity/application/services/identity.service'
+import { SkipBearerAuth } from '@/infra/auth/skip-bearer-auth.decorator'
+import { getRefreshCookie, setRefreshCookie } from '@/infra/http/cookies/refresh-cookie'
+import { RefreshOpenApi } from '@/infra/http/openapi/identity.openapi'
 
 @Controller('auth')
 export class RefreshController {
@@ -29,13 +29,13 @@ export class RefreshController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
   ): Promise<RefreshResponse> {
-    const result = await this.identity.refresh(getRefreshCookie(request));
+    const result = await this.identity.refresh(getRefreshCookie(request))
     if (result.isLeft()) {
-      throw new UnauthorizedException('Invalid session');
+      throw new UnauthorizedException('Invalid session')
     }
 
-    const { body, refreshToken, refreshExpiresAt } = result.value;
-    setRefreshCookie(reply, refreshToken, refreshExpiresAt);
-    return body;
+    const { body, refreshToken, refreshExpiresAt } = result.value
+    setRefreshCookie(reply, refreshToken, refreshExpiresAt)
+    return body
   }
 }

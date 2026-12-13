@@ -1,12 +1,12 @@
-import { eq } from 'drizzle-orm';
-import { db } from './client';
-import { chapters, type NewChapter, type NewSerie, series } from './schema';
+import { eq } from 'drizzle-orm'
+import { db } from './client'
+import { chapters, type NewChapter, type NewSerie, series } from './schema'
 
 // Stable placeholder until the seeded operator is persisted by the identity module.
-const SEED_CREATOR_ID = '01a26340-d973-7140-904e-f0732a1e55e8';
+const SEED_CREATOR_ID = '01a26340-d973-7140-904e-f0732a1e55e8'
 
 async function main() {
-  console.log('Seeding database...');
+  console.log('Seeding database...')
 
   // Upsert the Serie "One Piece"
   const serieData: NewSerie = {
@@ -26,36 +26,32 @@ async function main() {
     isPublic: true,
     isOfficial: false,
     createdBy: SEED_CREATOR_ID,
-  };
+  }
 
-  const existingSerie = await db
-    .select()
-    .from(series)
-    .where(eq(series.title, 'One Piece'))
-    .limit(1);
+  const existingSerie = await db.select().from(series).where(eq(series.title, 'One Piece')).limit(1)
 
-  let serieId: string;
+  let serieId: string
 
   if (existingSerie.length > 0) {
-    const found = existingSerie[0];
-    if (!found) throw new Error('Unexpected empty result');
-    serieId = found.id;
-    console.log(`Serie "One Piece" already exists with ID: ${serieId}`);
+    const found = existingSerie[0]
+    if (!found) throw new Error('Unexpected empty result')
+    serieId = found.id
+    console.log(`Serie "One Piece" already exists with ID: ${serieId}`)
   } else {
-    const inserted = await db.insert(series).values(serieData).returning({ id: series.id });
-    const newSerie = inserted[0];
+    const inserted = await db.insert(series).values(serieData).returning({ id: series.id })
+    const newSerie = inserted[0]
     if (!newSerie?.id) {
-      throw new Error('Failed to create serie');
+      throw new Error('Failed to create serie')
     }
-    serieId = newSerie.id;
-    console.log(`Created Serie "One Piece" with ID: ${serieId}`);
+    serieId = newSerie.id
+    console.log(`Created Serie "One Piece" with ID: ${serieId}`)
   }
 
   // Create 50 Chapters using ON CONFLICT upsert
   const chapterData: NewChapter[] = Array.from({ length: 50 }, (_, i) => {
-    const chapterNumber = (i + 1).toString();
-    const publishedDate = new Date();
-    publishedDate.setDate(publishedDate.getDate() - (50 - i) * 7);
+    const chapterNumber = (i + 1).toString()
+    const publishedDate = new Date()
+    publishedDate.setDate(publishedDate.getDate() - (50 - i) * 7)
 
     return {
       serieId,
@@ -67,8 +63,8 @@ async function main() {
       publishedDate: publishedDate.toISOString().split('T')[0],
       isSpecial: false,
       sortOrder: i + 1,
-    };
-  });
+    }
+  })
 
   for (const chapter of chapterData) {
     await db
@@ -84,14 +80,14 @@ async function main() {
           isSpecial: chapter.isSpecial,
           sortOrder: chapter.sortOrder,
         },
-      });
+      })
   }
 
-  console.log('Seeded 1 Serie, 50 Chapters');
-  process.exit(0);
+  console.log('Seeded 1 Serie, 50 Chapters')
+  process.exit(0)
 }
 
 main().catch((err) => {
-  console.error('Seed failed:', err);
-  process.exit(1);
-});
+  console.error('Seed failed:', err)
+  process.exit(1)
+})

@@ -11,5 +11,5 @@ export default function Home() {
     >
       <h1>NYXO OK</h1>
     </main>
-  );
+  )
 }

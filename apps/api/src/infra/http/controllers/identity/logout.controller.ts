@@ -1,9 +1,9 @@
-import { Controller, HttpCode, HttpStatus, Inject, Post, Req, Res } from '@nestjs/common';
-import type { FastifyReply } from 'fastify';
-import { IdentityService } from '@/domains/identity/application/services/identity.service';
-import type { AuthenticatedRequest } from '../../../auth/auth.guard';
-import { clearRefreshCookie } from '../../cookies/refresh-cookie';
-import { LogoutOpenApi } from '../../openapi/identity.openapi';
+import { Controller, HttpCode, HttpStatus, Inject, Post, Req, Res } from '@nestjs/common'
+import type { FastifyReply } from 'fastify'
+import { IdentityService } from '@/domains/identity/application/services/identity.service'
+import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
+import { clearRefreshCookie } from '@/infra/http/cookies/refresh-cookie'
+import { LogoutOpenApi } from '@/infra/http/openapi/identity.openapi'
 
 @Controller('auth')
 export class LogoutController {
@@ -16,7 +16,7 @@ export class LogoutController {
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) reply: FastifyReply
   ): Promise<void> {
-    await this.identity.logout(request.sessionId);
-    clearRefreshCookie(reply);
+    await this.identity.logout(request.sessionId)
+    clearRefreshCookie(reply)
   }
 }
