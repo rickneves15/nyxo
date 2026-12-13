@@ -20,7 +20,7 @@ The solo pilot needs one operator to sign in and manage sessions. This ticket im
 
 ### Presentation boundary
 
-On successful login or refresh, `value.body` is the response DTO; the separate `value.refreshToken` and `value.refreshExpiresAt` are for the HTTP-only cookie. The controller must not serialize the whole `Either` or its full success value. Cookie writes and clears remain in presentation. The [presentation routes](https://github.com/rickneves15/nyxo/issues/36) share their JSON body schemas through `@nyxo/types`; internal application inputs and cookie credentials stay in the API. The API serves the generated OpenAPI definition at `GET /v1/openapi.json`.
+On successful login or refresh, `value.body` is the response DTO; the separate `value.refreshToken` and `value.refreshExpiresAt` are for the HTTP-only cookie. The controller must not serialize the whole `Either` or its full success value. Cookie writes and clears remain in presentation. The [presentation routes](https://github.com/rickneves15/nyxo/issues/36) share their JSON body schemas through `@nyxo/types`; internal application inputs and cookie credentials stay in the API. The Scalar reference at `GET /v1/docs` reads the generated OpenAPI definition at `GET /v1/openapi.json`.
 
 | Route | Input | Success |
 | --- | --- | --- |

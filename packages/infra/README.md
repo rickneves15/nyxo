@@ -28,7 +28,7 @@ pnpm --filter @nyxo/web dev
 
 `GET http://127.0.0.1:3001/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` serves `NYXO OK`. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin. The API and database commands require a PostgreSQL `DATABASE_URL`; an invalid URL fails before the API listens, without printing the configuration value.
 
-For the S1 authentication routes, see the [presentation contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). The running API serves the generated contract at `/v1/openapi.json`.
+For the S1 authentication routes, see the [presentation contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). Open the interactive [Scalar reference](http://127.0.0.1:3001/v1/docs) in the running API, or fetch the generated OpenAPI JSON at `/v1/openapi.json`. The reference UI loads its browser bundle from jsDelivr.
 
 To smoke-test both builds without starting either app manually:
 

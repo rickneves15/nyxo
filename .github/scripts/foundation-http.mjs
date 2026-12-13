@@ -139,6 +139,19 @@ test('the compiled API describes its S1 authentication routes in OpenAPI', {
   }
 });
 
+test('the compiled API serves the Scalar UI for its OpenAPI definition', {
+  skip: skipApi,
+}, async (t) => {
+  const request = startHttpServer(t, [api], { env: { PORT: '0' } });
+  const response = await request('/v1/docs');
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  const html = await response.text();
+  assert.match(html, /@scalar\/api-reference/);
+  assert.match(html, /\/v1\/openapi\.json/);
+});
+
 test('the compiled web app serves its root page over HTTP', { skip: skipWeb }, async (t) => {
   const request = startHttpServer(
     t,
