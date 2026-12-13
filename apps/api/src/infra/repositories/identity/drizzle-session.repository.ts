@@ -1,14 +1,14 @@
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
 import { UniqueEntityID as UID } from '@/core/value-objects/unique-entity-id';
+import type { IdentitySessionRepository } from '@/domains/identity/application/repositories/identity-session.repository';
+import { Session as SessionEntity } from '@/domains/identity/enterprise/entities/session.entity';
 import { db } from '@/infra/database/drizzle/client';
 import {
   type NewSession,
   type Session as SessionRow,
   sessions,
 } from '@/infra/database/drizzle/schema/identity';
-import type { IdentitySessionRepository } from '../../application/repositories/identity-session.repository';
-import { Session as SessionEntity } from '../../enterprise/entities/session.entity';
 
 function mapRowToEntity(row: SessionRow): SessionEntity {
   return SessionEntity.reconstitute({

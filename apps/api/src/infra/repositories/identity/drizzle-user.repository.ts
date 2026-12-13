@@ -1,18 +1,18 @@
 import { eq } from 'drizzle-orm';
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
 import { UniqueEntityID as UID } from '@/core/value-objects/unique-entity-id';
+import type { UserStatus, UserType } from '@/domains/identity/enterprise/entities/user.entity';
+import { User } from '@/domains/identity/enterprise/entities/user.entity';
+import type { UserRepositoryInterface } from '@/domains/identity/enterprise/repositories/user.repository.interface';
+import type { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
+import { Email as EmailVO } from '@/domains/identity/enterprise/value-objects/email.vo';
+import { PasswordHash as PasswordHashVO } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
 import { db } from '@/infra/database/drizzle/client';
 import {
   type NewUser,
   type User as UserRow,
   users,
 } from '@/infra/database/drizzle/schema/identity';
-import type { UserStatus, UserType } from '../../enterprise/entities/user.entity';
-import { User } from '../../enterprise/entities/user.entity';
-import type { UserRepositoryInterface } from '../../enterprise/repositories/user.repository.interface';
-import type { Email } from '../../enterprise/value-objects/email.vo';
-import { Email as EmailVO } from '../../enterprise/value-objects/email.vo';
-import { PasswordHash as PasswordHashVO } from '../../enterprise/value-objects/password-hash.vo';
 
 function mapRowToEntity(row: UserRow): User {
   return User.reconstitute({
