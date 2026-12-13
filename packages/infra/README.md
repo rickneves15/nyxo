@@ -16,21 +16,37 @@ pnpm --filter @nyxo/infra synth:local
 
 ## Run the apps and check HTTP
 
-After installing dependencies and [starting PostgreSQL](#check-postgresql), run `pnpm build` from the workspace root. Run the API and web app in separate terminals:
+After installing dependencies and [starting PostgreSQL](#check-postgresql), copy the [API environment example](../../apps/api/.env.example) and run both apps from the workspace root:
 
 ```sh
-DATABASE_URL=postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo PORT=3001 pnpm --filter @nyxo/api start
+cp apps/api/.env.example apps/api/.env
+pnpm dev
 ```
 
+The API validates its environment in `apps/api/src/infra/env/env.ts`. The API startup and database scripts load `apps/api/.env` if present. For `pnpm dev`, `start:dev`, and `start:debug`, set `API_PORT` in the shell or `apps/api/.env` to override the API port; `PORT` is left for the web app when running both. Shell variables take precedence over values from the file for the same setting. The web app manages its own environment separately.
+
+`GET http://127.0.0.1:8888/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` serves `NYXO OK`. For `start` and `start:prod`, `PORT` overrides the API port. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin.
+
+The API, `db:migrate`, and `db:seed` require a PostgreSQL `DATABASE_URL`. The API rejects an invalid URL before listening, without printing the configuration value. `db:generate` and `db:studio` use the local PostgreSQL URL from `apps/api/drizzle.config.ts` when `DATABASE_URL` is unset; generation does not connect to the database.
+
+For the S1 authentication routes, see the [HTTP contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). [ADR-008](../../docs/adr/ADR-008-api-infrastructure-layout.md) describes the NestJS and HTTP layout. Open the interactive [Scalar reference](http://127.0.0.1:8888/v1/docs) in the running API, or fetch the generated OpenAPI JSON at `/v1/openapi.json`. The reference UI loads its browser bundle from jsDelivr.
+
+To run API scripts individually, use `pnpm --filter @nyxo/api <script>` from the workspace root:
+
+| Scripts                                        | Purpose                                                                                                   |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `start`, `start:dev`, `start:debug`            | Build and start with the Nest CLI. Development watches for edits; debug also listens on `127.0.0.1:9229`. |
+| `start:prod`                                   | Run the compiled API after `pnpm build`.                                                                  |
+| `format`, `lint`, `typecheck`                  | Run formatting or quality checks for the API workspace.                                                   |
+| `migrate:generate`, `migrate:run`, `db:studio` | Generate or apply Drizzle migrations, or open Drizzle Studio against the configured database.             |
+| `test:cov`, `test:debug`                       | Run tests with coverage or pause them for a debugger.                                                     |
+| `test:integration`, `test:integration:watch`   | Run the existing PostgreSQL integration tests with `IDENTITY_TEST_DATABASE_URL` set.                      |
+| `test:e2e`                                     | Run the HTTP smoke tests against the compiled API after `pnpm build`.                                     |
+
+To build and smoke-test both apps without starting them manually:
+
 ```sh
-pnpm --filter @nyxo/web dev
-```
-
-`GET http://127.0.0.1:3001/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` serves `NYXO OK`. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin. The API and database commands require a PostgreSQL `DATABASE_URL`; an invalid URL fails before the API listens, without printing the configuration value.
-
-To smoke-test both builds without starting either app manually:
-
-```sh
+pnpm build
 DATABASE_URL=postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo node --test .github/scripts/foundation-http.mjs
 ```
 
@@ -76,7 +92,9 @@ GitHub Actions files and shared root configuration, including root JSON and JSON
 
 CI runs Biome from the root and runs package lint scripts where present, then type checks and tests the selected workspaces. It builds those workspaces and their dependencies, runs HTTP smoke checks on the selected apps, and synthesizes the development stack with `cdklocal`. The API smoke check uses PostgreSQL and verifies the health response, CORS, and startup failure on an invalid database URL. The web smoke check starts the built app and verifies `/`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs, JUnit and LCOV reports from the Vitest infrastructure suite when selected, build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
 
-The test job starts PostgreSQL, verifies connectivity, runs `pnpm db:migrate`, and runs `pnpm db:seed` before the tests. These steps share the same database. The independent S3 job runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
+The test job starts PostgreSQL, verifies connectivity, runs `pnpm db:migrate`, and runs `pnpm db:seed` before the tests. These steps share the same database. The Identity repository and HTTP integration tests use `IDENTITY_TEST_DATABASE_URL`, which CI points to this migrated database. To run them locally after migrating, set that variable to a disposable PostgreSQL database and run `pnpm --filter @nyxo/types build` followed by `pnpm --filter @nyxo/api test`.
+
+The independent S3 job runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
 
 To protect `main`, configure GitHub to require a pull request and the **Foundation CI required** status check from GitHub Actions, with no bypass. The check reports failures or cancellations in any CI job and accepts expected skips. Required status checks for a private repository need a GitHub plan that supports branch protection.
 
@@ -88,12 +106,15 @@ From the repository root, run `pnpm lint`, which is shorthand for the CI command
 
 The [root Biome configuration](../../biome.json) covers workspace files, root
 JSON and JSONC, and GitHub workflow scripts. It uses two spaces and a 100-column
-line width, with single quotes, semicolons, and ES5 trailing commas in JavaScript
-and TypeScript. Recommended correctness and suspicious rules report errors;
+line width, with single quotes, semicolons only where needed, and ES5 trailing
+commas in JavaScript and TypeScript. Recommended correctness and suspicious rules report errors;
 recommended style, complexity, and performance rules report warnings.
 The configuration spells out severity changes for individual rules because
 Biome's group-level severity also enables rules outside the recommended preset.
 JSON and JSONC have an explicit correctness error override.
+
+In `apps/api/src/`, use the `@/` alias (rooted at `apps/api/src/`) for imports
+that would otherwise traverse a parent directory. Use `./` for local imports.
 
 All six workspaces inherit the [strict TypeScript configuration](../config/tsconfig.base.json)
 from `@nyxo/config`. The base uses ES2022 and NodeNext; the web app uses bundler

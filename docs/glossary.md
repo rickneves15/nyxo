@@ -82,8 +82,8 @@
 | **Bounded Context** | A DDD module with its own ubiquitous language: `identity`, `catalog`, `production`, `collaboration`, `publishing`, `reading`. |
 | **Enterprise Layer** | Pure domain code: entities, value objects, and domain events. Zero framework dependencies. |
 | **Application Layer** | Use cases, repository interfaces, DTOs, and subscribers. Depends on the enterprise layer and shared core primitives. |
-| **Infra Layer** | Concrete implementations: Drizzle repositories, R2 adapters, BullMQ workers, email senders. |
-| **Presentation Layer** | NestJS controllers and modules. The only layer aware of HTTP. |
+| **Infra Layer** | Framework composition and concrete adapters, including HTTP, Drizzle repositories, workers, and external integrations. |
+| **Presentation** | The HTTP-facing role of infrastructure: maps HTTP requests and responses to application inputs and results. See [ADR-008](adr/ADR-008-api-infrastructure-layout.md). |
 | **Either** | Functional pattern (`Either<Error, Success>`) used by all use cases instead of throwing exceptions. |
 | **Aggregate Root** | An entity that enforces invariants across itself and its owned entities (e.g., ChapterRelease owns Task and Asset). |
 | **SDD** | Spec-Driven Development. Every task requires a written spec before implementation begins. |

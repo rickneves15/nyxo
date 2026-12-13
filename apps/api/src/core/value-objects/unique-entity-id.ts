@@ -1,5 +1,5 @@
-import { v7 as uuidv7 } from 'uuid';
-import { ValueObject } from './value-object';
+import { v7 as uuidv7 } from 'uuid'
+import { ValueObject } from './value-object'
 
 /**
  * Unique identifier for entities.
@@ -7,29 +7,29 @@ import { ValueObject } from './value-object';
  */
 export class UniqueEntityID extends ValueObject<string> {
   private constructor(value: string) {
-    super(value);
+    super(value)
   }
 
   static create(): UniqueEntityID {
-    return new UniqueEntityID(uuidv7());
+    return new UniqueEntityID(uuidv7())
   }
 
   static createFromString(value: string): UniqueEntityID {
     if (!value || value.trim() === '') {
-      throw new Error('UniqueEntityID cannot be empty');
+      throw new Error('UniqueEntityID cannot be empty')
     }
-    return new UniqueEntityID(value);
+    return new UniqueEntityID(value)
   }
 
   get value(): string {
-    return this.props;
+    return this.props
   }
 
   equals(other: UniqueEntityID): boolean {
-    return other instanceof UniqueEntityID && this.props === other.props;
+    return other instanceof UniqueEntityID && this.props === other.props
   }
 
   toString(): string {
-    return this.props;
+    return this.props
   }
 }

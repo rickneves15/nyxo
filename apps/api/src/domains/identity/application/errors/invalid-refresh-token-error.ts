@@ -1,9 +1,9 @@
-import type { UseCaseError } from '../../../../core/errors/use-case-error';
+import type { UseCaseError } from '@/core/errors/use-case-error'
 
 export class InvalidRefreshTokenError extends Error implements UseCaseError {
-  override name = 'InvalidRefreshTokenError';
+  override name = 'InvalidRefreshTokenError'
 
   constructor() {
-    super('Invalid refresh token');
+    super('Invalid refresh token')
   }
 }

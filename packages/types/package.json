@@ -14,5 +14,8 @@
   },
   "devDependencies": {
     "@nyxo/config": "workspace:*"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

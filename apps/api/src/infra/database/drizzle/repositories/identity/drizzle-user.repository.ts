@@ -1,15 +1,15 @@
-import { eq } from 'drizzle-orm';
-import { UniqueEntityID } from '@/core/value-objects/unique-entity-id';
+import { eq } from 'drizzle-orm'
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import {
   User,
   type UserStatus,
   type UserType,
-} from '@/domains/identity/enterprise/entities/user.entity';
-import type { UserRepositoryInterface } from '@/domains/identity/enterprise/repositories/user.repository.interface';
-import { Email } from '@/domains/identity/enterprise/value-objects/email.vo';
-import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo';
-import { type DB, db } from '../../client';
-import { type NewUser, type User as UserRow, users } from '../../schema/identity';
+} from '@/domains/identity/enterprise/entities/user.entity'
+import type { UserRepositoryInterface } from '@/domains/identity/enterprise/repositories/user.repository.interface'
+import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
+import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo'
+import { type DB, db } from '@/infra/database/drizzle/client'
+import { type NewUser, type User as UserRow, users } from '@/infra/database/drizzle/schema/identity'
 
 function mapRowToEntity(row: UserRow): User {
   return User.reconstitute({
@@ -21,7 +21,7 @@ function mapRowToEntity(row: UserRow): User {
     emailVerifiedAt: row.emailVerifiedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-  });
+  })
 }
 
 function mapEntityToRow(entity: User): NewUser {
@@ -34,12 +34,12 @@ function mapEntityToRow(entity: User): NewUser {
     emailVerifiedAt: entity.emailVerifiedAt,
     createdAt: entity.createdAt,
     updatedAt: entity.updatedAt,
-  };
+  }
 }
 
 function toEntityOrNull(row: UserRow | undefined): User | null {
-  if (!row) return null;
-  return mapRowToEntity(row);
+  if (!row) return null
+  return mapRowToEntity(row)
 }
 
 export class DrizzleUserRepository implements UserRepositoryInterface {
@@ -51,8 +51,8 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
       .from(users)
       .where(eq(users.email, email.value))
       .limit(1)
-      .then((r) => r[0]);
-    return toEntityOrNull(row);
+      .then((r) => r[0])
+    return toEntityOrNull(row)
   }
 
   async findById(id: UniqueEntityID): Promise<User | null> {
@@ -61,12 +61,12 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
       .from(users)
       .where(eq(users.id, id.value))
       .limit(1)
-      .then((r) => r[0]);
-    return toEntityOrNull(row);
+      .then((r) => r[0])
+    return toEntityOrNull(row)
   }
 
   async save(user: User): Promise<void> {
-    const row = mapEntityToRow(user);
+    const row = mapEntityToRow(user)
     await this.database
       .insert(users)
       .values(row)
@@ -80,7 +80,7 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
           emailVerifiedAt: row.emailVerifiedAt,
           updatedAt: row.updatedAt,
         },
-      });
+      })
   }
 
   async existsByEmail(email: Email): Promise<boolean> {
@@ -88,15 +88,15 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
       .select({ id: users.id })
       .from(users)
       .where(eq(users.email, email.value))
-      .limit(1);
-    return result.length > 0;
+      .limit(1)
+    return result.length > 0
   }
 
   async findByEmailOrThrow(email: Email): Promise<User> {
-    const user = await this.findByEmail(email);
+    const user = await this.findByEmail(email)
     if (!user) {
-      throw new Error(`User with email ${email.value} not found`);
+      throw new Error(`User with email ${email.value} not found`)
     }
-    return user;
+    return user
   }
 }

@@ -1,3 +1,3 @@
 export interface RefreshOutput {
-  accessToken: string;
+  accessToken: string
 }

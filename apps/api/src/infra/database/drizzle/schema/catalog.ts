@@ -1,4 +1,4 @@
-import { relations } from 'drizzle-orm';
+import { relations } from 'drizzle-orm'
 import {
   boolean,
   date,
@@ -10,15 +10,15 @@ import {
   unique,
   uuid,
   varchar,
-} from 'drizzle-orm/pg-core';
-import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
+} from 'drizzle-orm/pg-core'
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 
 export const serieStatusEnum = pgEnum('serie_status', [
   'ongoing',
   'completed',
   'hiatus',
   'cancelled',
-]);
+])
 
 export const demographicsEnum = pgEnum('demographics', [
   'shounen',
@@ -26,11 +26,11 @@ export const demographicsEnum = pgEnum('demographics', [
   'seinen',
   'josei',
   'kodomomuke',
-]);
+])
 
-export const readingLayoutEnum = pgEnum('reading_layout', ['pages', 'long_strip', 'western']);
+export const readingLayoutEnum = pgEnum('reading_layout', ['pages', 'long_strip', 'western'])
 
-const generateId = () => UniqueEntityID.create().value;
+const generateId = () => UniqueEntityID.create().value
 
 export const series = pgTable('series', {
   id: uuid('id').primaryKey().$defaultFn(generateId),
@@ -52,7 +52,7 @@ export const series = pgTable('series', {
   createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+})
 
 export const chapters = pgTable(
   'chapters',
@@ -74,20 +74,20 @@ export const chapters = pgTable(
   (t) => ({
     uniqueChapter: unique().on(t.serieId, t.chapterNumber, t.language),
   })
-);
+)
 
 export const seriesRelations = relations(series, ({ many }) => ({
   chapters: many(chapters),
-}));
+}))
 
 export const chaptersRelations = relations(chapters, ({ one }) => ({
   serie: one(series, {
     fields: [chapters.serieId],
     references: [series.id],
   }),
-}));
+}))
 
-export type Serie = typeof series.$inferSelect;
-export type NewSerie = typeof series.$inferInsert;
-export type Chapter = typeof chapters.$inferSelect;
-export type NewChapter = typeof chapters.$inferInsert;
+export type Serie = typeof series.$inferSelect
+export type NewSerie = typeof series.$inferInsert
+export type Chapter = typeof chapters.$inferSelect
+export type NewChapter = typeof chapters.$inferInsert

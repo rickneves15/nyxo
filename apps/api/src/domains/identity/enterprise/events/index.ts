@@ -1,1 +1,1 @@
-export * from './identity-events';
+export * from './identity-events'

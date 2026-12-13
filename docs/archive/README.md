@@ -4,6 +4,8 @@ The [current PRD](../prd.md) defines the pilot scope. The [current specs](../spe
 
 This archive preserves the previous API and web plans, including 63 numbered specs and two templates. A `Ready` heading here describes the previous plan. Some header IDs differ from their filenames, and some IDs are repeated across surfaces; use the filename and surface together. The old API technical architecture file (`spec-api.md`) was referenced historically but was absent at the time of migration.
 
+For current API file placement, see [ADR-008](../adr/ADR-008-api-infrastructure-layout.md). Paths below or in the raw transcripts under `archives/` referring to `domains/<context>/presentation`, per-context `infra/`, or the former standalone API reflect historical layouts. Shared HTTP contracts follow [ADR-007](../adr/ADR-007-shared-http-contracts.md).
+
 | Source | Archive location |
 | --- | --- |
 | `api/docs/` | [API requirements](api/docs/prd-api.md) |

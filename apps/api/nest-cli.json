@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "sourceRoot": "src",
+  "entryFile": "infra/main",
+  "exec": "node --env-file-if-exists=.env",
+  "compilerOptions": {
+    "builder": "tsc",
+    "tsConfigPath": "tsconfig.json",
+    "deleteOutDir": true
+  }
+}

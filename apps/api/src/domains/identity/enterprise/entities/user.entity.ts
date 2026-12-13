@@ -1,8 +1,8 @@
-import { Entity } from '../../../../core/entities/entity';
-import type { Optional } from '../../../../core/types/optional';
-import { UniqueEntityID } from '../../../../core/value-objects/unique-entity-id';
-import type { Email } from '../value-objects/email.vo';
-import type { PasswordHash } from '../value-objects/password-hash.vo';
+import { Entity } from '@/core/entities/entity'
+import type { Optional } from '@/core/types/optional'
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
+import type { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
+import type { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo'
 
 export enum UserType {
   READER = 'reader',
@@ -21,31 +21,31 @@ export enum UserStatus {
 }
 
 export interface UserProps {
-  id: UniqueEntityID;
-  email: Email;
-  passwordHash: PasswordHash;
-  userType: UserType;
-  status: UserStatus;
-  emailVerifiedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
+  id: UniqueEntityID
+  email: Email
+  passwordHash: PasswordHash
+  userType: UserType
+  status: UserStatus
+  emailVerifiedAt: Date | null
+  createdAt: Date
+  updatedAt: Date
 }
 
 export type CreateUserProps = Optional<
   UserProps,
   'id' | 'status' | 'emailVerifiedAt' | 'createdAt' | 'updatedAt'
->;
+>
 
 /**
  * User entity representing an authenticated user in the system.
  */
 export class User extends Entity<UserProps> {
   private constructor(props: UserProps) {
-    super(props);
+    super(props)
   }
 
   static create(props: CreateUserProps): User {
-    const now = new Date();
+    const now = new Date()
     return new User({
       id: props.id ?? UniqueEntityID.create(),
       email: props.email,
@@ -55,62 +55,62 @@ export class User extends Entity<UserProps> {
       emailVerifiedAt: props.emailVerifiedAt ?? null,
       createdAt: props.createdAt ?? now,
       updatedAt: props.updatedAt ?? now,
-    });
+    })
   }
 
   static reconstitute(props: UserProps): User {
-    return new User(props);
+    return new User(props)
   }
 
   get id(): UniqueEntityID {
-    return this.props.id;
+    return this.props.id
   }
 
   get email(): Email {
-    return this.props.email;
+    return this.props.email
   }
 
   get passwordHash(): PasswordHash {
-    return this.props.passwordHash;
+    return this.props.passwordHash
   }
 
   get userType(): UserType {
-    return this.props.userType;
+    return this.props.userType
   }
 
   get status(): UserStatus {
-    return this.props.status;
+    return this.props.status
   }
 
   isActive(): boolean {
-    return this.status === UserStatus.ACTIVE;
+    return this.status === UserStatus.ACTIVE
   }
 
   get emailVerifiedAt(): Date | null {
-    return this.props.emailVerifiedAt;
+    return this.props.emailVerifiedAt
   }
 
   get createdAt(): Date {
-    return this.props.createdAt;
+    return this.props.createdAt
   }
 
   get updatedAt(): Date {
-    return this.props.updatedAt;
+    return this.props.updatedAt
   }
 
   /**
    * Verifies a plain password against the stored hash.
    */
   async verifyPassword(plainPassword: string): Promise<boolean> {
-    return this.props.passwordHash.verify(plainPassword);
+    return this.props.passwordHash.verify(plainPassword)
   }
 
   /**
    * Changes the user's password hash.
    */
   changePassword(newHash: PasswordHash): void {
-    this.props.passwordHash = newHash;
-    this.props.updatedAt = new Date();
+    this.props.passwordHash = newHash
+    this.props.updatedAt = new Date()
   }
 
   /**
@@ -119,11 +119,11 @@ export class User extends Entity<UserProps> {
    */
   verifyEmail(): void {
     if (this.props.status !== UserStatus.PENDING_VERIFICATION) {
-      throw new Error('Email can only be verified when status is pending_verification');
+      throw new Error('Email can only be verified when status is pending_verification')
     }
-    this.props.status = UserStatus.ACTIVE;
-    this.props.emailVerifiedAt = new Date();
-    this.props.updatedAt = new Date();
+    this.props.status = UserStatus.ACTIVE
+    this.props.emailVerifiedAt = new Date()
+    this.props.updatedAt = new Date()
   }
 
   /**
@@ -132,10 +132,10 @@ export class User extends Entity<UserProps> {
    */
   activate(): void {
     if (this.props.status !== UserStatus.PENDING_APPROVAL) {
-      throw new Error('User can only be activated when status is pending_approval');
+      throw new Error('User can only be activated when status is pending_approval')
     }
-    this.props.status = UserStatus.ACTIVE;
-    this.props.updatedAt = new Date();
+    this.props.status = UserStatus.ACTIVE
+    this.props.updatedAt = new Date()
   }
 
   /**
@@ -143,10 +143,10 @@ export class User extends Entity<UserProps> {
    */
   suspend(): void {
     if (this.props.status === UserStatus.DELETED || this.props.status === UserStatus.BANNED) {
-      throw new Error('Cannot suspend a deleted or banned user');
+      throw new Error('Cannot suspend a deleted or banned user')
     }
-    this.props.status = UserStatus.SUSPENDED;
-    this.props.updatedAt = new Date();
+    this.props.status = UserStatus.SUSPENDED
+    this.props.updatedAt = new Date()
   }
 
   /**
@@ -154,21 +154,21 @@ export class User extends Entity<UserProps> {
    */
   ban(): void {
     if (this.props.status === UserStatus.DELETED) {
-      throw new Error('Cannot ban a deleted user');
+      throw new Error('Cannot ban a deleted user')
     }
-    this.props.status = UserStatus.BANNED;
-    this.props.updatedAt = new Date();
+    this.props.status = UserStatus.BANNED
+    this.props.updatedAt = new Date()
   }
 
   /**
    * Soft deletes the user account.
    */
   delete(): void {
-    this.props.status = UserStatus.DELETED;
-    this.props.updatedAt = new Date();
+    this.props.status = UserStatus.DELETED
+    this.props.updatedAt = new Date()
   }
 
   equals(other: User): boolean {
-    return other instanceof User && this.id.equals(other.id);
+    return other instanceof User && this.id.equals(other.id)
   }
 }

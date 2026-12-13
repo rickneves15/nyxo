@@ -6,7 +6,7 @@ How engineering skills should consume this repo's domain documentation when expl
 
 - **`docs/glossary.md`**: official terminology. Use its terms in issue titles, specs, tests, and implementation.
 - **`docs/domain-model.md`**: business rules, entities, aggregates, and invariants.
-- **`docs/adr/`**: read ADRs that touch the area being worked on.
+- **`docs/adr/`**: read ADRs that touch the area being worked on, including [ADR-008](../adr/ADR-008-api-infrastructure-layout.md) for API adapter placement.
 - **`docs/decisions-log.md`**: append-only record of cross-session decisions. Read it when a document or ADR may be stale.
 
 `docs/glossary.md` is the canonical glossary. Skills that look for `GLOSSARY.md` at the repository root should use `docs/glossary.md` instead. This repo uses the single-context layout; there is no `GLOSSARY-MAP.md`.

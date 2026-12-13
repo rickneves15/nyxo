@@ -1,3 +1,3 @@
-import type { DomainEvent } from './domain-event';
+import type { DomainEvent } from './domain-event'
 
-export type PublishDomainEvent<Event extends DomainEvent> = (event: Event) => void | Promise<void>;
+export type PublishDomainEvent<Event extends DomainEvent> = (event: Event) => void | Promise<void>

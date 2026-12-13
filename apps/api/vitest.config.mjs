@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   resolve: {
@@ -10,9 +10,9 @@ export default defineConfig({
     reporters: ['default'],
     globals: true,
     coverage: {
-      include: ['src/domains/**/*.ts'],
+      include: ['src/domains/**/*.ts', 'src/infra/{auth,http}/**/*.ts'],
       exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
       reporter: ['text', 'lcovonly'],
     },
   },
-});
+})

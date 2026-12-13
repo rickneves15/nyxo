@@ -88,6 +88,8 @@ nyxo-web/    ← Next.js standalone (port 3000)
 
 ## Architecture Pattern (nyxo-api)
 
+> Historical layout. [ADR-008](../adr/ADR-008-api-infrastructure-layout.md) defines the current API infrastructure and HTTP paths.
+
 DDD + Clean Architecture. Every bounded context follows:
 
 ```

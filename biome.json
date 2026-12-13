@@ -102,12 +102,37 @@
   },
   "javascript": {
     "formatter": {
-      "semicolons": "always",
+      "semicolons": "asNeeded",
       "quoteStyle": "single",
       "trailingCommas": "es5"
     }
   },
   "overrides": [
+    {
+      "includes": ["apps/api/src/**/*.ts"],
+      "javascript": {
+        "parser": {
+          "unsafeParameterDecoratorsEnabled": true
+        }
+      },
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Use the @/ alias for imports from parent directories."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     {
       "includes": ["**/*.json", "**/*.jsonc"],
       "linter": {
