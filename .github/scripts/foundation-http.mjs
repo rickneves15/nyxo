@@ -107,6 +107,28 @@ test('the API serves its public health endpoint from the configured web origin',
   assert.equal(allowed.headers.get('access-control-allow-origin'), webOrigin)
   assert.equal(allowed.headers.get('access-control-allow-credentials'), 'true')
 
+  for (const [path, method] of [
+    ['/v1/tasks/task-id/start', 'PATCH'],
+    ['/v1/assets/asset-id', 'DELETE'],
+  ]) {
+    const preflight = await request(path, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: webOrigin,
+        'Access-Control-Request-Method': method,
+        'Access-Control-Request-Headers': 'authorization',
+      },
+    })
+    assert.equal(preflight.status, 204)
+    assert.equal(preflight.headers.get('access-control-allow-origin'), webOrigin)
+    assert.ok(
+      preflight.headers
+        .get('access-control-allow-methods')
+        ?.split(/\s*,\s*/)
+        .includes(method)
+    )
+  }
+
   const denied = await request('/v1/health', { headers: { Origin: 'https://other.example' } })
   assert.equal(denied.status, 200)
   assert.equal(denied.headers.get('access-control-allow-origin'), null)

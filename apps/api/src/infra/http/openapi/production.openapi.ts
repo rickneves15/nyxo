@@ -29,6 +29,7 @@ import {
   listReleasesResponseSchema,
   pendingCorrectionParamsSchema,
   pendingCorrectionResponseSchema,
+  pilotBoardParamsSchema,
   pilotBoardResponseSchema,
   privateChapterParamsSchema,
   privateChapterResponseSchema,
@@ -40,7 +41,6 @@ import {
   releaseIdParamsSchema,
   taskIdParamsSchema,
   taskProgressResponseSchema,
-  teamIdParamsSchema,
 } from '@nyxo/types/http/production'
 
 type OpenApiSchemaOptions = { target: 'openapi-3.0'; io: 'input' | 'output' }
@@ -391,7 +391,7 @@ export function GetPilotBoardOpenApi() {
       operationId: 'BoardController_findOne',
       summary: 'View the fixed pilot workflow with releases grouped by current stage',
     }),
-    ApiParam({ name: 'teamId', schema: openApiSchema(teamIdParamsSchema.shape.teamId) }),
+    ApiParam({ name: 'teamId', schema: openApiSchema(pilotBoardParamsSchema.shape.teamId) }),
     ApiResponse({
       status: HttpStatus.OK,
       description: 'Seven workflow columns in order, including empty columns',

@@ -71,7 +71,7 @@ export async function signOut() {
   accessToken = undefined
 }
 
-export const PILOT_TEAM_ID = '01a26340-d973-7140-904e-f0732a1e55e8'
+export const PILOT_BOARD_PATH = '/teams/solo-pilot/board'
 
 export async function readPilotData(path: string, init?: RequestInit): Promise<unknown> {
   return (await authenticatedCall(path, init)).json()

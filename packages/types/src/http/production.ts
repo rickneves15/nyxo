@@ -30,6 +30,7 @@ const releaseSummarySchema = z.object({
 })
 
 export const pilotBoardResponseSchema = z.object({
+  teamId: z.uuid(),
   columns: z
     .array(
       z.object({
@@ -43,6 +44,12 @@ export const pilotBoardResponseSchema = z.object({
 })
 
 export type PilotBoardResponse = z.infer<typeof pilotBoardResponseSchema>
+
+export const pilotBoardParamsSchema = z.object({
+  teamId: z.union([z.uuid(), z.literal('solo-pilot')]),
+})
+
+export type PilotBoardParams = z.infer<typeof pilotBoardParamsSchema>
 
 export const createReleaseResponseSchema = z.object({
   release: releaseSummarySchema.extend({

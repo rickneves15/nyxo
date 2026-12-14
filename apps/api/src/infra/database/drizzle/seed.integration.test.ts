@@ -472,6 +472,12 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     expect((await list(`?stage=${randomUUID()}`)).pagination.total).toBe(0)
 
     const board = await app.inject({ url: boardUrl, headers })
+    const pilotBoard = await app.inject({ url: '/v1/teams/solo-pilot/board', headers })
+    expect(pilotBoard.statusCode).toBe(200)
+    expect(pilotBoardResponseSchema.parse(pilotBoard.json())).toMatchObject({
+      teamId: PILOT_TEAM_ID.value,
+    })
+    expect(pilotBoard.json()).toEqual(board.json())
     expect(board.statusCode).toBe(200)
     const boardIds = pilotBoardResponseSchema
       .parse(board.json())

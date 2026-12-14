@@ -15,8 +15,9 @@ import type { ChapterRelease } from '@/domains/production/enterprise/entities/ch
 import { toAssetSummary } from './asset-summary.presenter'
 
 export class ChapterReleasePresenter {
-  static toBoardResponse(columns: ReleaseBoardColumn[]): PilotBoardResponse {
+  static toBoardResponse(teamId: string, columns: ReleaseBoardColumn[]): PilotBoardResponse {
     return {
+      teamId,
       columns: columns.map(({ stageId, name, order, releases }) => ({
         stageId,
         name,

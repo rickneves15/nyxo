@@ -8,6 +8,7 @@ export function parsePageNumber(value?: string) {
 }
 
 export function readerReturnPath(next: string | string[] | undefined) {
+  if (next === '/board') return next
   if (typeof next !== 'string') return '/releases'
   const [, route, chapterReleaseId, page, ...extra] = next.split('/')
   if (

@@ -18,7 +18,11 @@ export async function createApp(options?: NestApplicationOptions): Promise<NestF
   )
   app.setGlobalPrefix(API_PREFIX)
   app.useGlobalFilters(new LoginBadRequestFilter(app.getHttpAdapter()))
-  app.enableCors({ origin: [APP_URL.origin], credentials: true })
+  app.enableCors({
+    origin: [APP_URL.origin],
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  })
   await app.register(fastifyCookie)
   await app.register(fastifyMultipart)
   setupOpenApi(app, API_PREFIX)

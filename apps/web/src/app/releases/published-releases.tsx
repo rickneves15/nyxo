@@ -61,6 +61,7 @@ export function PublishedReleases() {
         <div className="brand">
           <MoonStar aria-hidden="true" size={20} /> NYXO
         </div>
+        <Link href="/board">Production board</Link>
         <button type="button" onClick={logout} disabled={signingOut}>
           Sign out
         </button>
