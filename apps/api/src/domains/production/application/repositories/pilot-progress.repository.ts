@@ -1,5 +1,6 @@
 import type { Either } from '@/core/either'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
+import type { QaReview } from '@/domains/production/enterprise/entities/qa-review'
 import type { ReleaseSummary, TaskSummary } from './release-queries'
 
 export interface StageAdvancement {
@@ -29,4 +30,6 @@ export abstract class PilotProgressRepository {
     targetStageId: UniqueEntityID,
     actorId: UniqueEntityID
   ): Promise<Either<ProgressFailure, StageAdvancement>>
+
+  abstract submitReview(review: QaReview): Promise<Either<ProgressFailure, ReleaseSummary>>
 }

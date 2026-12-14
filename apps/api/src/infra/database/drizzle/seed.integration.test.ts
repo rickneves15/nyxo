@@ -22,6 +22,7 @@ import {
   listAssetsResponseSchema,
   listReleasesResponseSchema,
   pilotBoardResponseSchema,
+  qaReviewResponseSchema,
   releaseDetailResponseSchema,
   taskProgressResponseSchema,
 } from '@nyxo/types/http/production'
@@ -34,6 +35,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
 import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo'
 import {
+  QaDecisionRecordedEvent,
   StageAdvancedEvent,
   TaskCompletedEvent,
 } from '@/domains/production/enterprise/events/production-progress.events'
@@ -51,6 +53,7 @@ import { teamMemberships, teams } from '@/infra/database/drizzle/schema/collabor
 import {
   assets,
   chapterReleases,
+  qaReviews,
   tasks,
   workflowDefinitions,
   workflowStages,
@@ -1042,4 +1045,137 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     },
     25_000
   )
+
+  it('records QA decisions, reopens only completed QA tasks, and approves once after rework', async () => {
+    const { url, releaseId, userId, headers } = await preparePilotRelease()
+    const [, translation, cleaning, typesetting, qa, approved] = await database
+      .select()
+      .from(workflowStages)
+      .orderBy(workflowStages.order)
+    if (!translation || !cleaning || !typesetting || !qa || !approved) {
+      throw new Error('Expected the fixed pilot workflow to be seeded')
+    }
+
+    const notes = 'Please correct the lettering on page one.'
+    const pageAnnotations = [
+      { pageNumber: 1, x: 0.25, y: 0.4, text: 'Check the caption' },
+      { pageNumber: 2, text: 'Check the page order' },
+    ]
+    const decision = (action: 'approve' | 'reject', payload = { notes, pageAnnotations }) =>
+      app.inject({ method: 'POST', url: `${url}/qa/${action}`, headers, payload })
+    expect((await decision('approve')).statusCode).toBe(409)
+    expect((await decision('reject', { notes: 'Too short', pageAnnotations })).statusCode).toBe(400)
+    const incompletePin = await app.inject({
+      method: 'POST',
+      url: `${url}/qa/reject`,
+      headers,
+      payload: { notes, pageAnnotations: [{ pageNumber: 1, x: 0.25, text: 'Missing y' }] },
+    })
+    expect(incompletePin.statusCode).toBe(400)
+
+    async function taskAt(workflowStageId: string) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `${url}/tasks`,
+        headers,
+        payload: { workflowStageId },
+      })
+      expect(response.statusCode).toBe(201)
+      return createTaskResponseSchema.parse(response.json()).task
+    }
+    const translationTask = await taskAt(translation.id)
+    const qaTask = await taskAt(qa.id)
+    const openQaTask = await taskAt(qa.id)
+    const change = (id: string, action: 'start' | 'complete') =>
+      app.inject({ method: 'PATCH', url: `/v1/tasks/${id}/${action}`, headers })
+    const advance = (targetStageId: string) =>
+      app.inject({ method: 'POST', url: `${url}/advance`, headers, payload: { targetStageId } })
+
+    expect((await advance(translation.id)).statusCode).toBe(200)
+    expect((await change(translationTask.id, 'start')).statusCode).toBe(200)
+    expect((await change(translationTask.id, 'complete')).statusCode).toBe(200)
+    const [afterTranslation] = await database
+      .select()
+      .from(chapterReleases)
+      .where(eq(chapterReleases.id, releaseId))
+    expect(afterTranslation?.currentWorkflowStageId).toBe(cleaning.id)
+    expect((await advance(typesetting.id)).statusCode).toBe(200)
+    expect((await advance(qa.id)).statusCode).toBe(200)
+    expect((await change(qaTask.id, 'start')).statusCode).toBe(200)
+    expect((await change(qaTask.id, 'complete')).statusCode).toBe(200)
+
+    const log = vi.spyOn(Logger.prototype, 'log')
+    const rejected = await decision('reject')
+    expect(rejected.statusCode).toBe(200)
+    expect(qaReviewResponseSchema.parse(rejected.json()).release).toMatchObject({
+      currentWorkflowStageId: qa.id,
+      status: 'in_review',
+    })
+    const taskStates = await database
+      .select()
+      .from(tasks)
+      .where(eq(tasks.chapterReleaseId, releaseId))
+    expect(taskStates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: qaTask.id, status: 'reopened', rejectionReason: notes }),
+        expect.objectContaining({ id: translationTask.id, status: 'done' }),
+        expect.objectContaining({ id: openQaTask.id, status: 'todo' }),
+      ])
+    )
+    expect((await decision('approve')).statusCode).toBe(409)
+
+    for (const task of [qaTask, openQaTask]) {
+      expect((await change(task.id, 'start')).statusCode).toBe(200)
+      expect((await change(task.id, 'complete')).statusCode).toBe(200)
+    }
+    const approval = { notes: 'Lettering and page order have been checked.', pageAnnotations: [] }
+    const approvals = await Promise.all([
+      decision('approve', approval),
+      decision('approve', approval),
+    ])
+    expect(approvals.map(({ statusCode }) => statusCode).sort()).toEqual([200, 409])
+    const result = approvals.find(({ statusCode }) => statusCode === 200)
+    expect(qaReviewResponseSchema.parse(result?.json()).release).toMatchObject({
+      currentWorkflowStageId: approved.id,
+      status: 'approved',
+    })
+    expect((await decision('reject')).statusCode).toBe(409)
+
+    const reviews = await database
+      .select()
+      .from(qaReviews)
+      .where(eq(qaReviews.chapterReleaseId, releaseId))
+    expect(reviews).toHaveLength(2)
+    expect(reviews).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          decision: 'rejected',
+          reviewedBy: userId,
+          comments: notes,
+          pageAnnotations,
+        }),
+        expect.objectContaining({
+          decision: 'approved',
+          reviewedBy: userId,
+          comments: approval.notes,
+          pageAnnotations: [],
+        }),
+      ])
+    )
+    const approvalHistory = await database
+      .select()
+      .from(workflowStateHistory)
+      .where(eq(workflowStateHistory.toStageId, approved.id))
+    expect(approvalHistory).toEqual([
+      expect.objectContaining({
+        fromStageId: qa.id,
+        toStageId: approved.id,
+        transitionedBy: userId,
+      }),
+    ])
+    const events = log.mock.calls.flatMap(([event]) =>
+      event instanceof QaDecisionRecordedEvent ? [event.eventName] : []
+    )
+    expect(events).toEqual(['production.release.rejected', 'production.release.approved'])
+  }, 20_000)
 })

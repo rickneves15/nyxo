@@ -1,6 +1,6 @@
 import { type Either, left, right } from '@/core/either'
 import type { PublishDomainEvent } from '@/core/events/publish-domain-event'
-import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
   PilotProgressRepository,
   ProgressFailure,
@@ -11,7 +11,13 @@ import type {
   TaskSummary,
 } from '@/domains/production/application/repositories/release-queries'
 import type { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
+import type {
+  QaDecision,
+  QaPageAnnotation,
+  QaReview,
+} from '@/domains/production/enterprise/entities/qa-review'
 import {
+  QaDecisionRecordedEvent,
   StageAdvancedEvent,
   TaskCompletedEvent,
 } from '@/domains/production/enterprise/events/production-progress.events'
@@ -21,7 +27,9 @@ export class PilotProgressService {
   constructor(
     private readonly progress: PilotProgressRepository,
     private readonly memberships: TeamMembershipRepository,
-    private readonly publish: PublishDomainEvent<TaskCompletedEvent | StageAdvancedEvent>
+    private readonly publish: PublishDomainEvent<
+      TaskCompletedEvent | StageAdvancedEvent | QaDecisionRecordedEvent
+    >
   ) {}
 
   async changeTask(
@@ -54,6 +62,28 @@ export class PilotProgressService {
 
     await this.publishAdvancement(result.value)
     return right(result.value.release)
+  }
+
+  async review(
+    actorId: UniqueEntityID,
+    releaseId: UniqueEntityID,
+    decision: QaDecision,
+    input: { notes: string; pageAnnotations?: QaPageAnnotation[] | undefined }
+  ): Promise<Either<ProgressFailure | 'forbidden', ReleaseSummary>> {
+    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
+
+    const review: QaReview = {
+      id: UniqueEntityID.create(),
+      chapterReleaseId: releaseId,
+      reviewedBy: actorId,
+      decision,
+      notes: input.notes,
+      pageAnnotations: input.pageAnnotations ?? [],
+      reviewedAt: new Date(),
+    }
+    const result = await this.progress.submitReview(review)
+    if (result.isRight()) await this.publish(new QaDecisionRecordedEvent(review))
+    return result
   }
 
   private async isPilotTeamAdmin(actorId: UniqueEntityID) {

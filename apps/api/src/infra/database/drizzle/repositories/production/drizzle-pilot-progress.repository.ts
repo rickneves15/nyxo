@@ -6,13 +6,21 @@ import type {
   StageAdvancement,
 } from '@/domains/production/application/repositories/pilot-progress.repository'
 import type { ReleaseSummary } from '@/domains/production/application/repositories/release-queries'
+import type { QaReview } from '@/domains/production/enterprise/entities/qa-review'
 import {
   PILOT_QA_STAGE_ORDER,
   PILOT_WORKFLOW_ID,
 } from '@/domains/production/enterprise/pilot-workflow-ids'
 import type { DB } from '@/infra/database/drizzle/client'
+import { DrizzleChapterReleaseMapper } from '@/infra/database/drizzle/mappers/production/drizzle-chapter-release.mapper'
+import { toDrizzleQaReview } from '@/infra/database/drizzle/mappers/production/drizzle-qa-review.mapper'
 import { toTaskSummary } from '@/infra/database/drizzle/mappers/production/drizzle-task.mapper'
-import { chapterReleases, tasks, workflowStages } from '@/infra/database/drizzle/schema/production'
+import {
+  chapterReleases,
+  qaReviews,
+  tasks,
+  workflowStages,
+} from '@/infra/database/drizzle/schema/production'
 import {
   lockPilotRelease,
   type ReleaseTransition,
@@ -120,6 +128,73 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
       return right(
         await recordPilotReleaseTransition(transaction, release, next, actorId, 'manual')
       )
+    })
+  }
+
+  submitReview(review: QaReview): ReturnType<PilotProgressRepository['submitReview']> {
+    return this.database.transaction(async (transaction) => {
+      const release = await lockPilotRelease(
+        transaction,
+        eq(chapterReleases.id, review.chapterReleaseId.value)
+      )
+      if (!release) return left('not-found')
+      if (release.workflowDefinitionId !== PILOT_WORKFLOW_ID.value) {
+        return left('invalid-transition')
+      }
+
+      const [qa, approved] = await transaction
+        .select({
+          id: workflowStages.id,
+          name: workflowStages.name,
+          isQaStage: workflowStages.isQaStage,
+        })
+        .from(workflowStages)
+        .where(
+          and(
+            eq(workflowStages.workflowDefinitionId, release.workflowDefinitionId),
+            inArray(workflowStages.order, [PILOT_QA_STAGE_ORDER, PILOT_QA_STAGE_ORDER + 1])
+          )
+        )
+        .orderBy(workflowStages.order)
+      if (!qa?.isQaStage || release.currentWorkflowStageId !== qa.id) {
+        return left('invalid-transition')
+      }
+
+      if (review.decision === 'approved') {
+        if (
+          !approved ||
+          approved.name !== 'Approved' ||
+          approved.isQaStage ||
+          (await this.hasOutstandingTasks(transaction, release.id, qa.id))
+        ) {
+          return left('invalid-transition')
+        }
+
+        await transaction.insert(qaReviews).values(toDrizzleQaReview(review))
+        const advancement = await recordPilotReleaseTransition(
+          transaction,
+          release,
+          { fromStageId: qa.id, toStageId: approved.id, status: 'approved' },
+          review.reviewedBy,
+          'qa_approved'
+        )
+        return right(advancement.release)
+      }
+
+      // Rejection
+      await transaction.insert(qaReviews).values(toDrizzleQaReview(review))
+
+      await transaction
+        .update(tasks)
+        .set({ status: 'reopened', rejectionReason: review.notes })
+        .where(
+          and(
+            eq(tasks.chapterReleaseId, release.id),
+            eq(tasks.workflowStageId, qa.id),
+            eq(tasks.status, 'done')
+          )
+        )
+      return right(DrizzleChapterReleaseMapper.toSummary(release))
     })
   }
 

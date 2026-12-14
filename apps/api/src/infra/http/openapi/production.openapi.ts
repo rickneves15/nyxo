@@ -28,6 +28,8 @@ import {
   listReleasesQuerySchema,
   listReleasesResponseSchema,
   pilotBoardResponseSchema,
+  qaReviewBodySchema,
+  qaReviewResponseSchema,
   releaseDetailResponseSchema,
   releaseIdParamsSchema,
   taskIdParamsSchema,
@@ -319,6 +321,33 @@ export function AdvanceReleaseOpenApi() {
       status: HttpStatus.OK,
       description: 'Release advanced to the requested stage',
       schema: openApiSchema(advanceReleaseResponseSchema),
+    }),
+    ...pilotProgressErrors('Release')
+  )
+}
+
+export function ApproveReleaseOpenApi() {
+  return qaReviewOpenApi('ReleasesController_approveQa', 'Approve a release in QA')
+}
+
+export function RejectReleaseOpenApi() {
+  return qaReviewOpenApi(
+    'ReleasesController_rejectQa',
+    'Reject a release and reopen completed QA tasks'
+  )
+}
+
+function qaReviewOpenApi(operationId: string, summary: string) {
+  return applyDecorators(
+    ApiTags('Production - QA'),
+    ApiBearerAuth(),
+    ApiOperation({ operationId, summary }),
+    ApiParam({ name: 'id', schema: openApiSchema(releaseIdParamsSchema.shape.id) }),
+    ApiBody({ schema: openApiSchema(qaReviewBodySchema, 'input') }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Review recorded and release state returned',
+      schema: openApiSchema(qaReviewResponseSchema),
     }),
     ...pilotProgressErrors('Release')
   )

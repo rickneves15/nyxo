@@ -22,6 +22,7 @@ import { AssetStorage } from '@/domains/production/application/storage/asset-sto
 import { CreateReleaseUseCase } from '@/domains/production/application/use-cases/create-release.use-case'
 import { CreateTaskUseCase } from '@/domains/production/application/use-cases/create-task.use-case'
 import type {
+  QaDecisionRecordedEvent,
   StageAdvancedEvent,
   TaskCompletedEvent,
 } from '@/domains/production/enterprise/events/production-progress.events'
@@ -38,6 +39,7 @@ import { LogoutController } from './controllers/identity/logout.controller'
 import { RefreshController } from './controllers/identity/refresh.controller'
 import { RevokeAllController } from './controllers/identity/revoke-all.controller'
 import { AdvanceReleaseController } from './controllers/production/advance-release.controller'
+import { ApproveReleaseController } from './controllers/production/approve-release.controller'
 import { CompleteTaskController } from './controllers/production/complete-task.controller'
 import { CreateReleaseController } from './controllers/production/create-release.controller'
 import { CreateTaskController } from './controllers/production/create-task.controller'
@@ -47,6 +49,7 @@ import { GetPilotBoardController } from './controllers/production/get-pilot-boar
 import { GetReleaseController } from './controllers/production/get-release.controller'
 import { ListAssetsController } from './controllers/production/list-assets.controller'
 import { ListReleasesController } from './controllers/production/list-releases.controller'
+import { RejectReleaseController } from './controllers/production/reject-release.controller'
 import { StartTaskController } from './controllers/production/start-task.controller'
 import { UploadAssetController } from './controllers/production/upload-asset.controller'
 
@@ -70,6 +73,8 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
     StartTaskController,
     CompleteTaskController,
     AdvanceReleaseController,
+    ApproveReleaseController,
+    RejectReleaseController,
   ],
   providers: [
     { provide: AssetStorage, useFactory: () => new S3AssetStorage() },
@@ -194,7 +199,7 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
         return new PilotProgressService(
           progress,
           memberships,
-          (event: TaskCompletedEvent | StageAdvancedEvent) => {
+          (event: TaskCompletedEvent | StageAdvancedEvent | QaDecisionRecordedEvent) => {
             try {
               logger.log(event)
             } catch (error) {

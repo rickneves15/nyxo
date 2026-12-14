@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm'
 import {
   boolean,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -12,6 +13,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
+import type { QaPageAnnotation } from '@/domains/production/enterprise/entities/qa-review'
 import { chapters } from './catalog'
 import { serieRoleEnum, teams } from './collaboration'
 import { users } from './identity'
@@ -167,6 +169,7 @@ export const qaReviews = pgTable('qa_reviews', {
     .references(() => users.id),
   decision: qaDecisionEnum('decision').notNull(),
   comments: text('comments'),
+  pageAnnotations: jsonb('page_annotations').$type<QaPageAnnotation[] | string>().default([]),
   reviewedAt: timestamp('reviewed_at').defaultNow().notNull(),
 })
 

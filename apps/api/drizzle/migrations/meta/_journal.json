@@ -36,6 +36,13 @@
       "when": 1797263008059,
       "tag": "0004_asset-soft-deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797263762360,
+      "tag": "0005_qa-review-annotations",
+      "breakpoints": true
     }
   ]
 }

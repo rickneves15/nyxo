@@ -159,6 +159,27 @@ export type AdvanceReleaseBody = z.infer<typeof advanceReleaseBodySchema>
 export const advanceReleaseResponseSchema = z.object({ release: releaseSummarySchema })
 export type AdvanceReleaseResponse = z.infer<typeof advanceReleaseResponseSchema>
 
+const qaPageNoteSchema = z.strictObject({
+  pageNumber: z.number().int().min(1).max(2147483647),
+  text: z.string().trim().min(1),
+})
+
+export const qaReviewBodySchema = z.object({
+  notes: z.string().trim().min(20),
+  pageAnnotations: z
+    .array(
+      z.union([
+        qaPageNoteSchema,
+        qaPageNoteSchema.extend({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),
+      ])
+    )
+    .optional(),
+})
+export type QaReviewBody = z.infer<typeof qaReviewBodySchema>
+
+export const qaReviewResponseSchema = advanceReleaseResponseSchema
+export type QaReviewResponse = z.infer<typeof qaReviewResponseSchema>
+
 const assetImageTypeSchema = z.enum(['raw', 'cleaned', 'redraw', 'typeset', 'final'])
 const assetImageMimeTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp'])
 
