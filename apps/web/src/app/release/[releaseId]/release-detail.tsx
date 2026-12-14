@@ -207,6 +207,26 @@ export function ReleaseDetail({ releaseId }: { releaseId: string }) {
                 </button>
               </div>
             )}
+            {detail.release.status === 'approved' && (
+              <div className="advance-bar">
+                <span>Ready for private publication</span>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={pending}
+                  onClick={() => update(`${path}/publish`, 'POST')}
+                >
+                  Publish privately
+                </button>
+              </div>
+            )}
+            {detail.release.status === 'published' && (
+              <div className="advance-bar">
+                <Link className="primary" href={`/chapter/${releaseId}`}>
+                  Open in reader
+                </Link>
+              </div>
+            )}
           </>
         )}
       </section>
