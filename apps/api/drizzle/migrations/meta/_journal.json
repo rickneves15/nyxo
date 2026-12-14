@@ -29,6 +29,13 @@
       "when": 1797212759074,
       "tag": "0003_add-production-schema",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797263008059,
+      "tag": "0004_asset-soft-deletion",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,18 @@
-import type { ReleaseDetail } from '@/domains/production/application/repositories/release-queries'
-import type { Asset as AssetRow } from '@/infra/database/drizzle/schema/production'
+import type {
+  AssetSummary,
+  NewImageAsset,
+} from '@/domains/production/application/repositories/asset.repository'
+import type { Asset as AssetRow, NewAsset } from '@/infra/database/drizzle/schema/production'
 
-type AssetSummary = ReleaseDetail['assets'][number]
+export function toDrizzleAsset(asset: NewImageAsset): NewAsset {
+  return {
+    ...asset.metadata,
+    chapterReleaseId: asset.chapterReleaseId.value,
+    fileKey: asset.fileKey,
+    fileUrl: asset.fileUrl,
+    uploadedBy: asset.uploadedBy.value,
+  }
+}
 
 export function toAssetSummary(row: Pick<AssetRow, keyof AssetSummary>): AssetSummary {
   return {

@@ -1,0 +1,126 @@
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
+import type {
+  AssetFilters,
+  AssetRepository,
+  AssetSummary,
+  NewImageAsset,
+} from '@/domains/production/application/repositories/asset.repository'
+import { canEditReleaseAssets } from '@/domains/production/enterprise/can-edit-release-assets'
+import type { DB } from '@/infra/database/drizzle/client'
+import {
+  toAssetSummary,
+  toDrizzleAsset,
+} from '@/infra/database/drizzle/mappers/production/drizzle-asset.mapper'
+import { assets, chapterReleases } from '@/infra/database/drizzle/schema/production'
+
+const activeAsset = isNull(assets.deletedAt)
+
+export class DrizzleAssetRepository implements AssetRepository {
+  constructor(private readonly database: Pick<DB, 'select' | 'transaction'>) {}
+
+  async findReleaseStatus(teamId: UniqueEntityID, releaseId: UniqueEntityID) {
+    const [release] = await this.database
+      .select({ status: chapterReleases.status })
+      .from(chapterReleases)
+      .where(and(eq(chapterReleases.id, releaseId.value), eq(chapterReleases.teamId, teamId.value)))
+    return release ?? null
+  }
+
+  insert(teamId: UniqueEntityID, asset: NewImageAsset): ReturnType<AssetRepository['insert']> {
+    return this.database.transaction(async (transaction) => {
+      const [release] = await transaction
+        .select()
+        .from(chapterReleases)
+        .where(
+          and(
+            eq(chapterReleases.id, asset.chapterReleaseId.value),
+            eq(chapterReleases.teamId, teamId.value)
+          )
+        )
+        .for('no key update')
+      if (!release) return 'not-found'
+      if (!canEditReleaseAssets(release.status)) return 'locked'
+
+      const [inserted] = await transaction
+        .insert(assets)
+        .values(toDrizzleAsset(asset))
+        .onConflictDoNothing({
+          target: [assets.chapterReleaseId, assets.pageNumber, assets.type],
+          where: sql`${assets.deletedAt} is null`,
+        })
+        .returning({ id: assets.id })
+      return inserted ? 'inserted' : 'duplicate'
+    })
+  }
+
+  async findPreviewKey(teamId: UniqueEntityID, assetId: UniqueEntityID): Promise<string | null> {
+    const [asset] = await this.database
+      .select({ fileKey: assets.fileKey })
+      .from(assets)
+      .innerJoin(chapterReleases, eq(chapterReleases.id, assets.chapterReleaseId))
+      .where(
+        and(
+          eq(assets.id, assetId.value),
+          isNull(assets.deletedAt),
+          eq(chapterReleases.teamId, teamId.value)
+        )
+      )
+    return asset?.fileKey ?? null
+  }
+
+  async list(
+    teamId: UniqueEntityID,
+    releaseId: UniqueEntityID,
+    filters: AssetFilters
+  ): Promise<AssetSummary[] | null> {
+    const rows = await this.database
+      .select({ asset: assets })
+      .from(chapterReleases)
+      .leftJoin(
+        assets,
+        and(
+          eq(assets.chapterReleaseId, chapterReleases.id),
+          activeAsset,
+          filters.type === undefined ? undefined : eq(assets.type, filters.type),
+          filters.pageNumber === undefined ? undefined : eq(assets.pageNumber, filters.pageNumber)
+        )
+      )
+      .where(and(eq(chapterReleases.id, releaseId.value), eq(chapterReleases.teamId, teamId.value)))
+      .orderBy(asc(assets.pageNumber), asc(assets.type), asc(assets.id))
+
+    return rows.length ? rows.flatMap(({ asset }) => (asset ? [toAssetSummary(asset)] : [])) : null
+  }
+
+  softDelete(
+    teamId: UniqueEntityID,
+    assetId: UniqueEntityID
+  ): ReturnType<AssetRepository['softDelete']> {
+    return this.database.transaction(async (transaction) => {
+      const assetRelease = transaction
+        .select({ id: assets.chapterReleaseId })
+        .from(assets)
+        .where(eq(assets.id, assetId.value))
+      const [release] = await transaction
+        .select({ id: chapterReleases.id, status: chapterReleases.status })
+        .from(chapterReleases)
+        .where(
+          and(eq(chapterReleases.teamId, teamId.value), inArray(chapterReleases.id, assetRelease))
+        )
+        .for('no key update')
+      if (!release) return 'not-found'
+
+      const filter = and(eq(assets.id, assetId.value), eq(assets.chapterReleaseId, release.id))
+      const [asset] = await transaction
+        .select({ deletedAt: assets.deletedAt })
+        .from(assets)
+        .where(filter)
+      if (!asset) return 'not-found'
+      if (asset.deletedAt) return 'deleted'
+      if (!canEditReleaseAssets(release.status)) return 'locked'
+
+      await transaction.update(assets).set({ deletedAt: new Date() }).where(filter)
+      return 'deleted'
+    })
+  }
+}

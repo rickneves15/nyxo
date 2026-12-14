@@ -2,6 +2,7 @@ import { applyDecorators, HttpStatus } from '@nestjs/common'
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -12,11 +13,18 @@ import {
 import {
   advanceReleaseBodySchema,
   advanceReleaseResponseSchema,
+  assetIdParamsSchema,
+  assetPreviewResponseSchema,
+  assetUploadFieldsSchema,
+  assetUploadParamsSchema,
+  assetUploadResponseSchema,
   createReleaseBodySchema,
   createReleaseResponseSchema,
   createTaskBodySchema,
   createTaskParamsSchema,
   createTaskResponseSchema,
+  listAssetsQuerySchema,
+  listAssetsResponseSchema,
   listReleasesQuerySchema,
   listReleasesResponseSchema,
   pilotBoardResponseSchema,
@@ -37,6 +45,166 @@ function openApiSchema(
 }
 
 // Operation IDs are stable even when the corresponding controller is renamed.
+export function UploadAssetOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Assets'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'AssetsController_upload',
+      summary: 'Upload a validated production image to a release',
+    }),
+    ApiParam({ name: 'releaseId', schema: openApiSchema(assetUploadParamsSchema.shape.releaseId) }),
+    ApiConsumes('multipart/form-data'),
+    ApiBody({
+      schema: {
+        type: 'object',
+        required: ['file', 'type', 'pageNumber'],
+        properties: {
+          file: { type: 'string', format: 'binary' },
+          type: openApiSchema(assetUploadFieldsSchema.shape.type),
+          pageNumber: openApiSchema(assetUploadFieldsSchema.shape.pageNumber),
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.CREATED,
+      description: 'Asset metadata and a one-hour preview URL',
+      schema: openApiSchema(assetUploadResponseSchema),
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Invalid asset upload fields or release UUID',
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Invalid or missing access token',
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Requires pilot team administration',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Release not found in the pilot team',
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'An asset of this type already exists on the page or the release is locked',
+    }),
+    ApiResponse({ status: HttpStatus.PAYLOAD_TOO_LARGE, description: 'Image exceeds 50 MiB' }),
+    ApiResponse({
+      status: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+      description: 'Unsupported image format or MIME mismatch',
+    }),
+    ApiResponse({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description: 'Invalid image or dimensions below 800 pixels',
+    }),
+    ApiResponse({
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+      description: 'Asset storage is unavailable',
+    })
+  )
+}
+
+export function ListAssetsOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Assets'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'AssetsController_findAll',
+      summary: 'List non-deleted assets for a release',
+    }),
+    ApiParam({ name: 'releaseId', schema: openApiSchema(assetUploadParamsSchema.shape.releaseId) }),
+    ApiQuery({
+      name: 'type',
+      required: false,
+      schema: openApiSchema(listAssetsQuerySchema.shape.type),
+    }),
+    ApiQuery({
+      name: 'pageNumber',
+      required: false,
+      schema: openApiSchema(listAssetsQuerySchema.shape.pageNumber),
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Release asset metadata ordered by page and asset type',
+      schema: openApiSchema(listAssetsResponseSchema),
+    }),
+    ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid release UUID or filters' }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Invalid or missing access token',
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Requires pilot team administration',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Release not found in the pilot team',
+    })
+  )
+}
+
+export function DeleteAssetOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Assets'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'AssetsController_remove',
+      summary: 'Remove an asset from an editable release while retaining its stored object',
+    }),
+    ApiParam({ name: 'id', schema: openApiSchema(assetIdParamsSchema.shape.id) }),
+    ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Asset removed or already removed' }),
+    ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid asset UUID' }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Invalid or missing access token',
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Requires pilot team administration',
+    }),
+    ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Asset not found in the pilot team' }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'The release status does not allow changes to assets',
+    })
+  )
+}
+
+export function GetAssetPreviewOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Assets'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'AssetsController_getPreview',
+      summary: 'Get a fresh signed preview URL for a production asset',
+    }),
+    ApiParam({ name: 'id', schema: openApiSchema(assetIdParamsSchema.shape.id) }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'One-hour signed S3 URL',
+      schema: openApiSchema(assetPreviewResponseSchema),
+    }),
+    ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid asset UUID' }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Invalid or missing access token',
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Requires pilot team administration',
+    }),
+    ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Asset not found in the pilot team' }),
+    ApiResponse({
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+      description: 'Asset storage is unavailable',
+    })
+  )
+}
+
 export function CreateReleaseOpenApi() {
   return applyDecorators(
     ApiTags('Production - Releases'),

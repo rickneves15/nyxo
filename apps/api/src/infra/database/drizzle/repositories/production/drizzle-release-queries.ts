@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
   ReleaseBoardColumn,
@@ -130,6 +130,7 @@ export class DrizzleReleaseQueries implements ReleaseQueries {
             height: true,
             uploadedAt: true,
           },
+          where: isNull(assets.deletedAt),
           orderBy: [asc(assets.pageNumber), asc(assets.id)],
         },
       },

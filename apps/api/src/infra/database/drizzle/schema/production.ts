@@ -1,4 +1,4 @@
-import { relations } from 'drizzle-orm'
+import { relations, sql } from 'drizzle-orm'
 import {
   boolean,
   integer,
@@ -7,6 +7,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
@@ -143,12 +144,17 @@ export const assets = pgTable(
     mimeType: varchar('mime_type', { length: 100 }).notNull(),
     width: integer('width'),
     height: integer('height'),
+    deletedAt: timestamp('deleted_at'),
     uploadedBy: uuid('uploaded_by')
       .notNull()
       .references(() => users.id),
     uploadedAt: timestamp('uploaded_at').defaultNow().notNull(),
   },
-  (t) => [unique().on(t.chapterReleaseId, t.pageNumber, t.type)]
+  (t) => ({
+    activeAssetSlot: uniqueIndex('assets_active_slot_unique')
+      .on(t.chapterReleaseId, t.pageNumber, t.type)
+      .where(sql`${t.deletedAt} is null`),
+  })
 )
 
 export const qaReviews = pgTable('qa_reviews', {

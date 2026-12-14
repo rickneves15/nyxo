@@ -159,6 +159,55 @@ export type AdvanceReleaseBody = z.infer<typeof advanceReleaseBodySchema>
 export const advanceReleaseResponseSchema = z.object({ release: releaseSummarySchema })
 export type AdvanceReleaseResponse = z.infer<typeof advanceReleaseResponseSchema>
 
+const assetImageTypeSchema = z.enum(['raw', 'cleaned', 'redraw', 'typeset', 'final'])
+const assetImageMimeTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp'])
+
+export const assetUploadParamsSchema = z.object({ releaseId: z.uuid() })
+export type AssetUploadParams = z.infer<typeof assetUploadParamsSchema>
+
+export const assetIdParamsSchema = z.object({ id: z.uuid() })
+export type AssetIdParams = z.infer<typeof assetIdParamsSchema>
+
+const assetPageNumberSchema = z
+  .string()
+  .regex(/^[1-9][0-9]*$/)
+  .pipe(z.coerce.number<string>().int().min(1).max(2147483647))
+
+export const assetUploadFieldsSchema = z.object({
+  type: assetImageTypeSchema,
+  pageNumber: assetPageNumberSchema,
+})
+
+export const listAssetsQuerySchema = z.object({
+  type: assetTypeSchema.optional(),
+  pageNumber: assetPageNumberSchema.optional(),
+})
+export type ListAssetsQuery = z.infer<typeof listAssetsQuerySchema>
+
+export const listAssetsResponseSchema = z.object({ data: z.array(assetSummarySchema) })
+export type ListAssetsResponse = z.infer<typeof listAssetsResponseSchema>
+
+export const assetPreviewResponseSchema = z.object({
+  url: z.url(),
+  expiresAt: z.iso.datetime(),
+})
+export type AssetPreviewResponse = z.infer<typeof assetPreviewResponseSchema>
+
+export const assetUploadResponseSchema = z.object({
+  asset: z.object({
+    id: z.uuidv7(),
+    type: assetImageTypeSchema,
+    pageNumber: z.number().int().positive(),
+    mimeType: assetImageMimeTypeSchema,
+    fileSizeBytes: z.number().int().positive(),
+    width: z.number().int().min(800),
+    height: z.number().int().min(800),
+    previewUrl: z.url(),
+    expiresAt: z.iso.datetime(),
+  }),
+})
+export type AssetUploadResponse = z.infer<typeof assetUploadResponseSchema>
+
 export const teamIdParamsSchema = z.object({
   teamId: z.uuid(),
 })

@@ -8,14 +8,17 @@ import { LoginUseCase } from '@/domains/identity/application/use-cases/login.use
 import { LogoutUseCase } from '@/domains/identity/application/use-cases/logout.use-case'
 import { RefreshUseCase } from '@/domains/identity/application/use-cases/refresh.use-case'
 import { RevokeSessionUseCase } from '@/domains/identity/application/use-cases/revoke-session.use-case'
+import { AssetRepository } from '@/domains/production/application/repositories/asset.repository'
 import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
 import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
 import { ReleaseQueries } from '@/domains/production/application/repositories/release-queries'
 import { TaskRepository } from '@/domains/production/application/repositories/task.repository'
 import { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
 import { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
+import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
 import { PilotProgressService } from '@/domains/production/application/services/pilot-progress.service'
 import { PilotReleaseQueryService } from '@/domains/production/application/services/pilot-release-query.service'
+import { AssetStorage } from '@/domains/production/application/storage/asset-storage'
 import { CreateReleaseUseCase } from '@/domains/production/application/use-cases/create-release.use-case'
 import { CreateTaskUseCase } from '@/domains/production/application/use-cases/create-task.use-case'
 import type {
@@ -28,6 +31,7 @@ import { DatabaseModule } from '@/infra/database/database.module'
 import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
 import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
 import { readAuthEnv } from '@/infra/env/env'
+import { S3AssetStorage } from '@/infra/storage/s3-asset-storage'
 import { GetMeController } from './controllers/identity/get-me.controller'
 import { LoginController } from './controllers/identity/login.controller'
 import { LogoutController } from './controllers/identity/logout.controller'
@@ -37,10 +41,14 @@ import { AdvanceReleaseController } from './controllers/production/advance-relea
 import { CompleteTaskController } from './controllers/production/complete-task.controller'
 import { CreateReleaseController } from './controllers/production/create-release.controller'
 import { CreateTaskController } from './controllers/production/create-task.controller'
+import { DeleteAssetController } from './controllers/production/delete-asset.controller'
+import { GetAssetPreviewController } from './controllers/production/get-asset-preview.controller'
 import { GetPilotBoardController } from './controllers/production/get-pilot-board.controller'
 import { GetReleaseController } from './controllers/production/get-release.controller'
+import { ListAssetsController } from './controllers/production/list-assets.controller'
 import { ListReleasesController } from './controllers/production/list-releases.controller'
 import { StartTaskController } from './controllers/production/start-task.controller'
+import { UploadAssetController } from './controllers/production/upload-asset.controller'
 
 @Module({
   imports: [DatabaseModule],
@@ -54,12 +62,26 @@ import { StartTaskController } from './controllers/production/start-task.control
     ListReleasesController,
     GetReleaseController,
     GetPilotBoardController,
+    UploadAssetController,
+    GetAssetPreviewController,
+    ListAssetsController,
+    DeleteAssetController,
     CreateTaskController,
     StartTaskController,
     CompleteTaskController,
     AdvanceReleaseController,
   ],
   providers: [
+    { provide: AssetStorage, useFactory: () => new S3AssetStorage() },
+    {
+      provide: PilotAssetService,
+      inject: [AssetRepository, TeamMembershipRepository, AssetStorage],
+      useFactory: (
+        assets: AssetRepository,
+        memberships: TeamMembershipRepository,
+        storage: AssetStorage
+      ) => new PilotAssetService(assets, memberships, storage),
+    },
     {
       provide: SessionRevokedPublisher,
       useFactory: () => {

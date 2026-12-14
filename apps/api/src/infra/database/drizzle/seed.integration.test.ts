@@ -1,13 +1,25 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
+import {
+  CreateBucketCommand,
+  DeleteBucketCommand,
+  DeleteObjectCommand,
+  GetBucketAclCommand,
+  GetObjectAclCommand,
+  ListObjectsV2Command,
+  S3Client,
+} from '@aws-sdk/client-s3'
 import { Logger } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { loginResponseSchema } from '@nyxo/types/http/identity'
 import {
   advanceReleaseResponseSchema,
+  assetPreviewResponseSchema,
+  assetUploadResponseSchema,
   createReleaseResponseSchema,
   createTaskResponseSchema,
+  listAssetsResponseSchema,
   listReleasesResponseSchema,
   pilotBoardResponseSchema,
   releaseDetailResponseSchema,
@@ -17,6 +29,7 @@ import { getRounds } from 'bcrypt'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
+import sharp from 'sharp'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
 import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo'
@@ -48,6 +61,7 @@ import { drizzleSchema } from './drizzle-schema'
 
 const exec = promisify(execFile)
 const databaseUrl = process.env.IDENTITY_TEST_DATABASE_URL
+const assetTestEndpoint = process.env.ASSET_TEST_S3_ENDPOINT
 
 describe.skipIf(!databaseUrl)('database seed', () => {
   const email = 'admin@nyxo.local'
@@ -403,7 +417,10 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       mimeType: 'image/png',
       uploadedBy: user.id,
     }
-    await database.insert(assets).values([{ ...raw, pageNumber: 1 }])
+    await database.insert(assets).values([
+      { ...raw, pageNumber: 1 },
+      { ...raw, pageNumber: 2, deletedAt: new Date() },
+    ])
 
     async function list(query = '') {
       const response = await app.inject({ url: `/v1/releases${query}`, headers })
@@ -791,4 +808,238 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     expect(events.filter((event) => event instanceof TaskCompletedEvent)).toHaveLength(6)
     expect(events.filter((event) => event instanceof StageAdvancedEvent)).toHaveLength(4)
   }, 20_000)
+
+  async function preparePilotRelease() {
+    await runSeed()
+    const { accessToken, user } = loginResponseSchema.parse((await login()).json())
+    const headers = { authorization: `Bearer ${accessToken}` }
+    const [chapter] = await database.select({ id: chapters.id }).from(chapters).limit(1)
+    if (!chapter) throw new Error('Expected the Chapter to be seeded')
+    const created = await app.inject({
+      method: 'POST',
+      url: '/v1/releases',
+      headers,
+      payload: { teamId: PILOT_TEAM_ID.value, chapterId: chapter.id, language: 'en' },
+    })
+    expect(created.statusCode).toBe(201)
+    const { release } = createReleaseResponseSchema.parse(created.json())
+    return { url: `/v1/releases/${release.id}`, releaseId: release.id, userId: user.id, headers }
+  }
+
+  async function imageBody(
+    bytes: Uint8Array,
+    mimeType = 'image/png',
+    pageNumber = '1',
+    type = 'raw'
+  ) {
+    const form = new FormData()
+    form.append('type', type)
+    form.append('file', new Blob([Uint8Array.from(bytes)], { type: mimeType }), 'page.png')
+    form.append('pageNumber', pageNumber)
+    const body = new Response(form)
+    return {
+      contentType: body.headers.get('content-type') ?? '',
+      payload: Buffer.from(await body.arrayBuffer()),
+    }
+  }
+
+  function png(width: number, height: number) {
+    return sharp({ create: { width, height, channels: 3, background: 'white' } })
+      .png()
+      .toBuffer()
+  }
+
+  it('rejects invalid production images before storing an asset', async () => {
+    const { url, headers } = await preparePilotRelease()
+    async function upload(bytes: Uint8Array, mimeType?: string, pageNumber?: string) {
+      const { contentType, payload } = await imageBody(bytes, mimeType, pageNumber)
+      return app.inject({
+        method: 'POST',
+        url: `${url}/assets`,
+        headers: { ...headers, 'content-type': contentType },
+        payload,
+      })
+    }
+    const valid = await png(800, 800)
+    expect((await upload(valid, 'image/png', '0')).statusCode).toBe(400)
+    expect((await upload(valid, 'image/jpeg')).statusCode).toBe(415)
+    expect((await upload(valid, 'image/gif')).statusCode).toBe(415)
+    expect((await upload(await png(800, 799))).statusCode).toBe(422)
+    expect((await upload(Buffer.from('not an image'))).statusCode).toBe(422)
+    expect((await upload(Buffer.alloc(0))).statusCode).toBe(422)
+    expect((await upload(Buffer.alloc(50 * 1024 * 1024 + 1))).statusCode).toBe(413)
+    expect(await database.$count(assets)).toBe(0)
+  }, 20_000)
+
+  it('lists active release assets by type and page without exposing storage keys', async () => {
+    const { url, releaseId, userId, headers } = await preparePilotRelease()
+    const base = {
+      chapterReleaseId: releaseId,
+      uploadedBy: userId,
+      mimeType: 'image/png',
+      fileSizeBytes: 3,
+      fileUrl: 's3://fixture/private-image',
+      fileKey: 'private-image',
+    }
+    await database.insert(assets).values([
+      { ...base, type: 'cleaned', pageNumber: 2 },
+      { ...base, type: 'raw', pageNumber: 2 },
+      { ...base, type: 'raw', pageNumber: 1 },
+      { ...base, type: 'final', pageNumber: 1, deletedAt: new Date() },
+    ])
+    async function list(query = '') {
+      const response = await app.inject({ url: `${url}/assets${query}`, headers })
+      expect(response.statusCode).toBe(200)
+      expect(response.body).not.toContain('private-image')
+      return listAssetsResponseSchema
+        .parse(response.json())
+        .data.map(({ pageNumber, type }) => ({ pageNumber, type }))
+    }
+    expect(await list()).toEqual([
+      { type: 'raw', pageNumber: 1 },
+      { type: 'raw', pageNumber: 2 },
+      { type: 'cleaned', pageNumber: 2 },
+    ])
+    expect(await list('?type=raw&pageNumber=2')).toEqual([{ type: 'raw', pageNumber: 2 }])
+    expect(await list('?type=final')).toEqual([])
+    expect((await app.inject({ url: `${url}/assets?pageNumber=0`, headers })).statusCode).toBe(400)
+    expect(
+      (await app.inject({ url: `/v1/releases/${randomUUID()}/assets`, headers })).statusCode
+    ).toBe(404)
+    expect((await app.inject({ url: `${url}/assets` })).statusCode).toBe(401)
+
+    const missing = await app.inject({
+      method: 'DELETE',
+      url: `/v1/assets/${randomUUID()}`,
+      headers,
+    })
+    expect(missing.statusCode).toBe(404)
+    await database.update(teamMemberships).set({ teamRole: 'member' })
+    expect((await app.inject({ url: `${url}/assets`, headers })).statusCode).toBe(403)
+    expect(
+      (await app.inject({ method: 'DELETE', url: `/v1/assets/${randomUUID()}`, headers }))
+        .statusCode
+    ).toBe(403)
+  }, 20_000)
+
+  it.skipIf(!assetTestEndpoint)(
+    'uploads, previews, and replaces a removed asset while retaining both S3 objects',
+    async () => {
+      const endpoint = assetTestEndpoint
+      if (!endpoint) throw new Error('Expected the S3 test endpoint')
+      const bucket = `nyxo-test-${randomUUID()}`
+      const credentials = { accessKeyId: 'test', secretAccessKey: 'test' }
+      const s3 = new S3Client({ endpoint, forcePathStyle: true, region: 'us-east-1', credentials })
+      await s3.send(new CreateBucketCommand({ Bucket: bucket }))
+      vi.stubEnv('ASSET_BUCKET', bucket)
+      vi.stubEnv('ASSET_S3_ENDPOINT', endpoint)
+      vi.stubEnv('AWS_REGION', 'us-east-1')
+      vi.stubEnv('AWS_ACCESS_KEY_ID', credentials.accessKeyId)
+      vi.stubEnv('AWS_SECRET_ACCESS_KEY', credentials.secretAccessKey)
+      vi.stubEnv('AWS_SESSION_TOKEN', undefined)
+      vi.stubEnv('AWS_PROFILE', undefined)
+      try {
+        const { url, headers } = await preparePilotRelease()
+        const bytes = await png(800, 1000)
+        const { contentType, payload } = await imageBody(bytes)
+        const request = {
+          method: 'POST' as const,
+          url: `${url}/assets`,
+          headers: { ...headers, 'content-type': contentType },
+          payload,
+        }
+        expect(
+          (await app.inject({ ...request, headers: { 'content-type': contentType } })).statusCode
+        ).toBe(401)
+        const responses = await Promise.all([app.inject(request), app.inject(request)])
+        expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([201, 409])
+        const created = responses.find(({ statusCode }) => statusCode === 201)
+        const { asset } = assetUploadResponseSchema.parse(created?.json())
+        expect(asset).toMatchObject({
+          type: 'raw',
+          pageNumber: 1,
+          mimeType: 'image/png',
+          fileSizeBytes: bytes.length,
+          width: 800,
+          height: 1000,
+        })
+        expect(new URL(asset.previewUrl).searchParams.get('X-Amz-Expires')).toBe('3600')
+        const image = await fetch(asset.previewUrl)
+        expect(image.status).toBe(200)
+        expect(Buffer.from(await image.arrayBuffer())).toEqual(bytes)
+
+        const detailResponse = await app.inject({ url, headers })
+        expect(detailResponse.statusCode).toBe(200)
+        const { release, assets: visibleAssets } = releaseDetailResponseSchema.parse(
+          detailResponse.json()
+        )
+        expect(visibleAssets).toEqual([
+          expect.objectContaining({ id: asset.id, mimeType: 'image/png' }),
+        ])
+        const listed = await s3.send(new ListObjectsV2Command({ Bucket: bucket }))
+        const key = `releases/${release.id}/raw/1/${asset.id}.png`
+        expect(listed.Contents?.map(({ Key }) => Key)).toEqual([key])
+        for (const acl of [
+          await s3.send(new GetBucketAclCommand({ Bucket: bucket })),
+          await s3.send(new GetObjectAclCommand({ Bucket: bucket, Key: key })),
+        ]) {
+          expect(acl.Grants).toEqual([
+            expect.objectContaining({
+              Grantee: expect.objectContaining({ Type: 'CanonicalUser', ID: acl.Owner?.ID }),
+              Permission: 'FULL_CONTROL',
+            }),
+          ])
+        }
+
+        const previewUrl = `/v1/assets/${asset.id}/url`
+        const preview = await app.inject({ url: previewUrl, headers })
+        expect(preview.statusCode).toBe(200)
+        expect(preview.headers['cache-control']).toBe('no-store')
+        const renewed = assetPreviewResponseSchema.parse(preview.json())
+        expect((await fetch(renewed.url)).status).toBe(200)
+        expect((await app.inject({ url: previewUrl })).statusCode).toBe(401)
+        const remove = (id: string) =>
+          app.inject({ method: 'DELETE', url: `/v1/assets/${id}`, headers })
+        const deletions = await Promise.all([remove(asset.id), remove(asset.id)])
+        expect(deletions.map(({ statusCode }) => statusCode)).toEqual([204, 204])
+        expect(deletions[0].body).toBe('')
+        const [deleted] = await database
+          .select({ at: assets.deletedAt })
+          .from(assets)
+          .where(eq(assets.id, asset.id))
+        expect(deleted?.at).toBeInstanceOf(Date)
+        expect((await remove(asset.id)).statusCode).toBe(204)
+        expect(
+          await database
+            .select({ at: assets.deletedAt })
+            .from(assets)
+            .where(eq(assets.id, asset.id))
+        ).toEqual([deleted])
+        expect((await app.inject({ url: previewUrl, headers })).statusCode).toBe(404)
+        const visible = await app.inject({ url: `${url}/assets`, headers })
+        expect(listAssetsResponseSchema.parse(visible.json()).data).toEqual([])
+        const detail = await app.inject({ url, headers })
+        expect(releaseDetailResponseSchema.parse(detail.json()).assets).toEqual([])
+        expect((await fetch(renewed.url)).status).toBe(200)
+
+        const reuploaded = await app.inject(request)
+        expect(reuploaded.statusCode).toBe(201)
+        const replacement = assetUploadResponseSchema.parse(reuploaded.json()).asset
+        expect(replacement.id).not.toBe(asset.id)
+        const stored = await s3.send(new ListObjectsV2Command({ Bucket: bucket }))
+        expect(stored.Contents?.map(({ Key }) => Key)).toEqual([
+          key,
+          `releases/${release.id}/raw/1/${replacement.id}.png`,
+        ])
+      } finally {
+        const listed = await s3.send(new ListObjectsV2Command({ Bucket: bucket }))
+        for (const { Key } of listed.Contents ?? []) {
+          if (Key) await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key }))
+        }
+        await s3.send(new DeleteBucketCommand({ Bucket: bucket }))
+        s3.destroy()
+      }
+    },
+    25_000
+  )
 })
