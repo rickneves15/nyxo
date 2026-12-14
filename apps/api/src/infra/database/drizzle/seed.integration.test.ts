@@ -12,6 +12,7 @@ import {
 } from '@aws-sdk/client-s3'
 import { Logger } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { catalogChaptersResponseSchema } from '@nyxo/types/http/catalog'
 import { loginResponseSchema } from '@nyxo/types/http/identity'
 import {
   advanceReleaseResponseSchema,
@@ -159,6 +160,22 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       payload: { email, password },
     })
   }
+
+  it('lists the seeded chapters in catalog order for an authenticated operator', async () => {
+    const url = '/v1/catalog/chapters'
+    expect((await app.inject({ url })).statusCode).toBe(401)
+    await runSeed()
+    await runSeed()
+    const { accessToken } = loginResponseSchema.parse((await login()).json())
+    const response = await app.inject({ url, headers: { authorization: `Bearer ${accessToken}` } })
+    expect(response.statusCode).toBe(200)
+    const { data } = catalogChaptersResponseSchema.parse(response.json())
+    expect(data).toHaveLength(50)
+    expect(data.map(({ number }) => number)).toEqual(
+      Array.from({ length: 50 }, (_, index) => String(index + 1))
+    )
+    expect(data[0]?.serie.title).toBe('Shiranui')
+  }, 20_000)
 
   it('allows the seeded operator to sign in as a platform admin', async () => {
     const { stdout } = await runSeed()

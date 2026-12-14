@@ -38,6 +38,7 @@ import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/
 import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
 import { readAuthEnv } from '@/infra/env/env'
 import { S3AssetStorage } from '@/infra/storage/s3-asset-storage'
+import { ListCatalogChaptersController } from './controllers/catalog/list-catalog-chapters.controller'
 import { GetMeController } from './controllers/identity/get-me.controller'
 import { LoginController } from './controllers/identity/login.controller'
 import { LogoutController } from './controllers/identity/logout.controller'
@@ -65,6 +66,7 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
 @Module({
   imports: [DatabaseModule],
   controllers: [
+    ListCatalogChaptersController,
     LoginController,
     RefreshController,
     GetMeController,

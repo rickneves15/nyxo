@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { CatalogChaptersRepository } from '@/domains/catalog/application/repositories/catalog-chapters.repository'
 import { AssetRepository } from '@/domains/production/application/repositories/asset.repository'
 import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
 import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
@@ -9,6 +10,7 @@ import { TeamMembershipRepository } from '@/domains/production/application/repos
 import { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
 import { db } from './drizzle/client'
 import { DrizzleHealthCheck } from './drizzle/drizzle-health-check'
+import { DrizzleCatalogChaptersRepository } from './drizzle/repositories/catalog/drizzle-catalog-chapters.repository'
 import { DrizzleSessionRepository } from './drizzle/repositories/identity/drizzle-session.repository'
 import { DrizzleUserRepository } from './drizzle/repositories/identity/drizzle-user.repository'
 import { DrizzleAssetRepository } from './drizzle/repositories/production/drizzle-asset.repository'
@@ -23,6 +25,10 @@ import { DrizzleWorkflowDefinitionRepository } from './drizzle/repositories/prod
 @Module({
   providers: [
     DrizzleHealthCheck,
+    {
+      provide: CatalogChaptersRepository,
+      useFactory: () => new DrizzleCatalogChaptersRepository(db),
+    },
     { provide: DrizzleUserRepository, useFactory: () => new DrizzleUserRepository(db) },
     { provide: DrizzleSessionRepository, useFactory: () => new DrizzleSessionRepository(db) },
     {
@@ -45,6 +51,7 @@ import { DrizzleWorkflowDefinitionRepository } from './drizzle/repositories/prod
   ],
   exports: [
     DrizzleHealthCheck,
+    CatalogChaptersRepository,
     DrizzleUserRepository,
     DrizzleSessionRepository,
     ChapterReleaseRepository,
