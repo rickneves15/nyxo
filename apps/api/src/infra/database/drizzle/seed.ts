@@ -9,7 +9,7 @@ import { digestRefreshToken } from '@/infra/cryptography/digest-refresh-token'
 import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
 import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
 import { db } from './client'
-import { chapters, type NewChapter, type NewSerie, series } from './schema'
+import { chapters, type NewChapter, type NewSerie, series } from './schema/catalog'
 
 // Stable creator ID for the existing catalog fixture.
 const SEED_CREATOR_ID = '01a26340-d973-7140-904e-f0732a1e55e8'

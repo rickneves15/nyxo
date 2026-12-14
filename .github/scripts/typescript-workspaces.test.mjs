@@ -52,6 +52,7 @@ before(() => {
     'pnpm-workspace.yaml',
     'patches/changesets-format-biome-binary.patch',
     'apps/api/nest-cli.json',
+    'apps/api/tsconfig.build.json',
     'apps/web/next.config.ts',
     'apps/web/src/app/layout.tsx',
     'apps/web/src/app/page.tsx',
@@ -79,7 +80,7 @@ test('the API recreates missing outputs even when its incremental cache is prese
   writeFixture('apps/api/src/index.ts', 'export const ready = true;\n')
   pnpm('--filter', '@nyxo/api', 'run', 'build')
   assertBuildOutput('apps/api/dist/index')
-  assert.ok(existsSync(join(workspace, 'apps/api/dist/tsconfig.tsbuildinfo')))
+  assert.ok(existsSync(join(workspace, 'apps/api/dist/tsconfig.build.tsbuildinfo')))
   for (const extension of buildExtensions) {
     rmSync(join(workspace, `apps/api/dist/index.${extension}`))
   }
@@ -92,23 +93,23 @@ test('the API recreates missing outputs even when its incremental cache is prese
 test('the API can use the public contract export but cannot import old internal modules', (t) => {
   const consumer = 'apps/api/src/consume.ts'
   writeFixture(
-    'packages/types/src/index.ts',
+    'packages/types/src/http/identity.ts',
     "export type Contract = 'ready';\nexport const contract: Contract = 'ready';\n"
   )
   writeFixture(
     consumer,
-    "import { type Contract, contract } from '@nyxo/types';\n" +
+    "import { type Contract, contract } from '@nyxo/types/http/identity';\n" +
       "const status: Contract = contract;\nif (status !== 'ready') throw new Error(status);\n"
   )
   t.after(() => rmSync(join(workspace, consumer)))
 
   pnpm('--filter', '@nyxo/api', 'run', 'typecheck')
   pnpm('--filter', '@nyxo/api...', '--if-present', 'run', 'build')
-  assertBuildOutput('packages/types/dist/index')
+  assertBuildOutput('packages/types/dist/http/identity')
   const publicImport = run(process.execPath, ['apps/api/dist/consume.js'])
   assert.equal(publicImport.status, 0, publicImport.output)
-  assert.ok(!existsSync(join(workspace, 'packages/types/src/index.d.ts')))
-  assert.ok(!existsSync(join(workspace, 'packages/types/src/index.js')))
+  assert.ok(!existsSync(join(workspace, 'packages/types/src/http/identity.d.ts')))
+  assert.ok(!existsSync(join(workspace, 'packages/types/src/http/identity.js')))
 
   // An old build can still have a file on disk. It must not be package-importable.
   writeFixture('packages/types/dist/entities/entity.js', 'exports.Entity = class Entity {};\n')

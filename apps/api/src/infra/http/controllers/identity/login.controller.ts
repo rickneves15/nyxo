@@ -11,7 +11,11 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common'
-import { type LoginRequest, type LoginResponse, loginRequestSchema } from '@nyxo/types'
+import {
+  type LoginRequest,
+  type LoginResponse,
+  loginRequestSchema,
+} from '@nyxo/types/http/identity'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { IdentityService } from '@/domains/identity/application/services/identity.service'
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'

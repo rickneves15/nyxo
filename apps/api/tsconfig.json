@@ -10,6 +10,7 @@
     "customConditions": ["nyxo-source"],
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
+    "types": ["node", "vitest/globals"],
     "paths": {
       "@/*": ["src/*"]
     }

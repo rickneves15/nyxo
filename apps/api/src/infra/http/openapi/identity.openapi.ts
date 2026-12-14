@@ -15,7 +15,7 @@ import {
   loginResponseSchema,
   refreshResponseSchema,
   userPublicSchema,
-} from '@nyxo/types'
+} from '@nyxo/types/http/identity'
 
 type OpenApiSchemaOptions = { target: 'openapi-3.0'; io: 'input' | 'output' }
 

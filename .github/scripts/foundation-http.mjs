@@ -122,18 +122,23 @@ test('the compiled API describes its S1 authentication routes in OpenAPI', {
   assert.equal(response.status, 200)
   const { paths, components } = await response.json()
   const operationIds = Object.fromEntries(
-    Object.entries(paths).map(([path, methods]) => [
-      path,
-      (methods.get ?? methods.post).operationId,
-    ])
+    Object.entries(paths)
+      .filter(([path]) => path.startsWith('/v1/auth/'))
+      .flatMap(([path, methods]) =>
+        Object.entries(methods).map(([method, operation]) => [
+          `${method.toUpperCase()} ${path}`,
+          operation.operationId,
+        ])
+      )
   )
   assert.deepEqual(operationIds, {
-    '/v1/auth/login': 'AuthController_login',
-    '/v1/auth/refresh': 'AuthController_refresh',
-    '/v1/auth/me': 'AuthController_me',
-    '/v1/auth/logout': 'AuthController_logout',
-    '/v1/auth/revoke-all': 'AuthController_revokeAll',
+    'POST /v1/auth/login': 'AuthController_login',
+    'POST /v1/auth/refresh': 'AuthController_refresh',
+    'GET /v1/auth/me': 'AuthController_me',
+    'POST /v1/auth/logout': 'AuthController_logout',
+    'POST /v1/auth/revoke-all': 'AuthController_revokeAll',
   })
+  assert.equal(paths['/v1/health'], undefined)
   const jsonSchema = (message) => message.content['application/json'].schema
   assert.deepEqual(components.securitySchemes.refreshCookie, {
     type: 'apiKey',

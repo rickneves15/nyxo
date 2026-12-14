@@ -1,5 +1,5 @@
 import { Controller, Get, Inject } from '@nestjs/common'
-import type { HealthResponse } from '@nyxo/types'
+import type { HealthResponse } from '@nyxo/types/http/health-response'
 import { SkipBearerAuth } from '@/infra/auth/skip-bearer-auth.decorator'
 import { DrizzleHealthCheck } from '@/infra/database/drizzle/drizzle-health-check'
 

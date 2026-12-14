@@ -4,7 +4,7 @@ import { readDatabaseEnv } from '@/infra/env/env'
 const { DATABASE_URL } = readDatabaseEnv('postgresql://nyxo:nyxo@127.0.0.1:5432/nyxo')
 
 export default defineConfig({
-  schema: './src/infra/database/drizzle/schema/index.ts',
+  schema: './src/infra/database/drizzle/schema/!(*.test).ts',
   out: './drizzle/migrations',
   dialect: 'postgresql',
   dbCredentials: {
