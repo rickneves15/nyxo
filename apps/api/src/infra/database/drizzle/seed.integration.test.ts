@@ -1,8 +1,18 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
+import { Logger } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { loginResponseSchema } from '@nyxo/types/http/identity'
+import {
+  advanceReleaseResponseSchema,
+  createReleaseResponseSchema,
+  createTaskResponseSchema,
+  listReleasesResponseSchema,
+  pilotBoardResponseSchema,
+  releaseDetailResponseSchema,
+  taskProgressResponseSchema,
+} from '@nyxo/types/http/production'
 import { getRounds } from 'bcrypt'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
@@ -11,14 +21,28 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
 import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo'
 import {
+  StageAdvancedEvent,
+  TaskCompletedEvent,
+} from '@/domains/production/enterprise/events/production-progress.events'
+import { ReleaseCreatedEvent } from '@/domains/production/enterprise/events/release-created.event'
+import { TaskCreatedEvent } from '@/domains/production/enterprise/events/task-created.event'
+import {
   PILOT_TEAM_ID,
   PILOT_WORKFLOW_ID,
 } from '@/domains/production/enterprise/pilot-workflow-ids'
 import type { DB } from '@/infra/database/drizzle/client'
 import type { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
 import type { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
+import { chapters } from '@/infra/database/drizzle/schema/catalog'
 import { teamMemberships, teams } from '@/infra/database/drizzle/schema/collaboration'
-import { workflowDefinitions, workflowStages } from '@/infra/database/drizzle/schema/production'
+import {
+  assets,
+  chapterReleases,
+  tasks,
+  workflowDefinitions,
+  workflowStages,
+  workflowStateHistory,
+} from '@/infra/database/drizzle/schema/production'
 import { makeActiveUser } from '@/test/factories/make-user'
 import { drizzleSchema } from './drizzle-schema'
 
@@ -28,6 +52,7 @@ const databaseUrl = process.env.IDENTITY_TEST_DATABASE_URL
 describe.skipIf(!databaseUrl)('database seed', () => {
   const email = 'admin@nyxo.local'
   const password = 'changeme123'
+  const boardUrl = `/v1/teams/${PILOT_TEAM_ID.value}/board`
   const schemaName = `seed_${randomUUID().replaceAll('-', '')}`
   let pool: Pool
   let database: DB
@@ -206,5 +231,564 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       .from(workflowDefinitions)
       .where(eq(workflowDefinitions.id, PILOT_WORKFLOW_ID.value))
     expect(existing).toMatchObject({ teamId: otherTeam.id, name: 'Existing Workflow' })
+  }, 20_000)
+
+  it('creates one Draft ChapterRelease per Team, Chapter and language under concurrent requests', async () => {
+    await runSeed()
+    const signedIn = await login()
+    expect(signedIn.statusCode).toBe(200)
+    const { accessToken, user } = loginResponseSchema.parse(signedIn.json())
+    const headers = { authorization: `Bearer ${accessToken}` }
+    const [chapter] = await database.select({ id: chapters.id }).from(chapters).limit(1)
+    const [draft] = await database
+      .select({ id: workflowStages.id })
+      .from(workflowStages)
+      .where(eq(workflowStages.name, 'Draft'))
+    if (!chapter || !draft) throw new Error('Expected the Chapter and Draft stage to be seeded')
+
+    const log = vi.spyOn(Logger.prototype, 'log')
+    const payload = { chapterId: chapter.id, teamId: PILOT_TEAM_ID.value, language: 'en' }
+    const responses = await Promise.all(
+      ['EN', 'en'].map((language) =>
+        app.inject({
+          method: 'POST',
+          url: '/v1/releases',
+          headers,
+          payload: { ...payload, language },
+        })
+      )
+    )
+    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([201, 409])
+    const created = responses.find(({ statusCode }) => statusCode === 201)
+    const { release } = createReleaseResponseSchema.parse(created?.json())
+    expect(release).toMatchObject({
+      ...payload,
+      status: 'draft',
+      workflowDefinitionId: PILOT_WORKFLOW_ID.value,
+      currentWorkflowStageId: draft.id,
+    })
+    const stored = await database.select().from(chapterReleases)
+    expect(stored).toEqual([
+      expect.objectContaining({ id: release.id, ...payload, createdBy: user.id }),
+    ])
+    expect(await database.select().from(tasks)).toEqual([])
+    const events = log.mock.calls.flatMap(([event]) =>
+      event instanceof ReleaseCreatedEvent ? [event] : []
+    )
+    expect(events).toEqual([
+      expect.objectContaining({
+        eventName: 'production.release.created',
+        aggregateId: expect.objectContaining({ value: release.id }),
+        payload,
+      }),
+    ])
+
+    const otherLanguage = await app.inject({
+      method: 'POST',
+      url: '/v1/releases',
+      headers,
+      payload: { ...payload, language: 'pt' },
+    })
+    expect(otherLanguage.statusCode).toBe(201)
+  }, 20_000)
+
+  it('rejects invalid and unauthorized release requests without writing or publishing', async () => {
+    await runSeed()
+    const signedIn = await login()
+    const { accessToken } = loginResponseSchema.parse(signedIn.json())
+    const headers = { authorization: `Bearer ${accessToken}` }
+    const [chapter] = await database.select({ id: chapters.id }).from(chapters).limit(1)
+    if (!chapter) throw new Error('Expected the Chapter to be seeded')
+
+    const log = vi.spyOn(Logger.prototype, 'log')
+    const payload = { chapterId: chapter.id, teamId: PILOT_TEAM_ID.value, language: 'en' }
+    const request = { method: 'POST', url: '/v1/releases', headers, payload } as const
+
+    const anonymous = await app.inject({ ...request, headers: {} })
+    expect(anonymous.statusCode).toBe(401)
+    const invalid = await app.inject({ ...request, payload: { ...payload, language: 'eng' } })
+    expect(invalid.statusCode).toBe(400)
+    const anotherTeam = await app.inject({
+      ...request,
+      payload: { ...payload, teamId: randomUUID() },
+    })
+    expect(anotherTeam.statusCode).toBe(403)
+    const missingChapter = await app.inject({
+      ...request,
+      payload: { ...payload, chapterId: randomUUID() },
+    })
+    expect(missingChapter.statusCode).toBe(404)
+
+    await database
+      .update(workflowDefinitions)
+      .set({ isActive: false })
+      .where(eq(workflowDefinitions.id, PILOT_WORKFLOW_ID.value))
+    expect((await app.inject(request)).statusCode).toBe(503)
+
+    await database
+      .update(teamMemberships)
+      .set({ status: 'removed' })
+      .where(eq(teamMemberships.teamId, PILOT_TEAM_ID.value))
+    expect((await app.inject(request)).statusCode).toBe(403)
+    expect(await database.select().from(chapterReleases)).toEqual([])
+    expect(log).not.toHaveBeenCalledWith(expect.any(ReleaseCreatedEvent))
+  }, 20_000)
+
+  it('lists and opens only pilot releases with their visible production data', async () => {
+    await runSeed()
+    const { accessToken, user } = loginResponseSchema.parse((await login()).json())
+    const headers = { authorization: `Bearer ${accessToken}` }
+    const [chapter] = await database.select({ id: chapters.id }).from(chapters).limit(1)
+    if (!chapter) throw new Error('Expected the Chapter to be seeded')
+
+    const base = { teamId: PILOT_TEAM_ID.value, chapterId: chapter.id }
+    const { release } = createReleaseResponseSchema.parse(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/v1/releases',
+          headers,
+          payload: { ...base, language: 'en' },
+        })
+      ).json()
+    )
+    const [otherTeam] = await database
+      .insert(teams)
+      .values({ name: 'Existing Team', slug: 'existing-team', createdBy: user.id })
+      .returning({ id: teams.id })
+    if (!otherTeam) throw new Error('Expected the fixture Team to be inserted')
+    const [otherWorkflow] = await database
+      .insert(workflowDefinitions)
+      .values({ teamId: otherTeam.id, name: 'Existing Workflow' })
+      .returning({ id: workflowDefinitions.id })
+    if (!otherWorkflow) throw new Error('Expected the fixture workflow to be inserted')
+
+    const stored = {
+      ...base,
+      workflowDefinitionId: release.workflowDefinitionId,
+      createdBy: user.id,
+    }
+    const older = new Date('2020-01-01T00:00:00.000Z')
+    const [archived, legacy, outside] = await database
+      .insert(chapterReleases)
+      .values([
+        {
+          ...stored,
+          language: 'es',
+          status: 'archived',
+          currentWorkflowStageId: release.currentWorkflowStageId,
+          createdAt: older,
+        },
+        { ...stored, language: 'pt-BR', createdAt: older },
+        { ...stored, language: 'en', teamId: otherTeam.id, workflowDefinitionId: otherWorkflow.id },
+      ])
+      .returning({ id: chapterReleases.id })
+    if (!archived || !legacy || !outside) throw new Error('Expected the fixtures to be inserted')
+    const task = {
+      chapterReleaseId: release.id,
+      workflowStageId: release.currentWorkflowStageId,
+      type: 'Preparation',
+      assignees: [user.id],
+      startPage: 1,
+      endPage: 2,
+      createdBy: user.id,
+    }
+    await database.insert(tasks).values(task)
+    const raw = {
+      chapterReleaseId: release.id,
+      type: 'raw' as const,
+      fileUrl: 'https://example.test/private/raw.png',
+      fileKey: 'private/raw.png',
+      fileSizeBytes: 2048,
+      mimeType: 'image/png',
+      uploadedBy: user.id,
+    }
+    await database.insert(assets).values([{ ...raw, pageNumber: 1 }])
+
+    async function list(query = '') {
+      const response = await app.inject({ url: `/v1/releases${query}`, headers })
+      expect(response.statusCode).toBe(200)
+      return listReleasesResponseSchema.parse(response.json())
+    }
+
+    const all = await list()
+    expect(all.pagination).toEqual({ page: 1, limit: 20, total: 3 })
+    const olderIds = [archived.id, legacy.id].sort().reverse()
+    expect(all.data.map(({ id }) => id)).toEqual([release.id, ...olderIds])
+    const secondPage = await list('?limit=1&page=2')
+    expect(secondPage.pagination).toEqual({ page: 2, limit: 1, total: 3 })
+    expect(secondPage.data.map(({ id }) => id)).toEqual(olderIds.slice(0, 1))
+    expect(await list('?limit=1&page=4')).toEqual({
+      data: [],
+      pagination: { page: 4, limit: 1, total: 3 },
+    })
+    const filtered = await list(`?status=draft&stage=${release.currentWorkflowStageId}`)
+    expect(filtered.data.map(({ id }) => id)).toEqual([release.id])
+    expect(filtered.pagination.total).toBe(1)
+    expect((await list(`?stage=${randomUUID()}`)).pagination.total).toBe(0)
+
+    const board = await app.inject({ url: boardUrl, headers })
+    expect(board.statusCode).toBe(200)
+    const boardIds = pilotBoardResponseSchema
+      .parse(board.json())
+      .columns.flatMap(({ releases }) => releases.map(({ id }) => id))
+    expect(boardIds).toEqual([release.id, archived.id])
+
+    const response = await app.inject({ url: `/v1/releases/${release.id}`, headers })
+    expect(response.statusCode).toBe(200)
+    const detail = releaseDetailResponseSchema.parse(response.json())
+    expect(detail).toMatchObject({
+      release,
+      tasks: [
+        expect.objectContaining({
+          workflowStageId: task.workflowStageId,
+          assignees: task.assignees,
+          startPage: 1,
+          endPage: 2,
+          status: 'todo',
+          priority: 'normal',
+        }),
+      ],
+      assets: [expect.objectContaining({ type: 'raw', pageNumber: 1, mimeType: 'image/png' })],
+      currentStage: {
+        id: release.currentWorkflowStageId,
+        name: 'Draft',
+        order: 0,
+        isQaStage: false,
+      },
+    })
+    expect(response.body).not.toContain('private/raw.png')
+
+    const old = await app.inject({ url: `/v1/releases/${legacy.id}`, headers })
+    expect(old.statusCode).toBe(200)
+    expect(releaseDetailResponseSchema.parse(old.json())).toMatchObject({
+      release: { id: legacy.id, language: 'pt-BR', currentWorkflowStageId: null },
+      tasks: [],
+      assets: [],
+      currentStage: null,
+    })
+
+    for (const id of [outside.id, randomUUID()]) {
+      expect((await app.inject({ url: `/v1/releases/${id}`, headers })).statusCode).toBe(404)
+    }
+    for (const url of [
+      '/v1/releases/not-a-uuid',
+      '/v1/releases?page=0',
+      '/v1/releases?limit=101',
+    ]) {
+      expect((await app.inject({ url, headers })).statusCode).toBe(400)
+    }
+    for (const url of ['/v1/releases', `/v1/releases/${release.id}`]) {
+      expect((await app.inject({ url })).statusCode).toBe(401)
+    }
+    expect((await app.inject({ url: boardUrl })).statusCode).toBe(401)
+    expect((await app.inject({ url: '/v1/teams/invalid/board', headers })).statusCode).toBe(400)
+    expect((await app.inject({ url: `/v1/teams/${otherTeam.id}/board`, headers })).statusCode).toBe(
+      403
+    )
+
+    await database
+      .update(workflowDefinitions)
+      .set({ isActive: false })
+      .where(eq(workflowDefinitions.id, PILOT_WORKFLOW_ID.value))
+    expect((await app.inject({ url: boardUrl, headers })).statusCode).toBe(503)
+
+    await database.update(teamMemberships).set({ teamRole: 'member' })
+    for (const url of ['/v1/releases', `/v1/releases/${release.id}`]) {
+      expect((await app.inject({ url, headers })).statusCode).toBe(403)
+    }
+    expect((await app.inject({ url: boardUrl, headers })).statusCode).toBe(403)
+  }, 20_000)
+
+  it('creates self-assigned todo tasks without advancing the release', async () => {
+    await runSeed()
+    const { accessToken, user } = loginResponseSchema.parse((await login()).json())
+    const headers = { authorization: `Bearer ${accessToken}` }
+    const [chapter] = await database.select({ id: chapters.id }).from(chapters).limit(1)
+    const [translation] = await database
+      .select({ id: workflowStages.id })
+      .from(workflowStages)
+      .where(eq(workflowStages.name, 'Translation'))
+    if (!chapter || !translation)
+      throw new Error('Expected the Chapter and Translation stage to be seeded')
+
+    const { release } = createReleaseResponseSchema.parse(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/v1/releases',
+          headers,
+          payload: { teamId: PILOT_TEAM_ID.value, chapterId: chapter.id, language: 'en' },
+        })
+      ).json()
+    )
+
+    const [otherTeam] = await database
+      .insert(teams)
+      .values({ name: 'Other team', slug: 'other-team', createdBy: user.id })
+      .returning({ id: teams.id })
+    if (!otherTeam) throw new Error('Expected the other Team to be inserted')
+    const [otherWorkflow] = await database
+      .insert(workflowDefinitions)
+      .values({ teamId: otherTeam.id, name: 'Other workflow' })
+      .returning({ id: workflowDefinitions.id })
+    if (!otherWorkflow) throw new Error('Expected the other workflow to be inserted')
+    const [otherStage] = await database
+      .insert(workflowStages)
+      .values({ workflowDefinitionId: otherWorkflow.id, name: 'Translation', order: 1 })
+      .returning({ id: workflowStages.id })
+    const [otherRelease] = await database
+      .insert(chapterReleases)
+      .values({
+        teamId: otherTeam.id,
+        chapterId: chapter.id,
+        workflowDefinitionId: otherWorkflow.id,
+        language: 'en',
+        createdBy: user.id,
+      })
+      .returning({ id: chapterReleases.id })
+    if (!otherStage || !otherRelease) throw new Error('Expected the other stage and release')
+
+    const log = vi.spyOn(Logger.prototype, 'log')
+    const payload = { workflowStageId: translation.id }
+    const request = {
+      method: 'POST',
+      url: `/v1/releases/${release.id}/tasks`,
+      headers,
+      payload,
+    } as const
+    for (const [override, status] of [
+      [{ headers: {} }, 401],
+      [{ payload: { ...payload, assigneeId: randomUUID() } }, 403],
+      [{ payload: { ...payload, pageRange: '10-1' } }, 400],
+      [{ payload: { ...payload, pageRange: '0-1' } }, 400],
+      [{ payload: { ...payload, pageRange: '1-2147483648' } }, 400],
+      [{ payload: { workflowStageId: otherStage.id } }, 422],
+      [{ payload: { workflowStageId: randomUUID() } }, 422],
+      [
+        {
+          url: `/v1/releases/${otherRelease.id}/tasks`,
+          payload: { workflowStageId: otherStage.id },
+        },
+        404,
+      ],
+    ] as const) {
+      expect((await app.inject({ ...request, ...override })).statusCode).toBe(status)
+    }
+    expect(await database.select().from(tasks)).toEqual([])
+    expect(log).not.toHaveBeenCalledWith(expect.any(TaskCreatedEvent))
+
+    const response = await app.inject({
+      ...request,
+      payload: { ...payload, assigneeId: user.id, pageRange: '1-10', priority: 'high' },
+    })
+    expect(response.statusCode).toBe(201)
+    const { task } = createTaskResponseSchema.parse(response.json())
+    expect(task).toMatchObject({
+      ...payload,
+      type: 'translation',
+      assignees: [user.id],
+      startPage: 1,
+      endPage: 10,
+      status: 'todo',
+      priority: 'high',
+    })
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventName: 'production.task.created',
+        payload: {
+          chapterReleaseId: release.id,
+          workflowStageId: translation.id,
+          assigneeId: user.id,
+        },
+      })
+    )
+
+    const defaultsResponse = await app.inject(request)
+    expect(defaultsResponse.statusCode).toBe(201)
+    const defaults = createTaskResponseSchema.parse(defaultsResponse.json()).task
+    expect(defaults).toMatchObject({
+      assignees: [user.id],
+      startPage: null,
+      endPage: null,
+      priority: 'normal',
+    })
+    expect(await database.select().from(tasks).where(eq(tasks.id, task.id))).toEqual([
+      expect.objectContaining({ chapterReleaseId: release.id, createdBy: user.id }),
+    ])
+    const detail = releaseDetailResponseSchema.parse(
+      (await app.inject({ url: `/v1/releases/${release.id}`, headers })).json()
+    )
+    expect(detail.release).toEqual(release)
+    expect(detail.tasks).toEqual([task, defaults])
+
+    await database.update(teamMemberships).set({ teamRole: 'member' })
+    expect((await app.inject(request)).statusCode).toBe(403)
+    expect(await database.$count(tasks)).toBe(2)
+  }, 20_000)
+
+  it('advances once on the last task and stops in QA until approval', async () => {
+    await runSeed()
+    const { accessToken, user } = loginResponseSchema.parse((await login()).json())
+    const headers = { authorization: `Bearer ${accessToken}` }
+    const [chapter] = await database.select({ id: chapters.id }).from(chapters).limit(1)
+    const stages = await database.select().from(workflowStages).orderBy(workflowStages.order)
+    const [, translation, cleaning, typesetting, qa, approved] = stages
+    if (!chapter || !translation || !cleaning || !typesetting || !qa || !approved) {
+      throw new Error('Expected the fixed pilot workflow and Chapter to be seeded')
+    }
+
+    async function readBoard() {
+      const response = await app.inject({ url: boardUrl, headers })
+      expect(response.statusCode).toBe(200)
+      return pilotBoardResponseSchema.parse(response.json()).columns
+    }
+    const empty = await readBoard()
+    expect(empty.map(({ name }) => name)).toEqual([
+      'Draft',
+      'Translation',
+      'Cleaning',
+      'Typesetting',
+      'QA',
+      'Approved',
+      'Published',
+    ])
+    expect(empty.map(({ order }) => order)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(empty.every(({ releases }) => releases.length === 0)).toBe(true)
+
+    const { release } = createReleaseResponseSchema.parse(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/v1/releases',
+          headers,
+          payload: { teamId: PILOT_TEAM_ID.value, chapterId: chapter.id, language: 'en' },
+        })
+      ).json()
+    )
+
+    const releaseUrl = `/v1/releases/${release.id}`
+    async function expectCardAt(stageId: string) {
+      const positions = (await readBoard()).flatMap((column) =>
+        column.releases.map((card) => ({ releaseId: card.id, stageId: column.stageId }))
+      )
+      expect(positions).toEqual([{ releaseId: release.id, stageId }])
+    }
+    await expectCardAt(release.currentWorkflowStageId)
+
+    async function createTask(workflowStageId: string) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `${releaseUrl}/tasks`,
+        headers,
+        payload: { workflowStageId },
+      })
+      expect(response.statusCode).toBe(201)
+      return createTaskResponseSchema.parse(response.json()).task.id
+    }
+    const first = await createTask(translation.id)
+    const second = await createTask(translation.id)
+    const cleaningTasks = [await createTask(cleaning.id), await createTask(cleaning.id)]
+    const typesettingTask = await createTask(typesetting.id)
+    const review = await createTask(qa.id)
+    const change = (id: string, action: 'start' | 'complete') =>
+      app.inject({ method: 'PATCH', url: `/v1/tasks/${id}/${action}`, headers })
+    const advance = (targetStageId: string) =>
+      app.inject({
+        method: 'POST',
+        url: `${releaseUrl}/advance`,
+        headers,
+        payload: { targetStageId },
+      })
+    async function readRelease() {
+      const response = await app.inject({ url: releaseUrl, headers })
+      expect(response.statusCode).toBe(200)
+      return releaseDetailResponseSchema.parse(response.json()).release
+    }
+
+    const log = vi.spyOn(Logger.prototype, 'log')
+    expect((await change(first, 'start')).statusCode).toBe(409)
+    expect((await advance(cleaning.id)).statusCode).toBe(409)
+    const firstAdvance = await advance(translation.id)
+    expect(firstAdvance.statusCode).toBe(200)
+    expect(advanceReleaseResponseSchema.parse(firstAdvance.json()).release.status).toBe(
+      'in_progress'
+    )
+    expect((await advance(cleaning.id)).statusCode).toBe(409)
+    expect((await change(first, 'complete')).statusCode).toBe(409)
+
+    const started = await change(first, 'start')
+    expect(started.statusCode).toBe(200)
+    expect(taskProgressResponseSchema.parse(started.json()).task.status).toBe('in_progress')
+    expect((await change(second, 'start')).statusCode).toBe(200)
+    expect((await change(first, 'complete')).statusCode).toBe(200)
+    expect((await readRelease()).currentWorkflowStageId).toBe(translation.id)
+    await expectCardAt(translation.id)
+
+    const retries = await Promise.all([change(second, 'complete'), change(second, 'complete')])
+    expect(retries.map(({ statusCode }) => statusCode)).toEqual([200, 200])
+    expect(retries[0].json()).toEqual(retries[1].json())
+    expect((await readRelease()).currentWorkflowStageId).toBe(cleaning.id)
+    await expectCardAt(cleaning.id)
+    const pastStage = await app.inject({
+      method: 'POST',
+      url: `${releaseUrl}/tasks`,
+      headers,
+      payload: { workflowStageId: translation.id },
+    })
+    expect(pastStage.statusCode).toBe(409)
+
+    for (const id of cleaningTasks) expect((await change(id, 'start')).statusCode).toBe(200)
+    const completed = await Promise.all(cleaningTasks.map((id) => change(id, 'complete')))
+    expect(completed.map(({ statusCode }) => statusCode)).toEqual([200, 200])
+    expect((await readRelease()).currentWorkflowStageId).toBe(typesetting.id)
+
+    expect((await change(typesettingTask, 'start')).statusCode).toBe(200)
+    await pool.query(`
+      ALTER TABLE ${schemaName}.workflow_state_history
+      ADD CONSTRAINT reject_automatic_history CHECK (reason IS NULL)
+      NOT VALID
+    `)
+    expect((await change(typesettingTask, 'complete')).statusCode).toBe(500)
+    const [afterRollback] = await database.select().from(tasks).where(eq(tasks.id, typesettingTask))
+    expect(afterRollback).toMatchObject({ status: 'in_progress', completedAt: null })
+    expect((await readRelease()).currentWorkflowStageId).toBe(typesetting.id)
+    await pool.query(
+      `ALTER TABLE ${schemaName}.workflow_state_history DROP CONSTRAINT reject_automatic_history`
+    )
+
+    expect((await change(typesettingTask, 'complete')).statusCode).toBe(200)
+    expect(await readRelease()).toMatchObject({
+      currentWorkflowStageId: qa.id,
+      status: 'in_review',
+    })
+    expect((await change(review, 'start')).statusCode).toBe(200)
+    expect((await change(review, 'complete')).statusCode).toBe(200)
+    expect((await advance(approved.id)).statusCode).toBe(409)
+    expect(await readRelease()).toMatchObject({
+      currentWorkflowStageId: qa.id,
+      status: 'in_review',
+    })
+    await expectCardAt(qa.id)
+
+    const history = await database
+      .select()
+      .from(workflowStateHistory)
+      .where(eq(workflowStateHistory.chapterReleaseId, release.id))
+    expect(history).toHaveLength(4)
+    expect(history).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          fromStageId: translation.id,
+          toStageId: cleaning.id,
+          transitionedBy: user.id,
+        }),
+        expect.objectContaining({ fromStageId: cleaning.id, toStageId: typesetting.id }),
+        expect.objectContaining({ fromStageId: typesetting.id, toStageId: qa.id }),
+      ])
+    )
+    const events = log.mock.calls.map(([event]) => event)
+    expect(events.filter((event) => event instanceof TaskCompletedEvent)).toHaveLength(6)
+    expect(events.filter((event) => event instanceof StageAdvancedEvent)).toHaveLength(4)
   }, 20_000)
 })

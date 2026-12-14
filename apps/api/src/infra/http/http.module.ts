@@ -8,6 +8,20 @@ import { LoginUseCase } from '@/domains/identity/application/use-cases/login.use
 import { LogoutUseCase } from '@/domains/identity/application/use-cases/logout.use-case'
 import { RefreshUseCase } from '@/domains/identity/application/use-cases/refresh.use-case'
 import { RevokeSessionUseCase } from '@/domains/identity/application/use-cases/revoke-session.use-case'
+import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
+import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
+import { ReleaseQueries } from '@/domains/production/application/repositories/release-queries'
+import { TaskRepository } from '@/domains/production/application/repositories/task.repository'
+import { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
+import { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
+import { PilotProgressService } from '@/domains/production/application/services/pilot-progress.service'
+import { PilotReleaseQueryService } from '@/domains/production/application/services/pilot-release-query.service'
+import { CreateReleaseUseCase } from '@/domains/production/application/use-cases/create-release.use-case'
+import { CreateTaskUseCase } from '@/domains/production/application/use-cases/create-task.use-case'
+import type {
+  StageAdvancedEvent,
+  TaskCompletedEvent,
+} from '@/domains/production/enterprise/events/production-progress.events'
 import { digestRefreshToken } from '@/infra/cryptography/digest-refresh-token'
 import { issueTokenPair } from '@/infra/cryptography/jwt'
 import { DatabaseModule } from '@/infra/database/database.module'
@@ -19,6 +33,14 @@ import { LoginController } from './controllers/identity/login.controller'
 import { LogoutController } from './controllers/identity/logout.controller'
 import { RefreshController } from './controllers/identity/refresh.controller'
 import { RevokeAllController } from './controllers/identity/revoke-all.controller'
+import { AdvanceReleaseController } from './controllers/production/advance-release.controller'
+import { CompleteTaskController } from './controllers/production/complete-task.controller'
+import { CreateReleaseController } from './controllers/production/create-release.controller'
+import { CreateTaskController } from './controllers/production/create-task.controller'
+import { GetPilotBoardController } from './controllers/production/get-pilot-board.controller'
+import { GetReleaseController } from './controllers/production/get-release.controller'
+import { ListReleasesController } from './controllers/production/list-releases.controller'
+import { StartTaskController } from './controllers/production/start-task.controller'
 
 @Module({
   imports: [DatabaseModule],
@@ -28,6 +50,14 @@ import { RevokeAllController } from './controllers/identity/revoke-all.controlle
     GetMeController,
     LogoutController,
     RevokeAllController,
+    CreateReleaseController,
+    ListReleasesController,
+    GetReleaseController,
+    GetPilotBoardController,
+    CreateTaskController,
+    StartTaskController,
+    CompleteTaskController,
+    AdvanceReleaseController,
   ],
   providers: [
     {
@@ -101,6 +131,62 @@ import { RevokeAllController } from './controllers/identity/revoke-all.controlle
         revokeSession: RevokeSessionUseCase,
         getMe: GetMeUseCase
       ) => new IdentityService({ login, refresh, logout, revokeSession, getMe }),
+    },
+    {
+      provide: CreateReleaseUseCase,
+      inject: [ChapterReleaseRepository, TeamMembershipRepository, WorkflowDefinitionRepository],
+      useFactory: (
+        releases: ChapterReleaseRepository,
+        memberships: TeamMembershipRepository,
+        workflows: WorkflowDefinitionRepository
+      ) => {
+        const logger = new Logger(CreateReleaseUseCase.name)
+        return new CreateReleaseUseCase(releases, memberships, workflows, (event) => {
+          try {
+            logger.log(event)
+          } catch (error) {
+            logger.error('Production event delivery failed', error)
+          }
+        })
+      },
+    },
+    {
+      provide: CreateTaskUseCase,
+      inject: [TaskRepository, TeamMembershipRepository],
+      useFactory: (tasks: TaskRepository, memberships: TeamMembershipRepository) => {
+        const logger = new Logger(CreateTaskUseCase.name)
+        return new CreateTaskUseCase(tasks, memberships, (event) => {
+          try {
+            logger.log(event)
+          } catch (error) {
+            logger.error('Production event delivery failed', error)
+          }
+        })
+      },
+    },
+    {
+      provide: PilotProgressService,
+      inject: [PilotProgressRepository, TeamMembershipRepository],
+      useFactory: (progress: PilotProgressRepository, memberships: TeamMembershipRepository) => {
+        const logger = new Logger(PilotProgressService.name)
+        return new PilotProgressService(
+          progress,
+          memberships,
+          (event: TaskCompletedEvent | StageAdvancedEvent) => {
+            try {
+              logger.log(event)
+            } catch (error) {
+              logger.error('Production event delivery failed', error)
+            }
+          }
+        )
+      },
+    },
+    {
+      provide: PilotReleaseQueryService,
+      inject: [ReleaseQueries, TeamMembershipRepository],
+      useFactory: (queries: ReleaseQueries, memberships: TeamMembershipRepository) =>
+        new PilotReleaseQueryService(queries, memberships),
     },
   ],
 })

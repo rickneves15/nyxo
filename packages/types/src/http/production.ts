@@ -1,0 +1,166 @@
+import { z } from 'zod'
+
+export const createReleaseBodySchema = z.object({
+  chapterId: z.uuid(),
+  teamId: z.uuid(),
+  language: z.string().regex(/^[A-Za-z]{2}$/),
+})
+
+export type CreateReleaseBody = z.infer<typeof createReleaseBodySchema>
+
+const releaseStatusSchema = z.enum([
+  'draft',
+  'in_progress',
+  'in_review',
+  'approved',
+  'published',
+  'archived',
+])
+
+const releaseSummarySchema = z.object({
+  id: z.uuid(),
+  chapterId: z.uuid(),
+  teamId: z.uuid(),
+  language: z.string(),
+  status: releaseStatusSchema,
+  workflowDefinitionId: z.uuid(),
+  currentWorkflowStageId: z.uuid().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+})
+
+export const pilotBoardResponseSchema = z.object({
+  columns: z
+    .array(
+      z.object({
+        stageId: z.uuid(),
+        name: z.string(),
+        order: z.number().int().nonnegative(),
+        releases: z.array(releaseSummarySchema),
+      })
+    )
+    .length(7),
+})
+
+export type PilotBoardResponse = z.infer<typeof pilotBoardResponseSchema>
+
+export const createReleaseResponseSchema = z.object({
+  release: releaseSummarySchema.extend({
+    id: z.uuidv7(),
+    language: z.string().regex(/^[a-z]{2}$/),
+    status: z.literal('draft'),
+    currentWorkflowStageId: z.uuid(),
+  }),
+})
+
+export type CreateReleaseResponse = z.infer<typeof createReleaseResponseSchema>
+
+export const listReleasesQuerySchema = z.object({
+  status: releaseStatusSchema.optional(),
+  stage: z.uuid().optional(),
+  page: z
+    .string()
+    .regex(/^[0-9]+$/)
+    .pipe(z.coerce.number<string>().int().min(1).max(2147483647))
+    .default(1),
+  limit: z
+    .string()
+    .regex(/^[0-9]+$/)
+    .pipe(z.coerce.number<string>().int().min(1).max(100))
+    .default(20),
+})
+
+export type ListReleasesQuery = z.infer<typeof listReleasesQuerySchema>
+
+export const listReleasesResponseSchema = z.object({
+  data: z.array(releaseSummarySchema),
+  pagination: z.object({
+    page: z.number().int().positive(),
+    limit: z.number().int().positive(),
+    total: z.number().int().nonnegative(),
+  }),
+})
+
+export type ListReleasesResponse = z.infer<typeof listReleasesResponseSchema>
+
+export const releaseIdParamsSchema = z.object({ id: z.uuid() })
+
+export type ReleaseIdParams = z.infer<typeof releaseIdParamsSchema>
+
+const taskSummarySchema = z.object({
+  id: z.uuid(),
+  workflowStageId: z.uuid(),
+  type: z.string(),
+  assignees: z.array(z.uuid()),
+  startPage: z.number().int().nullable(),
+  endPage: z.number().int().nullable(),
+  status: z.enum(['todo', 'in_progress', 'done', 'reopened', 'cancelled']),
+  priority: z.enum(['low', 'normal', 'high', 'urgent']),
+})
+
+const assetTypeSchema = z.enum(['raw', 'cleaned', 'redraw', 'translated_text', 'typeset', 'final'])
+const assetSummarySchema = z.object({
+  id: z.uuid(),
+  type: assetTypeSchema,
+  pageNumber: z.number().int(),
+  fileSizeBytes: z.number().int(),
+  mimeType: z.string(),
+  width: z.number().int().nullable(),
+  height: z.number().int().nullable(),
+  uploadedAt: z.iso.datetime(),
+})
+
+export const releaseDetailResponseSchema = z.object({
+  release: releaseSummarySchema,
+  tasks: z.array(taskSummarySchema),
+  assets: z.array(assetSummarySchema),
+  currentStage: z
+    .object({
+      id: z.uuid(),
+      name: z.string(),
+      order: z.number().int(),
+      isQaStage: z.boolean(),
+    })
+    .nullable(),
+})
+
+export type ReleaseDetailResponse = z.infer<typeof releaseDetailResponseSchema>
+
+export const createTaskParamsSchema = z.object({ releaseId: z.uuid() })
+export type CreateTaskParams = z.infer<typeof createTaskParamsSchema>
+
+export const createTaskBodySchema = z.object({
+  workflowStageId: z.uuid(),
+  assigneeId: z.uuid().optional().describe('Defaults to the authenticated operator'),
+  pageRange: z.string().max(21).optional().describe('Inclusive range, e.g. 1-10'),
+  priority: z.enum(['low', 'normal', 'high']).optional().describe('Defaults to normal'),
+})
+export type CreateTaskBody = z.infer<typeof createTaskBodySchema>
+
+export const createTaskResponseSchema = z.object({
+  task: taskSummarySchema.extend({
+    id: z.uuidv7(),
+    assignees: z.array(z.uuid()).length(1),
+    status: z.literal('todo'),
+    priority: z.enum(['low', 'normal', 'high']),
+  }),
+})
+export type CreateTaskResponse = z.infer<typeof createTaskResponseSchema>
+
+export const taskIdParamsSchema = z.object({ id: z.uuid() })
+export type TaskIdParams = z.infer<typeof taskIdParamsSchema>
+
+export const taskProgressResponseSchema = z.object({ task: taskSummarySchema })
+export type TaskProgressResponse = z.infer<typeof taskProgressResponseSchema>
+
+export const advanceReleaseBodySchema = z.object({ targetStageId: z.uuid() })
+export type AdvanceReleaseBody = z.infer<typeof advanceReleaseBodySchema>
+
+export const advanceReleaseResponseSchema = z.object({ release: releaseSummarySchema })
+export type AdvanceReleaseResponse = z.infer<typeof advanceReleaseResponseSchema>
+
+export const teamIdParamsSchema = z.object({
+  teamId: z.uuid(),
+})
+
+export type TeamIdParams = z.infer<typeof teamIdParamsSchema>

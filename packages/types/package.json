@@ -11,6 +11,11 @@
       "nyxo-source": "./src/http/identity.ts",
       "types": "./dist/http/identity.d.ts",
       "default": "./dist/http/identity.js"
+    },
+    "./http/production": {
+      "nyxo-source": "./src/http/production.ts",
+      "types": "./dist/http/production.d.ts",
+      "default": "./dist/http/production.js"
     }
   },
   "scripts": {
