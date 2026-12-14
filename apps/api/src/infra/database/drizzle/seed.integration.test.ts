@@ -22,6 +22,9 @@ import {
   listAssetsResponseSchema,
   listReleasesResponseSchema,
   pilotBoardResponseSchema,
+  privateChapterResponseSchema,
+  privatePublicationResponseSchema,
+  publishReleaseResponseSchema,
   qaReviewResponseSchema,
   releaseDetailResponseSchema,
   taskProgressResponseSchema,
@@ -40,6 +43,7 @@ import {
   TaskCompletedEvent,
 } from '@/domains/production/enterprise/events/production-progress.events'
 import { ReleaseCreatedEvent } from '@/domains/production/enterprise/events/release-created.event'
+import { ReleasePublishedEvent } from '@/domains/production/enterprise/events/release-published.event'
 import { TaskCreatedEvent } from '@/domains/production/enterprise/events/task-created.event'
 import {
   PILOT_TEAM_ID,
@@ -53,6 +57,7 @@ import { teamMemberships, teams } from '@/infra/database/drizzle/schema/collabor
 import {
   assets,
   chapterReleases,
+  publications,
   qaReviews,
   tasks,
   workflowDefinitions,
@@ -115,6 +120,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       CREATE TABLE ${schemaName}.assets (LIKE public.assets INCLUDING ALL);
       CREATE TABLE ${schemaName}.workflow_state_history (LIKE public.workflow_state_history INCLUDING ALL);
       CREATE TABLE ${schemaName}.qa_reviews (LIKE public.qa_reviews INCLUDING ALL);
+      CREATE TABLE ${schemaName}.publications (LIKE public.publications INCLUDING ALL);
       ALTER TABLE ${schemaName}.chapter_releases
         ADD FOREIGN KEY (chapter_id) REFERENCES ${schemaName}.chapters(id),
         ADD FOREIGN KEY (team_id) REFERENCES ${schemaName}.teams(id),
@@ -829,6 +835,31 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     return { url: `/v1/releases/${release.id}`, releaseId: release.id, userId: user.id, headers }
   }
 
+  async function approvePilotRelease(url: string, headers: { authorization: string }) {
+    const stages = await database
+      .select({ id: workflowStages.id })
+      .from(workflowStages)
+      .where(eq(workflowStages.workflowDefinitionId, PILOT_WORKFLOW_ID.value))
+      .orderBy(workflowStages.order)
+    expect(stages).toHaveLength(7)
+    for (const { id } of stages.slice(1, 5)) {
+      const moved = await app.inject({
+        method: 'POST',
+        url: `${url}/advance`,
+        headers,
+        payload: { targetStageId: id },
+      })
+      expect(moved.statusCode).toBe(200)
+    }
+    const approved = await app.inject({
+      method: 'POST',
+      url: `${url}/qa/approve`,
+      headers,
+      payload: { notes: 'The final production review is complete.' },
+    })
+    expect(approved.statusCode).toBe(200)
+  }
+
   async function imageBody(
     bytes: Uint8Array,
     mimeType = 'image/png',
@@ -1034,6 +1065,52 @@ describe.skipIf(!databaseUrl)('database seed', () => {
           key,
           `releases/${release.id}/raw/1/${replacement.id}.png`,
         ])
+
+        async function uploadFinal(pageNumber: string) {
+          const data = await imageBody(bytes, 'image/png', pageNumber, 'final')
+          const response = await app.inject({
+            ...request,
+            headers: { ...headers, 'content-type': data.contentType },
+            payload: data.payload,
+          })
+          expect(response.statusCode).toBe(201)
+          return assetUploadResponseSchema.parse(response.json()).asset
+        }
+        const finalSecond = await uploadFinal('2')
+        const finalFirst = await uploadFinal('1')
+        const removedFinal = await uploadFinal('3')
+        expect((await remove(removedFinal.id)).statusCode).toBe(204)
+
+        await approvePilotRelease(url, headers)
+        expect((await remove(replacement.id)).statusCode).toBe(409)
+        expect((await app.inject(request)).json()).toMatchObject({
+          statusCode: 409,
+          message: 'Assets cannot be changed in this release status',
+        })
+        expect(
+          (await app.inject({ method: 'POST', url: `${url}/publish`, headers })).statusCode
+        ).toBe(200)
+        const publication = await app.inject({ url: `${url}/publication`, headers })
+        expect(publication.statusCode).toBe(200)
+        const { pages } = privatePublicationResponseSchema.parse(publication.json())
+        expect(pages.map(({ id, pageNumber }) => ({ id, pageNumber }))).toEqual([
+          { id: finalFirst.id, pageNumber: 1 },
+          { id: finalSecond.id, pageNumber: 2 },
+        ])
+        expect(pages.map(({ width, height }) => ({ width, height }))).toEqual([
+          { width: 800, height: 1000 },
+          { width: 800, height: 1000 },
+        ])
+        for (const { url } of pages) {
+          const page = await fetch(url)
+          expect(page.status).toBe(200)
+          expect(Buffer.from(await page.arrayBuffer())).toEqual(bytes)
+        }
+        const reader = await app.inject({ url: `/v1/chapter/${release.id}`, headers })
+        expect(reader.statusCode).toBe(200)
+        expect(privateChapterResponseSchema.parse(reader.json()).pages.map(({ id }) => id)).toEqual(
+          [finalFirst.id, finalSecond.id]
+        )
       } finally {
         const listed = await s3.send(new ListObjectsV2Command({ Bucket: bucket }))
         for (const { Key } of listed.Contents ?? []) {
@@ -1177,5 +1254,118 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       event instanceof QaDecisionRecordedEvent ? [event.eventName] : []
     )
     expect(events).toEqual(['production.release.rejected', 'production.release.approved'])
+  }, 20_000)
+
+  it('commits one private publication and restricts reads to its publisher', async () => {
+    const { url, releaseId, userId, headers } = await preparePilotRelease()
+    const readerUrl = `/v1/chapter/${releaseId}`
+    const publish = () => app.inject({ method: 'POST', url: `${url}/publish`, headers })
+    expect((await app.inject({ url: readerUrl, headers })).statusCode).toBe(404)
+    expect((await publish()).statusCode).toBe(409)
+    expect(await database.$count(publications)).toBe(0)
+    await approvePilotRelease(url, headers)
+    await database
+      .update(chapterReleases)
+      .set({ readingLayoutOverride: 'western' })
+      .where(eq(chapterReleases.id, releaseId))
+
+    const log = vi.spyOn(Logger.prototype, 'log')
+    await pool.query(`
+      ALTER TABLE ${schemaName}.workflow_state_history
+      ADD CONSTRAINT reject_publish_history CHECK (reason IS DISTINCT FROM 'published')
+    `)
+    expect((await publish()).statusCode).toBe(500)
+    expect(await database.$count(publications)).toBe(0)
+    const [afterRollback] = await database
+      .select()
+      .from(chapterReleases)
+      .where(eq(chapterReleases.id, releaseId))
+    expect(afterRollback?.status).toBe('approved')
+    await pool.query(
+      `ALTER TABLE ${schemaName}.workflow_state_history DROP CONSTRAINT reject_publish_history`
+    )
+
+    const responses = await Promise.all([publish(), publish()])
+    expect(responses.map(({ statusCode }) => statusCode)).toEqual([200, 200])
+    const { publication } = publishReleaseResponseSchema.parse(responses[0].json())
+    expect(responses[1].json()).toEqual({ publication })
+    expect(publication).toMatchObject({
+      chapterReleaseId: releaseId,
+      visibility: 'private',
+      status: 'live',
+    })
+    const rows = await database
+      .select()
+      .from(publications)
+      .where(eq(publications.chapterReleaseId, releaseId))
+    expect(rows).toEqual([expect.objectContaining({ id: publication.id, publishedBy: userId })])
+    const [publishedStage] = await database
+      .select()
+      .from(workflowStages)
+      .where(eq(workflowStages.name, 'Published'))
+    expect(
+      await database
+        .select()
+        .from(workflowStateHistory)
+        .where(eq(workflowStateHistory.reason, 'published'))
+    ).toEqual([expect.objectContaining({ toStageId: publishedStage?.id, transitionedBy: userId })])
+    const releaseDetail = await app.inject({ url, headers })
+    expect(releaseDetailResponseSchema.parse(releaseDetail.json()).release).toMatchObject({
+      status: 'published',
+      currentWorkflowStageId: publishedStage?.id,
+    })
+    expect(log.mock.calls.filter(([event]) => event instanceof ReleasePublishedEvent)).toHaveLength(
+      1
+    )
+
+    const reader = await app.inject({ url: readerUrl, headers })
+    expect(reader.statusCode).toBe(200)
+    expect(reader.headers['cache-control']).toBe('no-store')
+    expect(privateChapterResponseSchema.parse(reader.json())).toMatchObject({
+      publication,
+      readingLayout: 'western',
+      pages: [],
+    })
+    expect((await app.inject({ url: readerUrl })).statusCode).toBe(401)
+
+    const outsider = await makeActiveUser({
+      passwordHash: await PasswordHash.createFromPlain(password),
+    })
+    await users.save(outsider)
+    const loggedIn = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/login',
+      payload: { email: outsider.email.value, password },
+    })
+    const otherHeaders = {
+      authorization: `Bearer ${loginResponseSchema.parse(loggedIn.json()).accessToken}`,
+    }
+    expect((await app.inject({ url: readerUrl, headers: otherHeaders })).statusCode).toBe(404)
+    await database.insert(teamMemberships).values({
+      teamId: PILOT_TEAM_ID.value,
+      userId: outsider.id.value,
+      teamRole: 'team_admin',
+    })
+    expect((await app.inject({ url: readerUrl, headers: otherHeaders })).statusCode).toBe(404)
+    expect(
+      (await app.inject({ url: `${url}/publication`, headers: otherHeaders })).statusCode
+    ).toBe(404)
+    const [asset] = await database
+      .insert(assets)
+      .values({
+        chapterReleaseId: releaseId,
+        type: 'final',
+        pageNumber: 1,
+        fileUrl: 's3://fixture/final-page.png',
+        fileKey: 'fixture/final-page.png',
+        fileSizeBytes: 1,
+        mimeType: 'image/png',
+        uploadedBy: userId,
+      })
+      .returning({ id: assets.id })
+    if (!asset) throw new Error('Expected the fixture asset')
+    expect(
+      (await app.inject({ url: `/v1/assets/${asset.id}/url`, headers: otherHeaders })).statusCode
+    ).toBe(404)
   }, 20_000)
 })

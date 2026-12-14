@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
   AssetFilters,
@@ -12,7 +12,8 @@ import {
   toAssetSummary,
   toDrizzleAsset,
 } from '@/infra/database/drizzle/mappers/production/drizzle-asset.mapper'
-import { assets, chapterReleases } from '@/infra/database/drizzle/schema/production'
+import { assets, chapterReleases, publications } from '@/infra/database/drizzle/schema/production'
+import type { Transaction } from './drizzle-pilot-release-transitions'
 
 const activeAsset = isNull(assets.deletedAt)
 
@@ -21,8 +22,9 @@ export class DrizzleAssetRepository implements AssetRepository {
 
   async findReleaseStatus(teamId: UniqueEntityID, releaseId: UniqueEntityID) {
     const [release] = await this.database
-      .select({ status: chapterReleases.status })
+      .select({ status: chapterReleases.status, publisherId: publications.publishedBy })
       .from(chapterReleases)
+      .leftJoin(publications, eq(publications.chapterReleaseId, chapterReleases.id))
       .where(and(eq(chapterReleases.id, releaseId.value), eq(chapterReleases.teamId, teamId.value)))
     return release ?? null
   }
@@ -40,7 +42,8 @@ export class DrizzleAssetRepository implements AssetRepository {
         )
         .for('no key update')
       if (!release) return 'not-found'
-      if (!canEditReleaseAssets(release.status)) return 'locked'
+      const publisherId = await this.findPublisher(transaction, release.id)
+      if (publisherId || !canEditReleaseAssets(release.status)) return 'locked'
 
       const [inserted] = await transaction
         .insert(assets)
@@ -54,16 +57,25 @@ export class DrizzleAssetRepository implements AssetRepository {
     })
   }
 
-  async findPreviewKey(teamId: UniqueEntityID, assetId: UniqueEntityID): Promise<string | null> {
+  async findPreviewKey(
+    teamId: UniqueEntityID,
+    assetId: UniqueEntityID,
+    actorId: UniqueEntityID
+  ): Promise<string | null> {
     const [asset] = await this.database
       .select({ fileKey: assets.fileKey })
       .from(assets)
       .innerJoin(chapterReleases, eq(chapterReleases.id, assets.chapterReleaseId))
+      .leftJoin(publications, eq(publications.chapterReleaseId, chapterReleases.id))
       .where(
         and(
           eq(assets.id, assetId.value),
           isNull(assets.deletedAt),
-          eq(chapterReleases.teamId, teamId.value)
+          eq(chapterReleases.teamId, teamId.value),
+          or(
+            and(isNull(publications.id), ne(chapterReleases.status, 'published')),
+            eq(publications.publishedBy, actorId.value)
+          )
         )
       )
     return asset?.fileKey ?? null
@@ -117,10 +129,23 @@ export class DrizzleAssetRepository implements AssetRepository {
         .where(filter)
       if (!asset) return 'not-found'
       if (asset.deletedAt) return 'deleted'
-      if (!canEditReleaseAssets(release.status)) return 'locked'
+      if (
+        !canEditReleaseAssets(release.status) ||
+        (await this.findPublisher(transaction, release.id))
+      ) {
+        return 'locked'
+      }
 
       await transaction.update(assets).set({ deletedAt: new Date() }).where(filter)
       return 'deleted'
     })
+  }
+
+  private async findPublisher(transaction: Transaction, releaseId: string) {
+    const [publication] = await transaction
+      .select({ actorId: publications.publishedBy })
+      .from(publications)
+      .where(eq(publications.chapterReleaseId, releaseId))
+    return publication?.actorId
   }
 }

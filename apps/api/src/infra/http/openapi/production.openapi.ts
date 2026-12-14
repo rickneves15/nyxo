@@ -28,6 +28,10 @@ import {
   listReleasesQuerySchema,
   listReleasesResponseSchema,
   pilotBoardResponseSchema,
+  privateChapterParamsSchema,
+  privateChapterResponseSchema,
+  privatePublicationResponseSchema,
+  publishReleaseResponseSchema,
   qaReviewBodySchema,
   qaReviewResponseSchema,
   releaseDetailResponseSchema,
@@ -401,6 +405,77 @@ export function GetPilotBoardOpenApi() {
     ApiResponse({
       status: HttpStatus.SERVICE_UNAVAILABLE,
       description: 'The fixed pilot workflow has not been provisioned',
+    })
+  )
+}
+
+export function PublishReleaseOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Publication'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'ReleasesController_publish',
+      summary: 'Publish an approved release privately',
+    }),
+    ApiParam({ name: 'id', schema: openApiSchema(releaseIdParamsSchema.shape.id) }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Live private publication',
+      schema: openApiSchema(publishReleaseResponseSchema),
+    }),
+    ...pilotProgressErrors('Release')
+  )
+}
+
+export function GetPublicationOpenApi() {
+  return privatePublicationOpenApi(
+    'ReleasesController_getPublication',
+    'Read the private publication and its signed final pages',
+    'id',
+    releaseIdParamsSchema.shape.id,
+    privatePublicationResponseSchema
+  )
+}
+
+export function GetPrivateChapterOpenApi() {
+  return privatePublicationOpenApi(
+    'ChaptersController_getPrivateChapter',
+    'Get the private reader data for a published chapter',
+    'chapterReleaseId',
+    privateChapterParamsSchema.shape.chapterReleaseId,
+    privateChapterResponseSchema
+  )
+}
+
+function privatePublicationOpenApi(
+  operationId: string,
+  summary: string,
+  param: 'id' | 'chapterReleaseId',
+  idSchema: Parameters<typeof openApiSchema>[0],
+  responseSchema: Parameters<typeof openApiSchema>[0]
+) {
+  return applyDecorators(
+    ApiTags('Production - Publication'),
+    ApiBearerAuth(),
+    ApiOperation({ operationId, summary }),
+    ApiParam({ name: param, schema: openApiSchema(idSchema) }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Published content with short-lived page URLs',
+      schema: openApiSchema(responseSchema),
+    }),
+    ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid release UUID' }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Invalid or missing access token',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Private publication not found for the operator',
+    }),
+    ApiResponse({
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+      description: 'Asset signing is unavailable',
     })
   )
 }

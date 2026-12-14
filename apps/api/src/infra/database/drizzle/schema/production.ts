@@ -49,6 +49,9 @@ export const assetTypeEnum = pgEnum('asset_type', [
 ])
 
 export const qaDecisionEnum = pgEnum('qa_decision', ['approved', 'rejected'])
+export const publicationVisibilityEnum = pgEnum('publication_visibility', ['private'])
+export const publicationStatusEnum = pgEnum('publication_status', ['live'])
+
 export const workflowDefinitions = pgTable('workflow_definitions', {
   id: uuid('id').primaryKey().$defaultFn(generateId),
   teamId: uuid('team_id')
@@ -189,6 +192,23 @@ export const workflowStateHistory = pgTable('workflow_state_history', {
   transitionedAt: timestamp('transitioned_at').defaultNow().notNull(),
 })
 
+export const publications = pgTable(
+  'publications',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    chapterReleaseId: uuid('chapter_release_id')
+      .notNull()
+      .references(() => chapterReleases.id, { onDelete: 'restrict' }),
+    visibility: publicationVisibilityEnum('visibility').notNull().default('private'),
+    status: publicationStatusEnum('status').notNull().default('live'),
+    publishedBy: uuid('published_by')
+      .notNull()
+      .references(() => users.id),
+    publishedAt: timestamp('published_at').notNull().defaultNow(),
+  },
+  (table) => ({ uniqueRelease: unique().on(table.chapterReleaseId) })
+)
+
 export const workflowDefinitionsRelations = relations(workflowDefinitions, ({ one, many }) => ({
   team: one(teams, {
     fields: [workflowDefinitions.teamId],
@@ -310,4 +330,5 @@ export type NewAsset = typeof assets.$inferInsert
 export type QAReview = typeof qaReviews.$inferSelect
 export type NewQAReview = typeof qaReviews.$inferInsert
 export type WorkflowStateHistory = typeof workflowStateHistory.$inferSelect
+export type Publication = typeof publications.$inferSelect
 export type NewWorkflowStateHistory = typeof workflowStateHistory.$inferInsert

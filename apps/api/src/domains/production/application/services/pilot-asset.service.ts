@@ -80,7 +80,7 @@ export class PilotAssetService {
     assetId: UniqueEntityID
   ): Promise<Either<'forbidden' | 'not-found', AssetPreview>> {
     if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    const key = await this.assets.findPreviewKey(PILOT_TEAM_ID, assetId)
+    const key = await this.assets.findPreviewKey(PILOT_TEAM_ID, assetId, actorId)
     if (!key) return left('not-found')
 
     return right(await this.storage.preview(key))

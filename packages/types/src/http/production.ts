@@ -214,6 +214,39 @@ export const assetPreviewResponseSchema = z.object({
 })
 export type AssetPreviewResponse = z.infer<typeof assetPreviewResponseSchema>
 
+const publicationSchema = z.object({
+  id: z.uuidv7(),
+  chapterReleaseId: z.uuid(),
+  visibility: z.literal('private'),
+  status: z.literal('live'),
+  publishedAt: z.iso.datetime(),
+})
+
+const publicationPageSchema = assetPreviewResponseSchema.extend({
+  id: z.uuid(),
+  pageNumber: z.number().int().positive(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+})
+
+export const publishReleaseResponseSchema = z.object({ publication: publicationSchema })
+export type PublishReleaseResponse = z.infer<typeof publishReleaseResponseSchema>
+
+export const privatePublicationResponseSchema = publishReleaseResponseSchema.extend({
+  pages: z.array(publicationPageSchema),
+})
+export type PrivatePublicationResponse = z.infer<typeof privatePublicationResponseSchema>
+
+export const privateChapterParamsSchema = z.object({ chapterReleaseId: z.uuid() })
+export type PrivateChapterParams = z.infer<typeof privateChapterParamsSchema>
+
+export const privateChapterResponseSchema = privatePublicationResponseSchema.extend({
+  chapter: z.object({ serieTitle: z.string(), number: z.string(), title: z.string().nullable() }),
+  readingLayout: z.enum(['pages', 'long_strip', 'western']),
+  isFullColor: z.boolean(),
+})
+export type PrivateChapterResponse = z.infer<typeof privateChapterResponseSchema>
+
 export const assetUploadResponseSchema = z.object({
   asset: z.object({
     id: z.uuidv7(),

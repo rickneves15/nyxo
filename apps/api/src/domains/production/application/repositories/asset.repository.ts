@@ -34,11 +34,15 @@ export abstract class AssetRepository {
   abstract findReleaseStatus(
     teamId: UniqueEntityID,
     releaseId: UniqueEntityID
-  ): Promise<{ status: ReleaseSummary['status'] } | null>
+  ): Promise<{ status: ReleaseSummary['status']; publisherId: string | null } | null>
 
   abstract insert(teamId: UniqueEntityID, asset: NewImageAsset): Promise<AssetInsertOutcome>
 
-  abstract findPreviewKey(teamId: UniqueEntityID, assetId: UniqueEntityID): Promise<string | null>
+  abstract findPreviewKey(
+    teamId: UniqueEntityID,
+    assetId: UniqueEntityID,
+    actorId: UniqueEntityID
+  ): Promise<string | null>
 
   abstract list(
     teamId: UniqueEntityID,

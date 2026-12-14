@@ -11,12 +11,14 @@ import { RevokeSessionUseCase } from '@/domains/identity/application/use-cases/r
 import { AssetRepository } from '@/domains/production/application/repositories/asset.repository'
 import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
 import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
+import { PublicationRepository } from '@/domains/production/application/repositories/publication.repository'
 import { ReleaseQueries } from '@/domains/production/application/repositories/release-queries'
 import { TaskRepository } from '@/domains/production/application/repositories/task.repository'
 import { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
 import { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
 import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
 import { PilotProgressService } from '@/domains/production/application/services/pilot-progress.service'
+import { PilotPublicationService } from '@/domains/production/application/services/pilot-publication.service'
 import { PilotReleaseQueryService } from '@/domains/production/application/services/pilot-release-query.service'
 import { AssetStorage } from '@/domains/production/application/storage/asset-storage'
 import { CreateReleaseUseCase } from '@/domains/production/application/use-cases/create-release.use-case'
@@ -46,9 +48,12 @@ import { CreateTaskController } from './controllers/production/create-task.contr
 import { DeleteAssetController } from './controllers/production/delete-asset.controller'
 import { GetAssetPreviewController } from './controllers/production/get-asset-preview.controller'
 import { GetPilotBoardController } from './controllers/production/get-pilot-board.controller'
+import { GetPrivateChapterController } from './controllers/production/get-private-chapter.controller'
+import { GetPublicationController } from './controllers/production/get-publication.controller'
 import { GetReleaseController } from './controllers/production/get-release.controller'
 import { ListAssetsController } from './controllers/production/list-assets.controller'
 import { ListReleasesController } from './controllers/production/list-releases.controller'
+import { PublishReleaseController } from './controllers/production/publish-release.controller'
 import { RejectReleaseController } from './controllers/production/reject-release.controller'
 import { StartTaskController } from './controllers/production/start-task.controller'
 import { UploadAssetController } from './controllers/production/upload-asset.controller'
@@ -75,9 +80,30 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
     AdvanceReleaseController,
     ApproveReleaseController,
     RejectReleaseController,
+    PublishReleaseController,
+    GetPublicationController,
+    GetPrivateChapterController,
   ],
   providers: [
     { provide: AssetStorage, useFactory: () => new S3AssetStorage() },
+    {
+      provide: PilotPublicationService,
+      inject: [PublicationRepository, TeamMembershipRepository, AssetStorage],
+      useFactory: (
+        publications: PublicationRepository,
+        memberships: TeamMembershipRepository,
+        storage: AssetStorage
+      ) => {
+        const logger = new Logger(PilotPublicationService.name)
+        return new PilotPublicationService(publications, memberships, storage, (event) => {
+          try {
+            logger.log(event)
+          } catch (error) {
+            logger.error('Production event delivery failed', error)
+          }
+        })
+      },
+    },
     {
       provide: PilotAssetService,
       inject: [AssetRepository, TeamMembershipRepository, AssetStorage],
