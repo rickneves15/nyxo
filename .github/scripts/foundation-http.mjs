@@ -193,7 +193,9 @@ test('the compiled API serves the Scalar UI for its OpenAPI definition', {
   assert.match(html, /\/v1\/openapi\.json/)
 })
 
-test('the compiled web app serves its root page over HTTP', { skip: skipWeb }, async (t) => {
+test('the compiled web app serves the login and reading workspace over HTTP', {
+  skip: skipWeb,
+}, async (t) => {
   const request = startHttpServer(
     t,
     ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '0'],
@@ -202,5 +204,9 @@ test('the compiled web app serves its root page over HTTP', { skip: skipWeb }, a
 
   const response = await request('/')
   assert.equal(response.status, 200)
-  assert.match(await response.text(), /<h1>NYXO OK<\/h1>/)
+  assert.match(await response.text(), /<h1>Published releases<\/h1>/)
+
+  const login = await request('/login')
+  assert.equal(login.status, 200)
+  assert.match(await login.text(), />Sign in to NYXO<\/h1>/)
 })
