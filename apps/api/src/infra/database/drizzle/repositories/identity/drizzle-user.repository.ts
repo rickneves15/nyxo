@@ -43,7 +43,7 @@ function toEntityOrNull(row: UserRow | undefined): User | null {
 }
 
 export class DrizzleUserRepository implements UserRepositoryInterface {
-  constructor(private readonly database: DB = db) {}
+  constructor(private readonly database: Pick<DB, 'select' | 'insert'> = db) {}
 
   async findByEmail(email: Email): Promise<User | null> {
     const row = await this.database
@@ -81,6 +81,15 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
           updatedAt: row.updatedAt,
         },
       })
+  }
+
+  async insertIfEmailAbsent(user: User): Promise<boolean> {
+    const inserted = await this.database
+      .insert(users)
+      .values(mapEntityToRow(user))
+      .onConflictDoNothing({ target: users.email })
+      .returning({ id: users.id })
+    return inserted.length > 0
   }
 
   async existsByEmail(email: Email): Promise<boolean> {
