@@ -54,19 +54,19 @@ async function main() {
   console.log('Seeding database...')
   await seedAdmin()
 
-  // Upsert the Serie "One Piece"
+  // Seed fictional catalog metadata for local workflow tests.
   const serieData: NewSerie = {
-    title: 'One Piece',
-    alternativeTitles: ['ワンピース', 'One Piece'],
-    author: 'Eiichiro Oda',
-    artist: 'Eiichiro Oda',
-    publisher: 'Shueisha',
-    status: 'ongoing',
-    demographics: 'shounen',
-    genres: ['action', 'adventure', 'fantasy', 'comedy'],
+    title: 'Shiranui',
+    alternativeTitles: ['シラヌイ', 'Shiranui'],
+    author: 'NYXO Pilot',
+    artist: 'NYXO Pilot',
+    publisher: 'NYXO',
+    status: 'completed',
+    demographics: 'seinen',
+    genres: ['slice_of_life', 'drama'],
     synopsis:
-      'Monkey D. Luffy sets off on an adventure to find the legendary One Piece and become the King of the Pirates!',
-    coverImageUrl: 'https://example.com/one-piece-cover.jpg',
+      'Fictional catalog fixture for the NYXO solo production workflow. The fixture contains no artwork.',
+    coverImageUrl: 'https://example.com/shiranui-cover.jpg',
     readingLayout: 'pages',
     isFullColor: false,
     isPublic: true,
@@ -74,7 +74,7 @@ async function main() {
     createdBy: SEED_CREATOR_ID,
   }
 
-  const existingSerie = await db.select().from(series).where(eq(series.title, 'One Piece')).limit(1)
+  const existingSerie = await db.select().from(series).where(eq(series.title, 'Shiranui')).limit(1)
 
   let serieId: string
 
@@ -82,7 +82,7 @@ async function main() {
     const found = existingSerie[0]
     if (!found) throw new Error('Unexpected empty result')
     serieId = found.id
-    console.log(`Serie "One Piece" already exists with ID: ${serieId}`)
+    console.log(`Serie "Shiranui" already exists with ID: ${serieId}`)
   } else {
     const inserted = await db.insert(series).values(serieData).returning({ id: series.id })
     const newSerie = inserted[0]
@@ -90,27 +90,80 @@ async function main() {
       throw new Error('Failed to create serie')
     }
     serieId = newSerie.id
-    console.log(`Created Serie "One Piece" with ID: ${serieId}`)
+    console.log(`Created Serie "Shiranui" with ID: ${serieId}`)
   }
 
-  // Create 50 Chapters using ON CONFLICT upsert
-  const chapterData: NewChapter[] = Array.from({ length: 50 }, (_, i) => {
-    const chapterNumber = (i + 1).toString()
-    const publishedDate = new Date()
-    publishedDate.setDate(publishedDate.getDate() - (50 - i) * 7)
-
-    return {
+  // Keep the original five pilot fixture chapters and provide 50 sample slots.
+  const chapterData: NewChapter[] = [
+    {
       serieId,
-      chapterNumber,
-      title: `Chapter ${chapterNumber}`,
-      volumeNumber: Math.ceil((i + 1) / 10),
+      chapterNumber: '1',
+      title: 'The Wandering Blade',
+      volumeNumber: 1,
       language: 'en',
-      pageCount: 19,
-      publishedDate: publishedDate.toISOString().split('T')[0],
+      pageCount: 6,
+      publishedDate: '2024-01-07',
       isSpecial: false,
-      sortOrder: i + 1,
-    }
-  })
+      sortOrder: 1,
+    },
+    {
+      serieId,
+      chapterNumber: '2',
+      title: 'Echoes of the Past',
+      volumeNumber: 1,
+      language: 'en',
+      pageCount: 6,
+      publishedDate: '2024-01-14',
+      isSpecial: false,
+      sortOrder: 2,
+    },
+    {
+      serieId,
+      chapterNumber: '3',
+      title: 'The Spirit Bridge',
+      volumeNumber: 1,
+      language: 'en',
+      pageCount: 6,
+      publishedDate: '2024-01-21',
+      isSpecial: false,
+      sortOrder: 3,
+    },
+    {
+      serieId,
+      chapterNumber: '4',
+      title: 'Shadows Lengthen',
+      volumeNumber: 1,
+      language: 'en',
+      pageCount: 6,
+      publishedDate: '2024-01-28',
+      isSpecial: false,
+      sortOrder: 4,
+    },
+    {
+      serieId,
+      chapterNumber: '5',
+      title: 'Dawn Breaks',
+      volumeNumber: 1,
+      language: 'en',
+      pageCount: 6,
+      publishedDate: '2024-02-04',
+      isSpecial: false,
+      sortOrder: 5,
+    },
+  ]
+
+  for (let number = chapterData.length + 1; number <= 50; number++) {
+    chapterData.push({
+      serieId,
+      chapterNumber: String(number),
+      title: `Chapter ${number}`,
+      volumeNumber: Math.ceil(number / 10),
+      language: 'en',
+      pageCount: 6,
+      isSpecial: false,
+      sortOrder: number,
+    })
+  }
 
   for (const chapter of chapterData) {
     await db
@@ -129,7 +182,7 @@ async function main() {
       })
   }
 
-  console.log('Seeded 1 Serie, 50 Chapters')
+  console.log(`Seeded 1 Serie, ${chapterData.length} Chapters`)
   process.exit(0)
 }
 
