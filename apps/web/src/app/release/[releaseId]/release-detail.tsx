@@ -1,7 +1,9 @@
 'use client'
 
 import {
+  type PendingCorrectionResponse,
   type PilotBoardResponse,
+  pendingCorrectionResponseSchema,
   pilotBoardResponseSchema,
   type ReleaseDetailResponse,
   releaseDetailResponseSchema,
@@ -12,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ApiError, PILOT_BOARD_PATH, readPilotData, writePilotData } from '../../../lib/pilot-api'
 import { ReleaseAssets } from './release-assets'
+import { ReleaseCorrection } from './release-correction'
 import { ReleaseQa } from './release-qa'
 
 export function ReleaseDetail({ releaseId }: { releaseId: string }) {
@@ -19,6 +22,7 @@ export function ReleaseDetail({ releaseId }: { releaseId: string }) {
   const [workspace, setWorkspace] = useState<{
     detail: ReleaseDetailResponse
     board: PilotBoardResponse
+    correction: PendingCorrectionResponse | null
   } | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -28,12 +32,19 @@ export function ReleaseDetail({ releaseId }: { releaseId: string }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: Mutations and retries reload these reads.
   useEffect(() => {
     let active = true
-    Promise.all([readPilotData(path), readPilotData(PILOT_BOARD_PATH)])
-      .then(([detail, board]) => {
+    const correction = readPilotData(`${path}/correction`)
+      .then((response) => pendingCorrectionResponseSchema.parse(response))
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 404) return null
+        throw error
+      })
+    Promise.all([readPilotData(path), readPilotData(PILOT_BOARD_PATH), correction])
+      .then(([detail, board, correction]) => {
         if (active) {
           setWorkspace({
             detail: releaseDetailResponseSchema.parse(detail),
             board: pilotBoardResponseSchema.parse(board),
+            correction,
           })
         }
       })
@@ -78,6 +89,7 @@ export function ReleaseDetail({ releaseId }: { releaseId: string }) {
   }
 
   const detail = workspace?.detail
+  const correction = workspace?.correction
   const stage = detail?.currentStage
   const currentTasks = detail?.tasks.filter((task) => task.workflowStageId === stage?.id) ?? []
   const editable = stage && stage.order <= 4 && detail?.release.status !== 'archived'
@@ -181,17 +193,31 @@ export function ReleaseDetail({ releaseId }: { releaseId: string }) {
             <ReleaseAssets
               path={path}
               assets={detail.assets}
-              canUpload={['draft', 'in_progress'].includes(detail.release.status)}
+              canUpload={
+                !correction && ['draft', 'in_progress', 'in_review'].includes(detail.release.status)
+              }
               onChange={refresh}
             />
-            {stage?.isQaStage && detail.release.status === 'in_review' && (
-              <ReleaseQa
+            {correction && (
+              <ReleaseCorrection
                 path={path}
                 assets={detail.assets}
-                hasOutstandingTasks={hasOutstandingTasks}
+                pending={correction.pending}
                 onChange={refresh}
               />
             )}
+            {stage?.isQaStage &&
+              detail.release.status === 'in_review' &&
+              (!correction || correction.pending) && (
+                <ReleaseQa
+                  key={correction?.pending?.asset.id ?? 'initial-review'}
+                  path={path}
+                  assets={correction?.pending ? [correction.pending.asset] : detail.assets}
+                  correctionAssetId={correction?.pending?.asset.id}
+                  hasOutstandingTasks={hasOutstandingTasks}
+                  onChange={refresh}
+                />
+              )}
             {editable && nextStage && (
               <div className="advance-bar">
                 <span>Next: {nextStage.name}</span>
@@ -220,7 +246,7 @@ export function ReleaseDetail({ releaseId }: { releaseId: string }) {
                 </button>
               </div>
             )}
-            {detail.release.status === 'published' && (
+            {correction && (
               <div className="advance-bar">
                 <Link className="primary" href={`/chapter/${releaseId}`}>
                   Open in reader

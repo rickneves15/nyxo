@@ -11,16 +11,18 @@ import { ApiError, readPilotData, writePilotData } from '../../../lib/pilot-api'
 export function ReleaseQa({
   path,
   assets,
+  correctionAssetId,
   hasOutstandingTasks,
   onChange,
 }: {
   path: string
   assets: ReleaseDetailResponse['assets']
+  correctionAssetId?: string | undefined
   hasOutstandingTasks: boolean
   onChange: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(correctionAssetId ?? '')
   const [previewUrl, setPreviewUrl] = useState('')
   const [notes, setNotes] = useState('')
   const [pageNote, setPageNote] = useState('')
@@ -53,6 +55,7 @@ export function ReleaseQa({
     try {
       const body = qaReviewBodySchema.parse({
         notes,
+        correctionAssetId,
         pageAnnotations: annotations.map(({ pageNumber, text }) => ({ pageNumber, text })),
       })
       await writePilotData(`${path}/qa/${decision}`, {
