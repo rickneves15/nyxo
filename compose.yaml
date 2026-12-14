@@ -1,0 +1,95 @@
+name: nyxo
+
+services:
+  postgres:
+    extends:
+      file: packages/infra/compose.yaml
+      service: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  localstack:
+    image: ${NYXO_LOCALSTACK_IMAGE:-localstack/localstack:4.13.0}
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+      SERVICES: s3
+      ASSET_BUCKET: nyxo-assets-dev
+      PERSISTENCE: ${NYXO_S3_PERSISTENCE:-0}
+    ports:
+      - "127.0.0.1:${NYXO_S3_PORT:-14566}:4566"
+    volumes:
+      - ./packages/infra/localstack/init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
+      - localstack-data:/var/lib/localstack
+    healthcheck:
+      test: ["CMD-SHELL", "awslocal s3api head-bucket --bucket \"$$ASSET_BUCKET\""]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 15s
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      API_HOST: 0.0.0.0
+      PORT: 8888
+      DATABASE_URL: postgresql://nyxo:nyxo@postgres:5432/nyxo
+      APP_URL: http://localhost:${NYXO_WEB_PORT:-3000}
+      JWT_ACCESS_SECRET: nyxo-compose-local-dev-access-token-secret
+      JWT_REFRESH_SECRET: nyxo-compose-local-dev-refresh-token-secret
+      ASSET_BUCKET: nyxo-assets-dev
+      ASSET_S3_ENDPOINT: http://localstack:4566
+      ASSET_S3_PUBLIC_ENDPOINT: http://localhost:${NYXO_S3_PORT:-14566}
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NYXO_API_PORT:-8888}:8888"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:8888/v1/health')
+          .then(response => response.json())
+          .then(({ status }) => { if (status !== 'ok') process.exitCode = 1 })
+          .catch(() => { process.exitCode = 1 })
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${NYXO_API_PORT:-8888}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NYXO_WEB_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/login')
+          .then(response => { if (!response.ok) process.exitCode = 1 })
+          .catch(() => { process.exitCode = 1 })
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+volumes:
+  postgres-data:
+  localstack-data:

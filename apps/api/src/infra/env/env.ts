@@ -4,6 +4,7 @@ import { AUTH_PATH } from '@/infra/http/routes'
 
 const portError = 'PORT must be an integer from 0 to 65535'
 const serverEnvSchema = z.object({
+  API_HOST: z.string().min(1).default('127.0.0.1'),
   PORT: z
     .string()
     .regex(/^\d+$/, portError)
