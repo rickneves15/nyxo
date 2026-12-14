@@ -1,14 +1,52 @@
 import { Module } from '@nestjs/common'
+import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
+import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
+import { ReleaseQueries } from '@/domains/production/application/repositories/release-queries'
+import { TaskRepository } from '@/domains/production/application/repositories/task.repository'
+import { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
+import { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
+import { db } from './drizzle/client'
 import { DrizzleHealthCheck } from './drizzle/drizzle-health-check'
 import { DrizzleSessionRepository } from './drizzle/repositories/identity/drizzle-session.repository'
 import { DrizzleUserRepository } from './drizzle/repositories/identity/drizzle-user.repository'
+import { DrizzleChapterReleaseRepository } from './drizzle/repositories/production/drizzle-chapter-release.repository'
+import { DrizzlePilotProgressRepository } from './drizzle/repositories/production/drizzle-pilot-progress.repository'
+import { DrizzleReleaseQueries } from './drizzle/repositories/production/drizzle-release-queries'
+import { DrizzleTaskRepository } from './drizzle/repositories/production/drizzle-task.repository'
+import { DrizzleTeamMembershipRepository } from './drizzle/repositories/production/drizzle-team-membership.repository'
+import { DrizzleWorkflowDefinitionRepository } from './drizzle/repositories/production/drizzle-workflow-definition.repository'
 
 @Module({
   providers: [
     DrizzleHealthCheck,
-    { provide: DrizzleUserRepository, useFactory: () => new DrizzleUserRepository() },
-    { provide: DrizzleSessionRepository, useFactory: () => new DrizzleSessionRepository() },
+    { provide: DrizzleUserRepository, useFactory: () => new DrizzleUserRepository(db) },
+    { provide: DrizzleSessionRepository, useFactory: () => new DrizzleSessionRepository(db) },
+    {
+      provide: ChapterReleaseRepository,
+      useFactory: () => new DrizzleChapterReleaseRepository(db),
+    },
+    { provide: ReleaseQueries, useFactory: () => new DrizzleReleaseQueries(db) },
+    { provide: TaskRepository, useFactory: () => new DrizzleTaskRepository(db) },
+    { provide: PilotProgressRepository, useFactory: () => new DrizzlePilotProgressRepository(db) },
+    {
+      provide: WorkflowDefinitionRepository,
+      useFactory: () => new DrizzleWorkflowDefinitionRepository(db),
+    },
+    {
+      provide: TeamMembershipRepository,
+      useFactory: () => new DrizzleTeamMembershipRepository(db),
+    },
   ],
-  exports: [DrizzleHealthCheck, DrizzleUserRepository, DrizzleSessionRepository],
+  exports: [
+    DrizzleHealthCheck,
+    DrizzleUserRepository,
+    DrizzleSessionRepository,
+    ChapterReleaseRepository,
+    ReleaseQueries,
+    TaskRepository,
+    PilotProgressRepository,
+    WorkflowDefinitionRepository,
+    TeamMembershipRepository,
+  ],
 })
 export class DatabaseModule {}

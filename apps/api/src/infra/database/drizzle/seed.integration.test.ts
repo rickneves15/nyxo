@@ -2,14 +2,25 @@ import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { loginResponseSchema } from '@nyxo/types/http/identity'
 import { getRounds } from 'bcrypt'
+import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
+import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo'
+import {
+  PILOT_TEAM_ID,
+  PILOT_WORKFLOW_ID,
+} from '@/domains/production/enterprise/pilot-workflow-ids'
+import type { DB } from '@/infra/database/drizzle/client'
+import type { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
+import type { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
+import { teamMemberships, teams } from '@/infra/database/drizzle/schema/collaboration'
+import { workflowDefinitions, workflowStages } from '@/infra/database/drizzle/schema/production'
+import { makeActiveUser } from '@/test/factories/make-user'
 import { drizzleSchema } from './drizzle-schema'
-import type { DrizzleSessionRepository } from './repositories/identity/drizzle-session.repository'
-import type { DrizzleUserRepository } from './repositories/identity/drizzle-user.repository'
 
 const exec = promisify(execFile)
 const databaseUrl = process.env.IDENTITY_TEST_DATABASE_URL
@@ -19,6 +30,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
   const password = 'changeme123'
   const schemaName = `seed_${randomUUID().replaceAll('-', '')}`
   let pool: Pool
+  let database: DB
   let seedDatabaseUrl: string
   let app: NestFastifyApplication
   let users: DrizzleUserRepository
@@ -32,7 +44,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     vi.stubEnv('JWT_ACCESS_SECRET', 'fixture access secret for seed integration tests')
     vi.stubEnv('JWT_REFRESH_SECRET', 'fixture refresh secret for seed integration tests')
     pool = new Pool({ connectionString: seedDatabaseUrl })
-    const database = drizzle(pool, { schema: drizzleSchema })
+    database = drizzle(pool, { schema: drizzleSchema })
     const [{ DrizzleUserRepository }, { DrizzleSessionRepository }] = await Promise.all([
       import('./repositories/identity/drizzle-user.repository.js'),
       import('./repositories/identity/drizzle-session.repository.js'),
@@ -52,10 +64,26 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       CREATE TABLE ${schemaName}.sessions (LIKE public.sessions INCLUDING ALL);
       CREATE TABLE ${schemaName}.series (LIKE public.series INCLUDING ALL);
       CREATE TABLE ${schemaName}.chapters (LIKE public.chapters INCLUDING ALL);
+      CREATE TABLE ${schemaName}.teams (LIKE public.teams INCLUDING ALL);
+      CREATE TABLE ${schemaName}.team_memberships (LIKE public.team_memberships INCLUDING ALL);
+      CREATE TABLE ${schemaName}.workflow_definitions (LIKE public.workflow_definitions INCLUDING ALL);
+      CREATE TABLE ${schemaName}.workflow_stages (LIKE public.workflow_stages INCLUDING ALL);
+      CREATE TABLE ${schemaName}.chapter_releases (LIKE public.chapter_releases INCLUDING ALL);
+      CREATE TABLE ${schemaName}.tasks (LIKE public.tasks INCLUDING ALL);
+      CREATE TABLE ${schemaName}.assets (LIKE public.assets INCLUDING ALL);
+      CREATE TABLE ${schemaName}.workflow_state_history (LIKE public.workflow_state_history INCLUDING ALL);
+      CREATE TABLE ${schemaName}.qa_reviews (LIKE public.qa_reviews INCLUDING ALL);
+      ALTER TABLE ${schemaName}.chapter_releases
+        ADD FOREIGN KEY (chapter_id) REFERENCES ${schemaName}.chapters(id),
+        ADD FOREIGN KEY (team_id) REFERENCES ${schemaName}.teams(id),
+        ADD FOREIGN KEY (workflow_definition_id) REFERENCES ${schemaName}.workflow_definitions(id),
+        ADD FOREIGN KEY (current_workflow_stage_id) REFERENCES ${schemaName}.workflow_stages(id),
+        ADD FOREIGN KEY (created_by) REFERENCES ${schemaName}.users(id);
     `)
   })
 
   afterEach(async () => {
+    vi.restoreAllMocks()
     await pool?.query(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`)
   })
 
@@ -120,4 +148,63 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     expect(first.stdout.match(/identity\.user\.created/g) ?? []).toHaveLength(1)
     expect(second.stdout).not.toContain('identity.user.created')
   }, 30_000)
+
+  it('preserves the fixed pilot Team, membership and stage IDs on reseed', async () => {
+    await runSeed()
+    const { user } = loginResponseSchema.parse((await login()).json())
+    const [team] = await database.select().from(teams).where(eq(teams.id, PILOT_TEAM_ID.value))
+    expect(team).toMatchObject({ slug: 'solo-pilot', createdBy: user.id, status: 'active' })
+    const memberships = await database.select().from(teamMemberships)
+    expect(memberships).toEqual([
+      expect.objectContaining({ userId: user.id, teamRole: 'team_admin', status: 'active' }),
+    ])
+    const stages = await database.select().from(workflowStages).orderBy(workflowStages.order)
+    expect(stages.map(({ name }) => name)).toEqual([
+      'Draft',
+      'Translation',
+      'Cleaning',
+      'Typesetting',
+      'QA',
+      'Approved',
+      'Published',
+    ])
+    expect(stages.filter(({ isQaStage }) => isQaStage).map(({ name }) => name)).toEqual(['QA'])
+    await runSeed()
+    expect(await database.select().from(workflowStages).orderBy(workflowStages.order)).toEqual(
+      stages
+    )
+    expect(await database.select().from(teamMemberships)).toEqual(memberships)
+  }, 20_000)
+
+  it('rolls back pilot provisioning if the reserved workflow already belongs to another Team', async () => {
+    const otherUser = await makeActiveUser({
+      passwordHash: await PasswordHash.createFromPlain(password),
+    })
+    await users.save(otherUser)
+    const [otherTeam] = await database
+      .insert(teams)
+      .values({ name: 'Existing Team', slug: 'existing-team', createdBy: otherUser.id.value })
+      .returning({ id: teams.id })
+    if (!otherTeam) throw new Error('Expected the fixture Team to be inserted')
+    await database
+      .insert(workflowDefinitions)
+      .values({ id: PILOT_WORKFLOW_ID.value, teamId: otherTeam.id, name: 'Existing Workflow' })
+
+    await expect(runSeed()).rejects.toMatchObject({
+      stderr: expect.stringContaining('The reserved pilot workflow belongs to another team'),
+    })
+
+    expect(await database.select().from(teams).where(eq(teams.id, PILOT_TEAM_ID.value))).toEqual([])
+    expect(
+      await database
+        .select()
+        .from(teamMemberships)
+        .where(eq(teamMemberships.teamId, PILOT_TEAM_ID.value))
+    ).toEqual([])
+    const [existing] = await database
+      .select()
+      .from(workflowDefinitions)
+      .where(eq(workflowDefinitions.id, PILOT_WORKFLOW_ID.value))
+    expect(existing).toMatchObject({ teamId: otherTeam.id, name: 'Existing Workflow' })
+  }, 20_000)
 })

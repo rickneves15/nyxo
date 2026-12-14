@@ -10,6 +10,7 @@ import { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/
 import { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
 import { db } from './client'
 import { chapters, type NewChapter, type NewSerie, series } from './schema/catalog'
+import { seedPilotWorkflow } from './seed-pilot-workflow'
 
 // Stable creator ID for the existing catalog fixture.
 const SEED_CREATOR_ID = '01a26340-d973-7140-904e-f0732a1e55e8'
@@ -23,10 +24,11 @@ async function seedAdmin() {
     status: UserStatus.ACTIVE,
   })
 
-  const inserted = await db.transaction(async (transaction) => {
+  const { inserted, operatorId } = await db.transaction(async (transaction) => {
     const users = new DrizzleUserRepository(transaction)
     if (!(await users.insertIfEmailAbsent(admin))) {
-      return false
+      const existing = await users.findByEmailOrThrow(admin.email)
+      return { inserted: false, operatorId: existing.id }
     }
 
     const createdAt = new Date()
@@ -41,18 +43,20 @@ async function seedAdmin() {
         expiresAt: new Date(createdAt.getTime() + SEED_SESSION_TTL_MS),
       })
     )
-    return true
+    return { inserted: true, operatorId: admin.id }
   })
 
   if (inserted) {
     await new UserCreatedPublisher((event) => console.log(event)).publish(admin)
     console.log(`Seeded admin user: ${admin.email.value}`)
   }
+  return operatorId
 }
 
 async function main() {
   console.log('Seeding database...')
-  await seedAdmin()
+  const operatorId = await seedAdmin()
+  await seedPilotWorkflow(db, operatorId)
 
   // Seed fictional catalog metadata for local workflow tests.
   const serieData: NewSerie = {
