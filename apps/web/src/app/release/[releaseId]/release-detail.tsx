@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ApiError, PILOT_BOARD_PATH, readPilotData, writePilotData } from '../../../lib/pilot-api'
+import { ReleaseAssets } from './release-assets'
 
 export function ReleaseDetail({ releaseId }: { releaseId: string }) {
   const router = useRouter()
@@ -176,6 +177,12 @@ export function ReleaseDetail({ releaseId }: { releaseId: string }) {
                 ))}
               </ul>
             </section>
+            <ReleaseAssets
+              path={path}
+              assets={detail.assets}
+              canUpload={['draft', 'in_progress'].includes(detail.release.status)}
+              onChange={refresh}
+            />
             {editable && nextStage && (
               <div className="advance-bar">
                 <span>Next: {nextStage.name}</span>

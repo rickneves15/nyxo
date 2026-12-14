@@ -7,8 +7,11 @@ import {
 const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8888').replace(/\/+$/, '')
 
 export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`API request failed (${status})`)
+  constructor(
+    readonly status: number,
+    message?: string
+  ) {
+    super(message ?? `API request failed (${status})`)
   }
 }
 
@@ -58,7 +61,14 @@ async function authenticatedCall(path: string, init?: RequestInit) {
     if (accessToken === token) accessToken = undefined
     response = await send(accessToken ?? (await refresh()))
   }
-  if (!response.ok) throw new ApiError(response.status)
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null)
+    const message =
+      body && typeof body === 'object' && 'message' in body && typeof body.message === 'string'
+        ? body.message
+        : undefined
+    throw new ApiError(response.status, message)
+  }
   return response
 }
 
@@ -78,5 +88,6 @@ export async function readPilotData(path: string, init?: RequestInit): Promise<u
 }
 
 export async function writePilotData(path: string, init: RequestInit): Promise<unknown> {
-  return (await authenticatedCall(path, init)).json()
+  const response = await authenticatedCall(path, init)
+  return response.status === 204 ? undefined : response.json()
 }
