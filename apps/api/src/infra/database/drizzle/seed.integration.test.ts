@@ -21,6 +21,7 @@ import {
   createTaskResponseSchema,
   listAssetsResponseSchema,
   listReleasesResponseSchema,
+  pendingCorrectionResponseSchema,
   pilotBoardResponseSchema,
   privateChapterResponseSchema,
   privatePublicationResponseSchema,
@@ -1111,6 +1112,88 @@ describe.skipIf(!databaseUrl)('database seed', () => {
         expect(privateChapterResponseSchema.parse(reader.json()).pages.map(({ id }) => id)).toEqual(
           [finalFirst.id, finalSecond.id]
         )
+
+        const readerUrl = `/v1/chapter/${release.id}`
+        async function readPublishedChapter() {
+          const response = await app.inject({ url: readerUrl, headers })
+          expect(response.statusCode).toBe(200)
+          return privateChapterResponseSchema.parse(response.json())
+        }
+        const original = await readPublishedChapter()
+        const replacementBytes = await png(900, 1100)
+        async function uploadCorrection() {
+          const form = new FormData()
+          form.append('type', 'final')
+          form.append('pageNumber', '1')
+          form.append('correction', 'true')
+          form.append('correctsAssetId', finalFirst.id)
+          form.append(
+            'file',
+            new Blob([Uint8Array.from(replacementBytes)], { type: 'image/png' }),
+            'correction.png'
+          )
+          const body = new Response(form)
+          return app.inject({
+            method: 'POST',
+            url: `${url}/assets`,
+            headers: { ...headers, 'content-type': body.headers.get('content-type') ?? '' },
+            payload: Buffer.from(await body.arrayBuffer()),
+          })
+        }
+        async function pendingCorrection() {
+          const response = await app.inject({ url: `${url}/correction`, headers })
+          expect(response.statusCode).toBe(200)
+          return pendingCorrectionResponseSchema.parse(response.json()).pending
+        }
+        function reviewCorrection(decision: 'approve' | 'reject', correctionAssetId?: string) {
+          return app.inject({
+            method: 'POST',
+            url: `${url}/qa/${decision}`,
+            headers,
+            payload: { notes: 'A complete review of the replacement page.', correctionAssetId },
+          })
+        }
+
+        const firstAttempts = await Promise.all([uploadCorrection(), uploadCorrection()])
+        expect(firstAttempts.map(({ statusCode }) => statusCode).sort()).toEqual([201, 409])
+        const candidate = assetUploadResponseSchema.parse(
+          firstAttempts.find(({ statusCode }) => statusCode === 201)?.json()
+        ).asset
+        expect(candidate.correctionOf).toBe(finalFirst.id)
+        expect(await pendingCorrection()).toMatchObject({
+          asset: { id: candidate.id, pageNumber: 1 },
+          correctsAssetId: finalFirst.id,
+        })
+        expect((await readPublishedChapter()).pages.map(({ id }) => id)).toEqual([
+          finalFirst.id,
+          finalSecond.id,
+        ])
+        expect(
+          (await app.inject({ url: `/v1/assets/${finalFirst.id}/url`, headers })).statusCode
+        ).toBe(200)
+        expect(
+          (await app.inject({ url: `/v1/assets/${candidate.id}/url`, headers })).statusCode
+        ).toBe(200)
+        expect((await reviewCorrection('approve')).statusCode).toBe(409)
+        expect((await reviewCorrection('reject', candidate.id)).statusCode).toBe(200)
+        expect(await pendingCorrection()).toBeNull()
+        expect((await readPublishedChapter()).pages[0]?.id).toBe(finalFirst.id)
+
+        const retry = await uploadCorrection()
+        expect(retry.statusCode).toBe(201)
+        const accepted = assetUploadResponseSchema.parse(retry.json()).asset
+        expect((await reviewCorrection('approve', candidate.id)).statusCode).toBe(409)
+        expect((await reviewCorrection('approve', accepted.id)).statusCode).toBe(200)
+        expect(await pendingCorrection()).toBeNull()
+        const corrected = await readPublishedChapter()
+        expect(corrected.publication).toEqual(original.publication)
+        const [firstPage] = corrected.pages
+        expect(firstPage).toMatchObject({ id: accepted.id, pageNumber: 1 })
+        if (!firstPage) throw new Error('Expected the corrected page')
+        expect(Buffer.from(await (await fetch(firstPage.url)).arrayBuffer())).toEqual(
+          replacementBytes
+        )
+        expect((await fetch(finalFirst.previewUrl)).status).toBe(200)
       } finally {
         const listed = await s3.send(new ListObjectsV2Command({ Bucket: bucket }))
         for (const { Key } of listed.Contents ?? []) {

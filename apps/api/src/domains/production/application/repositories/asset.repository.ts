@@ -28,7 +28,18 @@ export interface NewImageAsset {
   uploadedBy: UniqueEntityID
 }
 
-export type AssetInsertOutcome = 'inserted' | 'duplicate' | 'not-found' | 'locked'
+export interface PendingCorrection {
+  asset: AssetSummary
+  correctsAssetId: string
+}
+
+export type AssetInsertOutcome =
+  | 'inserted'
+  | 'duplicate'
+  | 'not-found'
+  | 'locked'
+  | 'invalid-correction'
+  | 'correction-pending'
 
 export abstract class AssetRepository {
   abstract findReleaseStatus(
@@ -36,7 +47,16 @@ export abstract class AssetRepository {
     releaseId: UniqueEntityID
   ): Promise<{ status: ReleaseSummary['status']; publisherId: string | null } | null>
 
-  abstract insert(teamId: UniqueEntityID, asset: NewImageAsset): Promise<AssetInsertOutcome>
+  abstract insert(
+    teamId: UniqueEntityID,
+    asset: NewImageAsset,
+    correctionOf?: string
+  ): Promise<AssetInsertOutcome>
+
+  abstract findPendingCorrection(
+    releaseId: UniqueEntityID,
+    actorId: UniqueEntityID
+  ): Promise<{ pending: PendingCorrection | null } | null>
 
   abstract findPreviewKey(
     teamId: UniqueEntityID,

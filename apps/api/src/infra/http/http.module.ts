@@ -24,6 +24,9 @@ import { AssetStorage } from '@/domains/production/application/storage/asset-sto
 import { CreateReleaseUseCase } from '@/domains/production/application/use-cases/create-release.use-case'
 import { CreateTaskUseCase } from '@/domains/production/application/use-cases/create-task.use-case'
 import type {
+  CorrectionApprovedEvent,
+  CorrectionRejectedEvent,
+  CorrectionStartedEvent,
   QaDecisionRecordedEvent,
   StageAdvancedEvent,
   TaskCompletedEvent,
@@ -47,6 +50,7 @@ import { CreateReleaseController } from './controllers/production/create-release
 import { CreateTaskController } from './controllers/production/create-task.controller'
 import { DeleteAssetController } from './controllers/production/delete-asset.controller'
 import { GetAssetPreviewController } from './controllers/production/get-asset-preview.controller'
+import { GetPendingCorrectionController } from './controllers/production/get-pending-correction.controller'
 import { GetPilotBoardController } from './controllers/production/get-pilot-board.controller'
 import { GetPrivateChapterController } from './controllers/production/get-private-chapter.controller'
 import { GetPublicationController } from './controllers/production/get-publication.controller'
@@ -83,6 +87,7 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
     PublishReleaseController,
     GetPublicationController,
     GetPrivateChapterController,
+    GetPendingCorrectionController,
   ],
   providers: [
     { provide: AssetStorage, useFactory: () => new S3AssetStorage() },
@@ -111,7 +116,16 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
         assets: AssetRepository,
         memberships: TeamMembershipRepository,
         storage: AssetStorage
-      ) => new PilotAssetService(assets, memberships, storage),
+      ) => {
+        const logger = new Logger(PilotAssetService.name)
+        return new PilotAssetService(assets, memberships, storage, (event) => {
+          try {
+            logger.log(event)
+          } catch (error) {
+            logger.error('Production event delivery failed', error)
+          }
+        })
+      },
     },
     {
       provide: SessionRevokedPublisher,
@@ -225,7 +239,15 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
         return new PilotProgressService(
           progress,
           memberships,
-          (event: TaskCompletedEvent | StageAdvancedEvent | QaDecisionRecordedEvent) => {
+          (
+            event:
+              | TaskCompletedEvent
+              | StageAdvancedEvent
+              | QaDecisionRecordedEvent
+              | CorrectionApprovedEvent
+              | CorrectionRejectedEvent
+              | CorrectionStartedEvent
+          ) => {
             try {
               logger.log(event)
             } catch (error) {

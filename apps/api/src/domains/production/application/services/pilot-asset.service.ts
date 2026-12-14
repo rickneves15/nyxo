@@ -1,4 +1,5 @@
 import { type Either, left, right } from '@/core/either'
+import type { PublishDomainEvent } from '@/core/events/publish-domain-event'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
   AssetFilters,
@@ -7,6 +8,7 @@ import type {
   ImageAsset,
   ImageAssetType,
   ImageMimeType,
+  PendingCorrection,
 } from '@/domains/production/application/repositories/asset.repository'
 import type { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
 import type {
@@ -14,6 +16,7 @@ import type {
   AssetStorage,
 } from '@/domains/production/application/storage/asset-storage'
 import { canEditReleaseAssets } from '@/domains/production/enterprise/can-edit-release-assets'
+import { CorrectionStartedEvent } from '@/domains/production/enterprise/events/production-progress.events'
 import { PILOT_TEAM_ID } from '@/domains/production/enterprise/pilot-workflow-ids'
 
 export interface ImageUpload {
@@ -23,6 +26,10 @@ export interface ImageUpload {
   bytes: Uint8Array
   width: number
   height: number
+}
+
+export interface CorrectionUpload extends ImageUpload {
+  correctsAssetId: string
 }
 
 const extensionByMimeType = {
@@ -35,7 +42,8 @@ export class PilotAssetService {
   constructor(
     private readonly assets: AssetRepository,
     private readonly memberships: TeamMembershipRepository,
-    private readonly storage: AssetStorage
+    private readonly storage: AssetStorage,
+    private readonly publish: PublishDomainEvent<CorrectionStartedEvent>
   ) {}
 
   async upload(
@@ -44,14 +52,19 @@ export class PilotAssetService {
     readUpload: () => Promise<ImageUpload>
   ): Promise<
     Either<
-      'forbidden' | 'not-found' | 'duplicate' | 'locked',
+      | 'forbidden'
+      | 'not-found'
+      | 'duplicate'
+      | 'locked'
+      | 'invalid-correction'
+      | 'correction-pending',
       { asset: ImageAsset; preview: AssetPreview }
     >
   > {
     if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
     const release = await this.assets.findReleaseStatus(PILOT_TEAM_ID, releaseId)
     if (!release) return left('not-found')
-    if (!canEditReleaseAssets(release.status)) return left('locked')
+    if (release.publisherId || !canEditReleaseAssets(release.status)) return left('locked')
 
     const { bytes, mimeType, type, pageNumber, width, height } = await readUpload()
     const id = UniqueEntityID.create().value
@@ -73,6 +86,62 @@ export class PilotAssetService {
     }
 
     return right({ asset, preview })
+  }
+
+  async correction(
+    actorId: UniqueEntityID,
+    releaseId: UniqueEntityID,
+    readUpload: () => Promise<CorrectionUpload>
+  ): Promise<
+    Either<
+      | 'forbidden'
+      | 'not-found'
+      | 'invalid-correction'
+      | 'correction-pending'
+      | 'duplicate'
+      | 'locked',
+      { asset: ImageAsset & { correctionOf: string }; preview: AssetPreview }
+    >
+  > {
+    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
+    const release = await this.assets.findReleaseStatus(PILOT_TEAM_ID, releaseId)
+    if (release?.publisherId !== actorId.value) return left('not-found')
+
+    const { bytes, mimeType, type, pageNumber, width, height, correctsAssetId } = await readUpload()
+    const id = UniqueEntityID.create().value
+    const key = `releases/${releaseId.value}/${type}/${pageNumber}/${id}.${extensionByMimeType[mimeType]}`
+    const asset = { id, type, pageNumber, mimeType, fileSizeBytes: bytes.length, width, height }
+
+    const preview = await this.storage.preview(key)
+    const fileUrl = await this.storage.put(key, bytes, mimeType)
+    const outcome = await this.assets.insert(
+      PILOT_TEAM_ID,
+      {
+        metadata: asset,
+        chapterReleaseId: releaseId,
+        uploadedBy: actorId,
+        fileKey: key,
+        fileUrl,
+      },
+      correctsAssetId
+    )
+    if (outcome !== 'inserted') {
+      await this.storage.remove(key)
+      return left(outcome)
+    }
+
+    await this.publish(new CorrectionStartedEvent(releaseId, actorId, id))
+    return right({ asset: { ...asset, correctionOf: correctsAssetId }, preview })
+  }
+
+  async pendingCorrection(
+    actorId: UniqueEntityID,
+    releaseId: UniqueEntityID
+  ): Promise<Either<'forbidden' | 'not-found', { pending: PendingCorrection | null }>> {
+    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
+    const result = await this.assets.findPendingCorrection(releaseId, actorId)
+    if (!result) return left('not-found')
+    return right(result)
   }
 
   async preview(

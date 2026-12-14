@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, isNull } from 'drizzle-orm'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
   ReleaseBoardColumn,
@@ -14,6 +14,7 @@ import { toTaskSummary } from '@/infra/database/drizzle/mappers/production/drizz
 import {
   assets,
   chapterReleases,
+  publications,
   tasks,
   workflowDefinitions,
   workflowStages,
@@ -74,11 +75,25 @@ export class DrizzleReleaseQueries implements ReleaseQueries {
   }
 
   list(teamId: UniqueEntityID, filters: ReleaseFilters): Promise<ReleasePage> {
-    const { page, limit, status, stage } = filters
+    const { page, limit, status, stage, publisherId } = filters
     const where = and(
       eq(chapterReleases.teamId, teamId.value),
       status === undefined ? undefined : eq(chapterReleases.status, status),
-      stage === undefined ? undefined : eq(chapterReleases.currentWorkflowStageId, stage)
+      stage === undefined ? undefined : eq(chapterReleases.currentWorkflowStageId, stage),
+      publisherId &&
+        exists(
+          this.database
+            .select({ id: publications.id })
+            .from(publications)
+            .where(
+              and(
+                eq(publications.chapterReleaseId, chapterReleases.id),
+                eq(publications.publishedBy, publisherId.value),
+                eq(publications.status, 'live'),
+                eq(publications.visibility, 'private')
+              )
+            )
+        )
     )
 
     return this.database.transaction(
@@ -130,7 +145,7 @@ export class DrizzleReleaseQueries implements ReleaseQueries {
             height: true,
             uploadedAt: true,
           },
-          where: isNull(assets.deletedAt),
+          where: and(isNull(assets.deletedAt), isNull(assets.pendingCorrectionAt)),
           orderBy: [asc(assets.pageNumber), asc(assets.id)],
         },
       },

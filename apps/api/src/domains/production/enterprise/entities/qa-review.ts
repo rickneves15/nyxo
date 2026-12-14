@@ -16,5 +16,6 @@ export interface QaReview {
   decision: QaDecision
   notes: string
   pageAnnotations: QaPageAnnotation[]
+  correctionAssetId?: string | undefined
   reviewedAt: Date
 }

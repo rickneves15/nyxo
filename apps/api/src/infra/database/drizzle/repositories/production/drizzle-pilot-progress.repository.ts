@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, notInArray } from 'drizzle-orm'
 import { left, right } from '@/core/either'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
@@ -16,7 +16,9 @@ import { DrizzleChapterReleaseMapper } from '@/infra/database/drizzle/mappers/pr
 import { toDrizzleQaReview } from '@/infra/database/drizzle/mappers/production/drizzle-qa-review.mapper'
 import { toTaskSummary } from '@/infra/database/drizzle/mappers/production/drizzle-task.mapper'
 import {
+  assets,
   chapterReleases,
+  publications,
   qaReviews,
   tasks,
   workflowStages,
@@ -142,7 +144,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
         return left('invalid-transition')
       }
 
-      const [qa, approved] = await transaction
+      const [qa, approved, published] = await transaction
         .select({
           id: workflowStages.id,
           name: workflowStages.name,
@@ -152,7 +154,11 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
         .where(
           and(
             eq(workflowStages.workflowDefinitionId, release.workflowDefinitionId),
-            inArray(workflowStages.order, [PILOT_QA_STAGE_ORDER, PILOT_QA_STAGE_ORDER + 1])
+            inArray(workflowStages.order, [
+              PILOT_QA_STAGE_ORDER,
+              PILOT_QA_STAGE_ORDER + 1,
+              PILOT_QA_STAGE_ORDER + 2,
+            ])
           )
         )
         .orderBy(workflowStages.order)
@@ -160,14 +166,65 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
         return left('invalid-transition')
       }
 
+      if (release.status !== 'in_review') return left('invalid-transition')
+      const [publication] = await transaction
+        .select({ publishedBy: publications.publishedBy })
+        .from(publications)
+        .where(eq(publications.chapterReleaseId, release.id))
+      const correctionAssetId = review.correctionAssetId
+      if (publication && publication.publishedBy !== review.reviewedBy.value) {
+        return left('not-found')
+      }
+      if (Boolean(publication) !== Boolean(correctionAssetId)) return left('invalid-transition')
+
+      const [candidate] = correctionAssetId
+        ? await transaction
+            .select({ id: assets.id, correctionOf: assets.correctionOf })
+            .from(assets)
+            .where(
+              and(
+                eq(assets.id, correctionAssetId),
+                eq(assets.chapterReleaseId, release.id),
+                isNotNull(assets.pendingCorrectionAt)
+              )
+            )
+        : []
+      if (correctionAssetId && !candidate?.correctionOf) return left('invalid-transition')
+
       if (review.decision === 'approved') {
         if (
-          !approved ||
-          approved.name !== 'Approved' ||
+          approved?.name !== 'Approved' ||
           approved.isQaStage ||
           (await this.hasOutstandingTasks(transaction, release.id, qa.id))
         ) {
           return left('invalid-transition')
+        }
+
+        if (candidate?.correctionOf) {
+          if (published?.name !== 'Published') return left('invalid-transition')
+          // Soft delete the original asset (correctionOf)
+          await transaction
+            .update(assets)
+            .set({ deletedAt: new Date() })
+            .where(
+              and(eq(assets.id, candidate.correctionOf), eq(assets.chapterReleaseId, release.id))
+            )
+
+          // Promote candidate: clear pendingCorrectionAt
+          await transaction
+            .update(assets)
+            .set({ pendingCorrectionAt: null })
+            .where(eq(assets.id, candidate.id))
+
+          await transaction.insert(qaReviews).values(toDrizzleQaReview(review))
+          const advancement = await recordPilotReleaseTransition(
+            transaction,
+            release,
+            { fromStageId: qa.id, toStageId: published.id, status: 'published' },
+            review.reviewedBy,
+            'correction_approved'
+          )
+          return right(advancement.release)
         }
 
         await transaction.insert(qaReviews).values(toDrizzleQaReview(review))
@@ -183,6 +240,20 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
 
       // Rejection
       await transaction.insert(qaReviews).values(toDrizzleQaReview(review))
+
+      if (candidate) {
+        await transaction
+          .update(assets)
+          .set({ deletedAt: new Date(), pendingCorrectionAt: null })
+          .where(eq(assets.id, candidate.id))
+        await recordPilotReleaseTransition(
+          transaction,
+          release,
+          { fromStageId: qa.id, toStageId: qa.id, status: 'in_review' },
+          review.reviewedBy,
+          'correction_rejected'
+        )
+      }
 
       await transaction
         .update(tasks)

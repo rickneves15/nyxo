@@ -13,7 +13,9 @@ import type { ImageUpload } from '@/domains/production/application/services/pilo
 const maxImageBytes = 50 * 1024 * 1024
 const mimeByFormat = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const
 
-export async function readImageUpload(request: FastifyRequest): Promise<ImageUpload> {
+export async function readImageUpload(
+  request: FastifyRequest
+): Promise<ImageUpload & { correctsAssetId?: string | undefined }> {
   if (!request.isMultipart()) throw new BadRequestException('Expected multipart/form-data')
 
   const { file, fields } = await readParts(request)
@@ -22,8 +24,8 @@ export async function readImageUpload(request: FastifyRequest): Promise<ImageUpl
 
 async function processImageUpload(
   file: { bytes: Buffer; mimeType: string } | undefined,
-  fields: { type?: unknown; pageNumber?: unknown }
-): Promise<ImageUpload> {
+  fields: { type?: unknown; pageNumber?: unknown; correction?: unknown; correctsAssetId?: unknown }
+): Promise<ImageUpload & { correctsAssetId?: string | undefined }> {
   const result = assetUploadFieldsSchema.safeParse(fields)
   if (!file || !result.success) {
     throw new BadRequestException(
@@ -51,7 +53,7 @@ async function processImageUpload(
     }
     await image.stats()
     const base = { ...result.data, mimeType, bytes: file.bytes, width, height }
-    return base
+    return { ...base, correctsAssetId: result.data.correctsAssetId?.toLowerCase() }
   } catch (error) {
     if (error instanceof HttpException) throw error
     throw new UnprocessableEntityException('The image is invalid or exceeds the decoder limits')
@@ -62,6 +64,8 @@ async function readParts(request: FastifyRequest) {
   const fields: {
     type?: unknown
     pageNumber?: unknown
+    correction?: unknown
+    correctsAssetId?: unknown
   } = {}
   let file: { bytes: Buffer; mimeType: string } | undefined
   try {
@@ -77,7 +81,10 @@ async function readParts(request: FastifyRequest) {
       } else {
         const { fieldname } = part
         if (
-          (fieldname !== 'type' && fieldname !== 'pageNumber') ||
+          (fieldname !== 'type' &&
+            fieldname !== 'pageNumber' &&
+            fieldname !== 'correction' &&
+            fieldname !== 'correctsAssetId') ||
           Object.hasOwn(fields, fieldname) ||
           part.fieldnameTruncated ||
           part.valueTruncated

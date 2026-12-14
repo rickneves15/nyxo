@@ -18,7 +18,7 @@ export function PublishedReleases() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: A manual retry repeats the same request.
   useEffect(() => {
     let active = true
-    readPilotData(`/releases?status=published&page=${page}`)
+    readPilotData(`/releases?privatePublication=live&page=${page}`)
       .then((data) => {
         if (active) setReleases(listReleasesResponseSchema.parse(data))
       })

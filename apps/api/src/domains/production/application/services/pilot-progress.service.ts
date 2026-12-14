@@ -17,6 +17,8 @@ import type {
   QaReview,
 } from '@/domains/production/enterprise/entities/qa-review'
 import {
+  CorrectionApprovedEvent,
+  CorrectionRejectedEvent,
   QaDecisionRecordedEvent,
   StageAdvancedEvent,
   TaskCompletedEvent,
@@ -28,7 +30,11 @@ export class PilotProgressService {
     private readonly progress: PilotProgressRepository,
     private readonly memberships: TeamMembershipRepository,
     private readonly publish: PublishDomainEvent<
-      TaskCompletedEvent | StageAdvancedEvent | QaDecisionRecordedEvent
+      | TaskCompletedEvent
+      | StageAdvancedEvent
+      | QaDecisionRecordedEvent
+      | CorrectionApprovedEvent
+      | CorrectionRejectedEvent
     >
   ) {}
 
@@ -68,7 +74,11 @@ export class PilotProgressService {
     actorId: UniqueEntityID,
     releaseId: UniqueEntityID,
     decision: QaDecision,
-    input: { notes: string; pageAnnotations?: QaPageAnnotation[] | undefined }
+    input: {
+      notes: string
+      pageAnnotations?: QaPageAnnotation[] | undefined
+      correctionAssetId?: string | undefined
+    }
   ): Promise<Either<ProgressFailure | 'forbidden', ReleaseSummary>> {
     if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
 
@@ -80,9 +90,17 @@ export class PilotProgressService {
       notes: input.notes,
       pageAnnotations: input.pageAnnotations ?? [],
       reviewedAt: new Date(),
+      correctionAssetId: input.correctionAssetId?.toLowerCase(),
     }
     const result = await this.progress.submitReview(review)
-    if (result.isRight()) await this.publish(new QaDecisionRecordedEvent(review))
+    if (result.isRight()) {
+      const event = input.correctionAssetId
+        ? decision === 'approved'
+          ? new CorrectionApprovedEvent(review)
+          : new CorrectionRejectedEvent(review)
+        : new QaDecisionRecordedEvent(review)
+      await this.publish(event)
+    }
     return result
   }
 

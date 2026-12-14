@@ -1,21 +1,32 @@
-import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
   AssetFilters,
+  AssetInsertOutcome,
   AssetRepository,
   AssetSummary,
   NewImageAsset,
 } from '@/domains/production/application/repositories/asset.repository'
 import { canEditReleaseAssets } from '@/domains/production/enterprise/can-edit-release-assets'
+import {
+  PILOT_QA_STAGE_ORDER,
+  PILOT_TEAM_ID,
+  PILOT_WORKFLOW_ID,
+} from '@/domains/production/enterprise/pilot-workflow-ids'
 import type { DB } from '@/infra/database/drizzle/client'
 import {
   toAssetSummary,
   toDrizzleAsset,
 } from '@/infra/database/drizzle/mappers/production/drizzle-asset.mapper'
-import { assets, chapterReleases, publications } from '@/infra/database/drizzle/schema/production'
-import type { Transaction } from './drizzle-pilot-release-transitions'
+import {
+  assets,
+  chapterReleases,
+  publications,
+  workflowStages,
+} from '@/infra/database/drizzle/schema/production'
+import { recordPilotReleaseTransition, type Transaction } from './drizzle-pilot-release-transitions'
 
-const activeAsset = isNull(assets.deletedAt)
+const activeAsset = and(isNull(assets.deletedAt), isNull(assets.pendingCorrectionAt))
 
 export class DrizzleAssetRepository implements AssetRepository {
   constructor(private readonly database: Pick<DB, 'select' | 'transaction'>) {}
@@ -29,7 +40,11 @@ export class DrizzleAssetRepository implements AssetRepository {
     return release ?? null
   }
 
-  insert(teamId: UniqueEntityID, asset: NewImageAsset): ReturnType<AssetRepository['insert']> {
+  insert(
+    teamId: UniqueEntityID,
+    asset: NewImageAsset,
+    correctionOf?: string
+  ): ReturnType<AssetRepository['insert']> {
     return this.database.transaction(async (transaction) => {
       const [release] = await transaction
         .select()
@@ -43,6 +58,10 @@ export class DrizzleAssetRepository implements AssetRepository {
         .for('no key update')
       if (!release) return 'not-found'
       const publisherId = await this.findPublisher(transaction, release.id)
+      if (correctionOf) {
+        if (publisherId !== asset.uploadedBy.value) return 'not-found'
+        return this.startCorrection(transaction, release, asset, correctionOf)
+      }
       if (publisherId || !canEditReleaseAssets(release.status)) return 'locked'
 
       const [inserted] = await transaction
@@ -50,11 +69,103 @@ export class DrizzleAssetRepository implements AssetRepository {
         .values(toDrizzleAsset(asset))
         .onConflictDoNothing({
           target: [assets.chapterReleaseId, assets.pageNumber, assets.type],
-          where: sql`${assets.deletedAt} is null`,
+          where: sql`${assets.deletedAt} is null and ${assets.pendingCorrectionAt} is null`,
         })
         .returning({ id: assets.id })
       return inserted ? 'inserted' : 'duplicate'
     })
+  }
+
+  private async startCorrection(
+    transaction: Transaction,
+    release: typeof chapterReleases.$inferSelect,
+    asset: NewImageAsset,
+    correctsAssetId: string
+  ): Promise<AssetInsertOutcome> {
+    if (release.workflowDefinitionId !== PILOT_WORKFLOW_ID.value) return 'invalid-correction'
+    const [qa, published] = await transaction
+      .select({
+        id: workflowStages.id,
+        name: workflowStages.name,
+        isQaStage: workflowStages.isQaStage,
+      })
+      .from(workflowStages)
+      .where(
+        and(
+          eq(workflowStages.workflowDefinitionId, release.workflowDefinitionId),
+          inArray(workflowStages.order, [PILOT_QA_STAGE_ORDER, PILOT_QA_STAGE_ORDER + 2])
+        )
+      )
+      .orderBy(workflowStages.order)
+    if (!qa?.isQaStage || published?.name !== 'Published') return 'invalid-correction'
+    const fromPublished =
+      release.status === 'published' && release.currentWorkflowStageId === published.id
+    const inCorrection = release.status === 'in_review' && release.currentWorkflowStageId === qa.id
+    if (!fromPublished && !inCorrection) return 'invalid-correction'
+
+    const [original] = await transaction
+      .select({ id: assets.id })
+      .from(assets)
+      .where(
+        and(
+          eq(assets.id, correctsAssetId),
+          eq(assets.chapterReleaseId, release.id),
+          eq(assets.type, asset.metadata.type),
+          eq(assets.pageNumber, asset.metadata.pageNumber),
+          activeAsset
+        )
+      )
+    if (!original) return 'invalid-correction'
+
+    const [inserted] = await transaction
+      .insert(assets)
+      .values({
+        ...toDrizzleAsset(asset),
+        correctionOf: original.id,
+        pendingCorrectionAt: new Date(),
+      })
+      .onConflictDoNothing({
+        target: assets.chapterReleaseId,
+        where: isNotNull(assets.pendingCorrectionAt),
+      })
+      .returning({ id: assets.id })
+    if (!inserted) return 'correction-pending'
+
+    await recordPilotReleaseTransition(
+      transaction,
+      release,
+      { fromStageId: fromPublished ? published.id : qa.id, toStageId: qa.id, status: 'in_review' },
+      asset.uploadedBy,
+      'correction_started'
+    )
+    return 'inserted'
+  }
+
+  async findPendingCorrection(releaseId: UniqueEntityID, actorId: UniqueEntityID) {
+    const [result] = await this.database
+      .select({ candidate: assets })
+      .from(publications)
+      .innerJoin(chapterReleases, eq(chapterReleases.id, publications.chapterReleaseId))
+      .leftJoin(
+        assets,
+        and(eq(assets.chapterReleaseId, chapterReleases.id), isNotNull(assets.pendingCorrectionAt))
+      )
+      .where(
+        and(
+          eq(chapterReleases.id, releaseId.value),
+          eq(chapterReleases.teamId, PILOT_TEAM_ID.value),
+          eq(chapterReleases.workflowDefinitionId, PILOT_WORKFLOW_ID.value),
+          inArray(chapterReleases.status, ['published', 'in_review']),
+          eq(publications.publishedBy, actorId.value)
+        )
+      )
+    if (!result) return null
+    const { candidate } = result
+    return {
+      pending: candidate?.correctionOf
+        ? { asset: toAssetSummary(candidate), correctsAssetId: candidate.correctionOf }
+        : null,
+    }
   }
 
   async findPreviewKey(

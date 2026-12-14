@@ -1,6 +1,8 @@
-import { relations, sql } from 'drizzle-orm'
+import { isNotNull, relations, sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   boolean,
+  check,
   integer,
   jsonb,
   pgEnum,
@@ -150,6 +152,8 @@ export const assets = pgTable(
     width: integer('width'),
     height: integer('height'),
     deletedAt: timestamp('deleted_at'),
+    correctionOf: uuid('correction_of').references((): AnyPgColumn => assets.id),
+    pendingCorrectionAt: timestamp('pending_correction_at'),
     uploadedBy: uuid('uploaded_by')
       .notNull()
       .references(() => users.id),
@@ -158,7 +162,14 @@ export const assets = pgTable(
   (t) => ({
     activeAssetSlot: uniqueIndex('assets_active_slot_unique')
       .on(t.chapterReleaseId, t.pageNumber, t.type)
-      .where(sql`${t.deletedAt} is null`),
+      .where(sql`${t.deletedAt} is null and ${t.pendingCorrectionAt} is null`),
+    pendingCorrection: uniqueIndex('assets_pending_correction_unique')
+      .on(t.chapterReleaseId)
+      .where(isNotNull(t.pendingCorrectionAt)),
+    validPendingCorrection: check(
+      'assets_valid_pending_correction',
+      sql`${t.pendingCorrectionAt} is null or (${t.correctionOf} is not null and ${t.deletedAt} is null)`
+    ),
   })
 )
 
@@ -173,6 +184,7 @@ export const qaReviews = pgTable('qa_reviews', {
   decision: qaDecisionEnum('decision').notNull(),
   comments: text('comments'),
   pageAnnotations: jsonb('page_annotations').$type<QaPageAnnotation[] | string>().default([]),
+  correctionAssetId: uuid('correction_asset_id').references(() => assets.id),
   reviewedAt: timestamp('reviewed_at').defaultNow().notNull(),
 })
 

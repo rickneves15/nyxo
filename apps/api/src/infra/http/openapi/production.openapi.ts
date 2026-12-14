@@ -27,6 +27,8 @@ import {
   listAssetsResponseSchema,
   listReleasesQuerySchema,
   listReleasesResponseSchema,
+  pendingCorrectionParamsSchema,
+  pendingCorrectionResponseSchema,
   pilotBoardResponseSchema,
   privateChapterParamsSchema,
   privateChapterResponseSchema,
@@ -69,6 +71,8 @@ export function UploadAssetOpenApi() {
           file: { type: 'string', format: 'binary' },
           type: openApiSchema(assetUploadFieldsSchema.shape.type),
           pageNumber: openApiSchema(assetUploadFieldsSchema.shape.pageNumber),
+          correction: openApiSchema(assetUploadFieldsSchema.shape.correction),
+          correctsAssetId: openApiSchema(assetUploadFieldsSchema.shape.correctsAssetId),
         },
       },
     }),
@@ -481,7 +485,7 @@ function privatePublicationOpenApi(
 }
 
 export function ListReleasesOpenApi() {
-  const { status, stage, page, limit } = listReleasesQuerySchema.shape
+  const { status, stage, page, limit, privatePublication } = listReleasesQuerySchema.shape
   return applyDecorators(
     ApiTags('Production - Releases'),
     ApiBearerAuth(),
@@ -490,6 +494,12 @@ export function ListReleasesOpenApi() {
       summary: 'List chapter releases in the pilot team',
     }),
     ApiQuery({ name: 'status', required: false, schema: openApiSchema(status) }),
+    ApiQuery({
+      name: 'privatePublication',
+      required: false,
+      schema: openApiSchema(privatePublication),
+      description: 'Show this operator’s live private publications, including corrections in QA',
+    }),
     ApiQuery({
       name: 'stage',
       required: false,
@@ -525,6 +535,39 @@ export function GetReleaseOpenApi() {
       status: HttpStatus.OK,
       description: 'Pilot release detail',
       schema: openApiSchema(releaseDetailResponseSchema),
+    }),
+    ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid release UUID' }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Invalid or missing access token',
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Requires pilot team administration',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Release not found in the pilot team',
+    })
+  )
+}
+
+export function GetPendingCorrectionOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Assets'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'AssetsController_getPendingCorrection',
+      summary: 'View the pending correction for a published release',
+    }),
+    ApiParam({
+      name: 'releaseId',
+      schema: openApiSchema(pendingCorrectionParamsSchema.shape.releaseId),
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Pending correction with the candidate asset and the original asset ID',
+      schema: openApiSchema(pendingCorrectionResponseSchema),
     }),
     ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid release UUID' }),
     ApiResponse({

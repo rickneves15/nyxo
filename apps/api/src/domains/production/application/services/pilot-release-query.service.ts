@@ -22,10 +22,20 @@ export class PilotReleaseQueryService {
 
   async list(
     actorId: UniqueEntityID,
-    filters: ReleaseFilters
+    {
+      privatePublication,
+      ...filters
+    }: Omit<ReleaseFilters, 'publisherId'> & {
+      privatePublication?: 'live' | undefined
+    }
   ): Promise<Either<'forbidden', ReleasePage>> {
     if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    return right(await this.releases.list(PILOT_TEAM_ID, filters))
+    return right(
+      await this.releases.list(PILOT_TEAM_ID, {
+        ...filters,
+        publisherId: privatePublication === 'live' ? actorId : undefined,
+      })
+    )
   }
 
   async get(

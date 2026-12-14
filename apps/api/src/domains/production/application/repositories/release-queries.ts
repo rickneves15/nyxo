@@ -3,6 +3,7 @@ import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 type ReleaseStatus = 'draft' | 'in_progress' | 'in_review' | 'approved' | 'published' | 'archived'
 
 export interface ReleaseFilters {
+  publisherId?: UniqueEntityID | undefined
   status?: ReleaseStatus | undefined
   stage?: string | undefined
   page: number

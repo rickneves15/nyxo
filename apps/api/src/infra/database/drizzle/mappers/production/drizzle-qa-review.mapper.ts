@@ -9,6 +9,7 @@ export function toDrizzleQaReview(review: QaReview): NewQAReview {
     decision: review.decision,
     comments: review.notes,
     pageAnnotations: review.pageAnnotations,
+    correctionAssetId: review.correctionAssetId ?? null,
     reviewedAt: review.reviewedAt,
   }
 }

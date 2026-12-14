@@ -56,6 +56,7 @@ export const createReleaseResponseSchema = z.object({
 export type CreateReleaseResponse = z.infer<typeof createReleaseResponseSchema>
 
 export const listReleasesQuerySchema = z.object({
+  privatePublication: z.literal('live').optional(),
   status: releaseStatusSchema.optional(),
   stage: z.uuid().optional(),
   page: z
@@ -165,6 +166,7 @@ const qaPageNoteSchema = z.strictObject({
 })
 
 export const qaReviewBodySchema = z.object({
+  correctionAssetId: z.uuid().optional(),
   notes: z.string().trim().min(20),
   pageAnnotations: z
     .array(
@@ -194,10 +196,18 @@ const assetPageNumberSchema = z
   .regex(/^[1-9][0-9]*$/)
   .pipe(z.coerce.number<string>().int().min(1).max(2147483647))
 
-export const assetUploadFieldsSchema = z.object({
-  type: assetImageTypeSchema,
-  pageNumber: assetPageNumberSchema,
-})
+export const assetUploadFieldsSchema = z
+  .object({
+    type: assetImageTypeSchema,
+    pageNumber: assetPageNumberSchema,
+    correction: z.literal('true').optional(),
+    correctsAssetId: z.uuid().optional(),
+  })
+  .refine(
+    ({ correction, correctsAssetId }) =>
+      (correction === 'true') === (correctsAssetId !== undefined),
+    { error: 'Correction uploads require both correction=true and correctsAssetId' }
+  )
 
 export const listAssetsQuerySchema = z.object({
   type: assetTypeSchema.optional(),
@@ -207,6 +217,19 @@ export type ListAssetsQuery = z.infer<typeof listAssetsQuerySchema>
 
 export const listAssetsResponseSchema = z.object({ data: z.array(assetSummarySchema) })
 export type ListAssetsResponse = z.infer<typeof listAssetsResponseSchema>
+
+export const pendingCorrectionParamsSchema = z.object({ releaseId: z.uuid() })
+export type PendingCorrectionParams = z.infer<typeof pendingCorrectionParamsSchema>
+
+export const pendingCorrectionResponseSchema = z.object({
+  pending: z
+    .object({
+      asset: assetSummarySchema,
+      correctsAssetId: z.uuid(),
+    })
+    .nullable(),
+})
+export type PendingCorrectionResponse = z.infer<typeof pendingCorrectionResponseSchema>
 
 export const assetPreviewResponseSchema = z.object({
   url: z.url(),
@@ -258,6 +281,7 @@ export const assetUploadResponseSchema = z.object({
     height: z.number().int().min(800),
     previewUrl: z.url(),
     expiresAt: z.iso.datetime(),
+    correctionOf: z.uuid().nullable().optional(),
   }),
 })
 export type AssetUploadResponse = z.infer<typeof assetUploadResponseSchema>

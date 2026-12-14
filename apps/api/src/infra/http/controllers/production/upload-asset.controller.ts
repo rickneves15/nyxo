@@ -40,11 +40,15 @@ export class UploadAssetController {
     @Req() request: AuthenticatedRequest
   ): Promise<AssetUploadResponse> {
     try {
-      const resultEither = await this.assets.upload(
-        request.user.id,
-        UniqueEntityID.createFromString(releaseId.toLowerCase()),
-        () => readImageUpload(request)
-      )
+      const actorId = request.user.id
+      const release = UniqueEntityID.createFromString(releaseId.toLowerCase())
+      const { correctsAssetId, ...upload } = await readImageUpload(request)
+      const resultEither = correctsAssetId
+        ? await this.assets.correction(actorId, release, async () => ({
+            ...upload,
+            correctsAssetId,
+          }))
+        : await this.assets.upload(actorId, release, async () => upload)
 
       if (resultEither.isLeft()) {
         switch (resultEither.value) {
@@ -56,6 +60,10 @@ export class UploadAssetController {
             throw new ConflictException(
               'This release already has an asset of this type on that page'
             )
+          case 'invalid-correction':
+            throw new ConflictException('The correction request is invalid for this release')
+          case 'correction-pending':
+            throw new ConflictException('A correction for this release is already pending')
           case 'locked':
             throw new ConflictException('Assets cannot be changed in this release status')
         }

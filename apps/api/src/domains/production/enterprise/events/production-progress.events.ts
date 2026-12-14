@@ -25,3 +25,32 @@ export class QaDecisionRecordedEvent extends DomainEvent {
     })
   }
 }
+
+export class CorrectionStartedEvent extends DomainEvent {
+  constructor(releaseId: UniqueEntityID, actorId: UniqueEntityID, correctionAssetId: string) {
+    super('production.correction.started', releaseId, {
+      uploadedBy: actorId.value,
+      correctionAssetId,
+    })
+  }
+}
+
+export class CorrectionApprovedEvent extends DomainEvent {
+  constructor(review: QaReview) {
+    super('production.correction.approved', review.chapterReleaseId, {
+      reviewId: review.id.value,
+      reviewedBy: review.reviewedBy.value,
+      correctionAssetId: review.correctionAssetId,
+    })
+  }
+}
+
+export class CorrectionRejectedEvent extends DomainEvent {
+  constructor(review: QaReview) {
+    super('production.correction.rejected', review.chapterReleaseId, {
+      reviewId: review.id.value,
+      reviewedBy: review.reviewedBy.value,
+      correctionAssetId: review.correctionAssetId,
+    })
+  }
+}

@@ -119,7 +119,8 @@ export class DrizzlePublicationRepository implements PublicationRepository {
         and(
           eq(assets.chapterReleaseId, chapterReleases.id),
           eq(assets.type, 'final'),
-          isNull(assets.deletedAt)
+          isNull(assets.deletedAt),
+          isNull(assets.pendingCorrectionAt)
         )
       )
       .where(
@@ -128,7 +129,6 @@ export class DrizzlePublicationRepository implements PublicationRepository {
           eq(publications.publishedBy, actorId.value),
           eq(publications.status, 'live'),
           eq(publications.visibility, 'private'),
-          eq(chapterReleases.status, 'published'),
           eq(chapterReleases.teamId, PILOT_TEAM_ID.value),
           eq(chapterReleases.workflowDefinitionId, PILOT_WORKFLOW_ID.value)
         )
