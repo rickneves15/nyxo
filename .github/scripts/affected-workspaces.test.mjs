@@ -42,7 +42,13 @@ test('root JSON and JSONC changes select the entire workspace for lint', () => {
   assert.equal(select(['docs/examples/shared-config.jsonc']), '')
 })
 
-test('unrelated files do not select a workspace', () => {
+test('unrelated files do not select a workspace (non-PR context)', () => {
   assert.equal(select(['docs/guide.md', 'prototypes/web/app.tsx']), '')
   assert.equal(select([]), '')
+})
+
+test('PR context selects all workspaces regardless of changed files', () => {
+  const all = `${api} ${web} ${packages}`
+  assert.equal(select(['docs/guide.md'], ['GITHUB_EVENT_NAME=pull_request']), all)
+  assert.equal(select(['prototypes/web/app.tsx'], ['GITHUB_EVENT_NAME=pull_request']), all)
 })
