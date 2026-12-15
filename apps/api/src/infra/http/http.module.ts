@@ -20,9 +20,15 @@ import { PilotAssetService } from '@/domains/production/application/services/pil
 import { PilotProgressService } from '@/domains/production/application/services/pilot-progress.service'
 import { PilotPublicationService } from '@/domains/production/application/services/pilot-publication.service'
 import { PilotReleaseQueryService } from '@/domains/production/application/services/pilot-release-query.service'
+import { WorkflowDefinitionService } from '@/domains/production/application/services/workflow-definition.service'
 import { AssetStorage } from '@/domains/production/application/storage/asset-storage'
 import { CreateReleaseUseCase } from '@/domains/production/application/use-cases/create-release.use-case'
 import { CreateTaskUseCase } from '@/domains/production/application/use-cases/create-task.use-case'
+import { CreateWorkflowDefinitionUseCase } from '@/domains/production/application/use-cases/create-workflow-definition.use-case'
+import { DeleteWorkflowDefinitionUseCase } from '@/domains/production/application/use-cases/delete-workflow-definition.use-case'
+import { GetWorkflowDefinitionUseCase } from '@/domains/production/application/use-cases/get-workflow-definition.use-case'
+import { GetWorkflowDefinitionsUseCase } from '@/domains/production/application/use-cases/get-workflow-definitions.use-case'
+import { UpdateWorkflowDefinitionUseCase } from '@/domains/production/application/use-cases/update-workflow-definition.use-case'
 import type {
   CorrectionApprovedEvent,
   CorrectionRejectedEvent,
@@ -49,23 +55,33 @@ import { ApproveReleaseController } from './controllers/production/approve-relea
 import { CompleteTaskController } from './controllers/production/complete-task.controller'
 import { CreateReleaseController } from './controllers/production/create-release.controller'
 import { CreateTaskController } from './controllers/production/create-task.controller'
+import { CreateWorkflowDefinitionController } from './controllers/production/create-workflow-definition.controller'
 import { DeleteAssetController } from './controllers/production/delete-asset.controller'
+import { DeleteWorkflowDefinitionController } from './controllers/production/delete-workflow-definition.controller'
 import { GetAssetPreviewController } from './controllers/production/get-asset-preview.controller'
 import { GetPendingCorrectionController } from './controllers/production/get-pending-correction.controller'
 import { GetPilotBoardController } from './controllers/production/get-pilot-board.controller'
 import { GetPrivateChapterController } from './controllers/production/get-private-chapter.controller'
 import { GetPublicationController } from './controllers/production/get-publication.controller'
 import { GetReleaseController } from './controllers/production/get-release.controller'
+import { GetWorkflowDefinitionController } from './controllers/production/get-workflow-definition.controller'
 import { ListAssetsController } from './controllers/production/list-assets.controller'
 import { ListReleasesController } from './controllers/production/list-releases.controller'
+import { ListWorkflowDefinitionsController } from './controllers/production/list-workflow-definitions.controller'
 import { PublishReleaseController } from './controllers/production/publish-release.controller'
 import { RejectReleaseController } from './controllers/production/reject-release.controller'
 import { StartTaskController } from './controllers/production/start-task.controller'
+import { UpdateWorkflowDefinitionController } from './controllers/production/update-workflow-definition.controller'
 import { UploadAssetController } from './controllers/production/upload-asset.controller'
 
 @Module({
   imports: [DatabaseModule],
   controllers: [
+    CreateWorkflowDefinitionController,
+    ListWorkflowDefinitionsController,
+    GetWorkflowDefinitionController,
+    UpdateWorkflowDefinitionController,
+    DeleteWorkflowDefinitionController,
     ListCatalogChaptersController,
     LoginController,
     RefreshController,
@@ -264,6 +280,37 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
       inject: [ReleaseQueries, TeamMembershipRepository],
       useFactory: (queries: ReleaseQueries, memberships: TeamMembershipRepository) =>
         new PilotReleaseQueryService(queries, memberships),
+    },
+    {
+      provide: WorkflowDefinitionService,
+      useFactory: () => new WorkflowDefinitionService(),
+    },
+    {
+      provide: CreateWorkflowDefinitionUseCase,
+      inject: [WorkflowDefinitionRepository, WorkflowDefinitionService],
+      useFactory: (repo: WorkflowDefinitionRepository, service: WorkflowDefinitionService) =>
+        new CreateWorkflowDefinitionUseCase(repo, service),
+    },
+    {
+      provide: GetWorkflowDefinitionsUseCase,
+      inject: [WorkflowDefinitionRepository],
+      useFactory: (repo: WorkflowDefinitionRepository) => new GetWorkflowDefinitionsUseCase(repo),
+    },
+    {
+      provide: GetWorkflowDefinitionUseCase,
+      inject: [WorkflowDefinitionRepository],
+      useFactory: (repo: WorkflowDefinitionRepository) => new GetWorkflowDefinitionUseCase(repo),
+    },
+    {
+      provide: UpdateWorkflowDefinitionUseCase,
+      inject: [WorkflowDefinitionRepository, WorkflowDefinitionService],
+      useFactory: (repo: WorkflowDefinitionRepository, service: WorkflowDefinitionService) =>
+        new UpdateWorkflowDefinitionUseCase(repo, service),
+    },
+    {
+      provide: DeleteWorkflowDefinitionUseCase,
+      inject: [WorkflowDefinitionRepository],
+      useFactory: (repo: WorkflowDefinitionRepository) => new DeleteWorkflowDefinitionUseCase(repo),
     },
   ],
 })

@@ -9,3 +9,6 @@ export const RELEASES_ROUTE = 'releases'
 export const TASKS_ROUTE = 'tasks'
 export const ASSETS_ROUTE = 'assets'
 export const CHAPTER_ROUTE = 'chapter'
+
+export const TEAM_WORKFLOWS_ROUTE = 'teams/:teamId/workflows'
+export const WORKFLOWS_ROUTE = 'workflows'
