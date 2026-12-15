@@ -25,10 +25,12 @@
   },
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "@nyxo/config": "workspace:*"
+    "@nyxo/config": "workspace:*",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "zod": "^4.6.7"

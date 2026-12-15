@@ -4,6 +4,9 @@ interface CatalogChapter {
   title: string | null
   language: string
   pageCount: number | null
+  publishedDate: string | null
+  isSpecial: boolean
+  sortOrder: number
   serie: { id: string; title: string }
 }
 
