@@ -42,7 +42,6 @@ import {
   releaseIdParamsSchema,
   taskIdParamsSchema,
   taskProgressResponseSchema,
-  teamIdParamsSchema,
   updateWorkflowDefinitionBodySchema,
   workflowDefinitionCreateResponseSchema,
   workflowDefinitionListResponseSchema,
