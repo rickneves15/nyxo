@@ -51,12 +51,9 @@ test('unrelated files do not select a workspace (non-PR context)', () => {
 
 test('PR context selects all workspaces regardless of changed files', () => {
   const _all = `${api} ${web} ${packages}`
-  assert.equal(
-    select(['docs/guide.md'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }),
-    _all,
-  )
+  assert.equal(select(['docs/guide.md'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), _all)
   assert.equal(
     select(['prototypes/web/app.tsx'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }),
-    _all,
+    _all
   )
 })
