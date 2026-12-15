@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-const forceAll = process.argv.includes('--all')
+const forceAll = process.argv.includes('--all') || process.env.GITHUB_EVENT_NAME === 'pull_request'
 const paths = forceAll ? [] : readFileSync(0, 'utf8').split('\0')
 const workspaceFiles = new Set(['.npmrc', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'])
 const rootJsonFile = /^[^/]*\.jsonc?$/
