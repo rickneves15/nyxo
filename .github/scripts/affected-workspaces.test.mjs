@@ -28,20 +28,20 @@ test('an app-only change selects just that app', () => {
 test('package changes select the package group and its affected apps', () => {
   assert.equal(select(['packages/infra/bin/nyxo-infra.ts']), `${api} ${packages}`)
   assert.equal(select(['packages/ui/src/card.tsx']), `${web} ${packages}`)
-  assert.equal(select(['packages/types/src/index.ts']), `${api} ${web} ${packages}`)
-  assert.equal(select(['packages/config/tsconfig.base.json']), `${api} ${web} ${packages}`)
+  assert.equal(select(['packages/types/src/index.ts']), `_all`)
+  assert.equal(select(['packages/config/tsconfig.base.json']), `_all`)
   assert.equal(select(['packages/other/package.json']), packages)
 })
 
 test('workflow and workspace changes select the entire workspace', () => {
-  const all = `${api} ${web} ${packages}`
+  const _all = `_all`
   assert.equal(select(['pnpm-lock.yaml', 'apps/api/src/health.ts']), all)
   assert.equal(select(['.github/actions/pnpm-setup/action.yml']), all)
   assert.equal(select([], ['--all']), all)
 })
 
 test('root JSON and JSONC changes select the entire workspace for lint', () => {
-  const all = `${api} ${web} ${packages}`
+  const _all = `_all`
   assert.equal(select(['shared-config.json']), all)
   assert.equal(select(['shared-config.jsonc']), all)
   assert.equal(select(['docs/examples/shared-config.jsonc']), '')
@@ -53,7 +53,7 @@ test('unrelated files do not select a workspace (non-PR context)', () => {
 })
 
 test('PR context selects all workspaces regardless of changed files', () => {
-  const all = `${api} ${web} ${packages}`
-  assert.equal(select(['docs/guide.md'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `${api} ${web} ${packages}`)
-  assert.equal(select(['prototypes/web/app.tsx'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `${api} ${web} ${packages}`)
+  const _all = `_all`
+  assert.equal(select(['docs/guide.md'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `_all`)
+  assert.equal(select(['prototypes/web/app.tsx'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `_all`)
 })
