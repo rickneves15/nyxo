@@ -4,6 +4,7 @@ import { AUTH_PATH } from '@/infra/http/routes'
 
 const portError = 'PORT must be an integer from 0 to 65535'
 const serverEnvSchema = z.object({
+  API_HOST: z.string().min(1).default('127.0.0.1'),
   PORT: z
     .string()
     .regex(/^\d+$/, portError)
@@ -100,6 +101,13 @@ const authEnvSchema = z
     }
   )
 
+const assetStorageEnvSchema = z.object({
+  ASSET_BUCKET: z.string().min(3).max(63),
+  ASSET_S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  ASSET_S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  AWS_REGION: z.string().min(1).default('us-east-1'),
+})
+
 export function readServerEnv() {
   return serverEnvSchema.parse({
     ...process.env,
@@ -116,4 +124,8 @@ export function readDatabaseEnv(fallbackUrl?: string) {
 
 export function readAuthEnv() {
   return authEnvSchema.parse(process.env)
+}
+
+export function readAssetStorageEnv() {
+  return assetStorageEnvSchema.parse(process.env)
 }

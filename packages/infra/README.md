@@ -16,6 +16,24 @@ pnpm --filter @nyxo/infra synth:local
 
 ## Run the apps and check HTTP
 
+### Run all services in Docker
+
+From the repository root, with Docker Compose:
+
+```sh
+docker compose up --build --wait
+```
+
+The root Compose file starts PostgreSQL 16, LocalStack S3, the NestJS API, and Next.js. It creates a private S3 bucket and applies the database migrations and development seed before the API starts accepting requests. Open [NYXO](http://localhost:3000) or the [API reference](http://localhost:8888/v1/docs). The [seeded development account](../../docs/operations/seed.md) can sign in.
+
+Set `NYXO_WEB_PORT`, `NYXO_API_PORT`, or `NYXO_S3_PORT` before starting to change the published ports (defaults: `3000`, `8888`, and `14566`). Rebuild if the API port changes because Next.js embeds the browser API URL at build time. Keep `localhost` in both application URLs so the refresh cookie works. S3 uploads go to the internal Compose address; signed links use the published S3 port.
+
+The default LocalStack image is the pinned Community release and needs no token. To use the licensed image from CI, set `NYXO_LOCALSTACK_IMAGE=localstack/localstack:2026.11.0` and export `LOCALSTACK_AUTH_TOKEN`.
+
+Use `docker compose down` to stop the stack. PostgreSQL data is kept in its named volume. S3 objects are disposable when the container is removed unless you use a LocalStack plan with persistence and set `NYXO_S3_PERSISTENCE=1`. The root stack uses its own PostgreSQL volume and published S3 port; the machine-wide LocalStack and the database-only Compose workflow below remain available for host development.
+
+### Run the apps on the host
+
 After installing dependencies and [starting PostgreSQL](#check-postgresql), copy the [API environment example](../../apps/api/.env.example) and run both apps from the workspace root:
 
 ```sh
@@ -25,7 +43,7 @@ pnpm dev
 
 The API validates its environment in `apps/api/src/infra/env/env.ts`. The API startup and database scripts load `apps/api/.env` if present. For `pnpm dev`, `start:dev`, and `start:debug`, set `API_PORT` in the shell or `apps/api/.env` to override the API port; `PORT` is left for the web app when running both. Shell variables take precedence over values from the file for the same setting. The web app manages its own environment separately.
 
-`GET http://127.0.0.1:8888/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` serves `NYXO OK`. For `start` and `start:prod`, `PORT` overrides the API port. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin.
+`GET http://127.0.0.1:8888/v1/health` returns `status: "ok"` with a reachable database, and `http://localhost:3000/` opens the published release workspace. For `start` and `start:prod`, `PORT` overrides the API port. `APP_URL` defaults to `http://localhost:3000`; set it if the web app uses another origin. The API allows credentialed CORS only for that origin.
 
 The API, `db:migrate`, and `db:seed` require a PostgreSQL `DATABASE_URL`. The API rejects an invalid URL before listening, without printing the configuration value. `db:generate` and `db:studio` use the local PostgreSQL URL from `apps/api/drizzle.config.ts` when `DATABASE_URL` is unset; generation does not connect to the database.
 
@@ -136,8 +154,8 @@ its dependencies, run
 `pnpm --filter '@nyxo/api...' --if-present run build`.
 
 The TypeScript workflow tests use a disposable workspace to verify artifact
-generation, the public `@nyxo/types` entry point, and the Next.js health page
-build.
+generation, the public `@nyxo/types` entry point, and the Next.js reading
+workspace build.
 
 To run the full set of local quality checks:
 

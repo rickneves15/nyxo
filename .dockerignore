@@ -1,0 +1,17 @@
+.git
+.github
+.husky
+docs
+archives
+prototypes
+research
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/cdk.out
+**/coverage
+**/reports
+**/*.log
+**/*.tsbuildinfo
+**/.env*

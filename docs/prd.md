@@ -83,7 +83,7 @@ The approved pilot domain centers on `Serie`, `Chapter`, `ChapterRelease`, `Work
 ## Experience and quality
 
 - **Production:** The operator must be able to tell which stage is active, which tasks are outstanding, whether an upload succeeded, and why a release was rejected or approved.
-- **Reading:** The `/chapter/{chapterReleaseId}` experience supports manga pages (RTL), vertical long strip, and western pages (LTR). The J6 prototype tests layout, reading-position recovery, keyboard navigation, and touch. Local recovery is distinct from a synchronized reading history; its exact persistence rules still need specification.
+- **Reading:** The `/chapter/{chapterReleaseId}` experience supports manga pages (RTL), vertical long strip, and western pages (LTR). The J6 prototype tests layout, reading-position recovery, keyboard navigation, and touch. The [S7 spec](specs/s7-private-reader-web.md) defines position recovery on the current browser.
 - **Responsive and accessible:** Use the [approved design direction](https://github.com/rickneves15/nyxo/issues/16): dark-first with light mode, iris accent, Space Grotesk for display, system UI for body copy, and Lucide icons. The agreed accessibility target is WCAG 2.1 AA, with axe-core in CI and manual keyboard and screen-reader checks. This target is not a certification or a statement that the prototype passes.
 - **Language:** English is the default for the interface. If a language selector is available, show interface text in the selected language. This does not require a language selector in the solo pilot.
 - **Prototype sequence:** J6 private reader → J3 asset upload and preview → J4 QA and page annotations. Prototypes use demonstration data and remain separate from the production application.
@@ -125,7 +125,6 @@ The ticket records an automatic-restoration proposal after 10 business days with
 | --- | --- |
 | Which tasks reopen on rejection, and how do stage and lifecycle status change on rejection and correction? | Before S3/S5/S8 specs can set precise transitions. |
 | What does a reader see while a correction is under review? How are the prior approved assets preserved? | Before specifying publication and corrections. |
-| What should restore the reading position: page, scroll offset, or both? Is it independent per release and layout? | In J6 validation and before the S7 spec. |
 | How are `translated_text` assets handled, and which asset types does the pilot need to exercise? | Before finalizing the S4 upload contract. |
 | How are real teams recruited and evaluated, and which metrics determine public V1 readiness? | Before expanding beyond the solo pilot. |
 | What remains in the public V1 backlog after the later subscription and content-policy decisions? | Before the public V1 roadmap and specs. |

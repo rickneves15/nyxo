@@ -2,6 +2,11 @@
   "name": "@nyxo/types",
   "version": "0.2.0",
   "exports": {
+    "./http/catalog": {
+      "nyxo-source": "./src/http/catalog.ts",
+      "types": "./dist/http/catalog.d.ts",
+      "default": "./dist/http/catalog.js"
+    },
     "./http/health-response": {
       "nyxo-source": "./src/http/health-response.ts",
       "types": "./dist/http/health-response.d.ts",
@@ -11,6 +16,11 @@
       "nyxo-source": "./src/http/identity.ts",
       "types": "./dist/http/identity.d.ts",
       "default": "./dist/http/identity.js"
+    },
+    "./http/production": {
+      "nyxo-source": "./src/http/production.ts",
+      "types": "./dist/http/production.d.ts",
+      "default": "./dist/http/production.js"
     }
   },
   "scripts": {

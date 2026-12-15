@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -54,8 +55,6 @@ before(() => {
     'apps/api/nest-cli.json',
     'apps/api/tsconfig.build.json',
     'apps/web/next.config.ts',
-    'apps/web/src/app/layout.tsx',
-    'apps/web/src/app/page.tsx',
     'packages/config/tsconfig.base.json',
     'packages/infra/package.json',
     ...projects.flatMap((path) => [`${path}/package.json`, `${path}/tsconfig.json`]),
@@ -143,9 +142,13 @@ test('the shared UI checks and builds a TSX component using DOM types', () => {
   assertBuildOutput('packages/ui/dist/button')
 })
 
-test('the web app type checks and builds its health page from a clean checkout', () => {
+test('the web app type checks and builds the reading workspace from a clean checkout', () => {
+  cpSync(join(repository, 'apps/web/src'), join(workspace, 'apps/web/src'), { recursive: true })
+  cpSync(join(repository, 'packages/types/src'), join(workspace, 'packages/types/src'), {
+    recursive: true,
+  })
   pnpm('--filter', '@nyxo/web', 'run', 'typecheck')
-  pnpm('--filter', '@nyxo/web', 'run', 'build')
-  const html = readFileSync(join(workspace, 'apps/web/.next/server/app/index.html'), 'utf8')
-  assert.match(html, /<h1>NYXO OK<\/h1>/)
+  pnpm('--filter', '@nyxo/web...', '--if-present', 'run', 'build')
+  const html = readFileSync(join(workspace, 'apps/web/.next/server/app/releases.html'), 'utf8')
+  assert.match(html, /<h1>Published releases<\/h1>/)
 })

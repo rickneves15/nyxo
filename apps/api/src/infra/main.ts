@@ -2,9 +2,9 @@ import { createApp } from './app'
 import { readServerEnv } from './env/env'
 
 async function bootstrap() {
-  const { PORT } = readServerEnv()
+  const { API_HOST, PORT } = readServerEnv()
   const app = await createApp()
-  await app.listen(PORT, '127.0.0.1')
+  await app.listen(PORT, API_HOST)
 
   console.log(`API running on ${await app.getUrl()}`)
 }

@@ -24,10 +24,12 @@ apps/api/src/
         ├── cookies/              HTTP cookie adapter
         ├── openapi/              document setup and per-context route metadata
         ├── pipes/                transport validation
+        ├── presenters/<context> entity-to-response mapping
+        ├── routes.ts             global prefix and shared route constants
         └── http.module.ts        registers controllers and wires use cases to adapters
 ```
 
-- Controllers bind an HTTP operation to a use case, validate and map transport input, and translate the result. They apply named OpenAPI decorators from `infra/http/openapi/`; they do not construct Swagger metadata, schemas, security definitions, or response-header descriptions.
+- Controllers bind an HTTP operation to a use case, validate and map transport input, and translate the result. [ADR-010](ADR-010-controller-pattern.md) defines the controller, routing, and presenter conventions.
 - Generate OpenAPI from the public Zod contracts in `@nyxo/types` per [ADR-007](ADR-007-shared-http-contracts.md). Keep application DTOs, cookie credentials, and database types inside the API. Scalar still reads `/v1/openapi.json` at `/v1/docs`. The S1 OpenAPI document covers Identity; `/v1/health` remains a separate public operational probe.
 - `AuthModule` owns global bearer authentication and exports `AuthGuard`. `DatabaseModule` provides the existing Drizzle adapters. Nest modules compose plain application classes; production application and enterprise code do not import NestJS or application infrastructure.
 - Keep the existing workspace, Fastify, Drizzle, JWT/cookie decisions, HTTP routes, and persistence semantics. The reference informs placement and composition, not a switch to Prisma or Passport. Environment reads remain usable without booting Nest for CLI commands. The Nest entry point is `infra/main`; use the package scripts to start the API.
