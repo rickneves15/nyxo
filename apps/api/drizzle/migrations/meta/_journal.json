@@ -57,6 +57,20 @@
       "when": 1797272408525,
       "tag": "0007_pilot-corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797367000832,
+      "tag": "0008_melodic_thundra",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797369894282,
+      "tag": "0009_catalog_suggestions_relationships_corrections",
+      "breakpoints": true
     }
   ]
 }
