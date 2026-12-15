@@ -23,6 +23,7 @@ import {
   createTaskBodySchema,
   createTaskParamsSchema,
   createTaskResponseSchema,
+  createWorkflowDefinitionBodySchema,
   listAssetsQuerySchema,
   listAssetsResponseSchema,
   listReleasesQuerySchema,
@@ -41,6 +42,10 @@ import {
   releaseIdParamsSchema,
   taskIdParamsSchema,
   taskProgressResponseSchema,
+  updateWorkflowDefinitionBodySchema,
+  workflowDefinitionCreateResponseSchema,
+  workflowDefinitionListResponseSchema,
+  workflowDefinitionSingleResponseSchema,
 } from '@nyxo/types/http/production'
 
 type OpenApiSchemaOptions = { target: 'openapi-3.0'; io: 'input' | 'output' }
@@ -581,6 +586,139 @@ export function GetPendingCorrectionOpenApi() {
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
       description: 'Release not found in the pilot team',
+    })
+  )
+}
+
+export function CreateWorkflowDefinitionOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Workflow Definitions'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'WorkflowDefinitionsController_create',
+      summary: 'Create a new workflow definition',
+    }),
+    ApiBody({ schema: openApiSchema(createWorkflowDefinitionBodySchema, 'input') }),
+    ApiResponse({
+      status: HttpStatus.CREATED,
+      description: 'Workflow created successfully',
+      schema: openApiSchema(workflowDefinitionCreateResponseSchema),
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Only team administrators can create workflows',
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'The pilot team uses a fixed workflow',
+    }),
+    ApiResponse({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description: 'Validation error',
+    })
+  )
+}
+
+export function GetWorkflowDefinitionsOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Workflow Definitions'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'WorkflowDefinitionsController_findAll',
+      summary: 'List all workflow definitions for a team',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'List of workflows',
+      schema: openApiSchema(workflowDefinitionListResponseSchema),
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Only team administrators can list workflows',
+    })
+  )
+}
+
+export function GetWorkflowDefinitionOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Workflow Definitions'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'WorkflowDefinitionController_findById',
+      summary: 'Get a workflow definition by ID',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Workflow details',
+      schema: openApiSchema(workflowDefinitionSingleResponseSchema),
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Only team administrators can view workflows',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Workflow not found',
+    })
+  )
+}
+
+export function UpdateWorkflowDefinitionOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Workflow Definitions'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'WorkflowDefinitionController_update',
+      summary: 'Update a workflow definition',
+    }),
+    ApiBody({ schema: openApiSchema(updateWorkflowDefinitionBodySchema, 'input') }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Workflow updated successfully',
+      schema: openApiSchema(workflowDefinitionSingleResponseSchema),
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Only team administrators can update workflows',
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'The pilot team uses a fixed workflow',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Workflow not found',
+    }),
+    ApiResponse({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description: 'Validation error',
+    })
+  )
+}
+
+export function DeleteWorkflowDefinitionOpenApi() {
+  return applyDecorators(
+    ApiTags('Production - Workflow Definitions'),
+    ApiBearerAuth(),
+    ApiOperation({
+      operationId: 'WorkflowDefinitionController_delete',
+      summary: 'Delete a workflow definition',
+    }),
+    ApiResponse({
+      status: HttpStatus.NO_CONTENT,
+      description: 'Workflow deleted successfully',
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Only team administrators can delete workflows',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Workflow not found',
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'The team uses a fixed workflow or a non-archived release uses this workflow',
     })
   )
 }

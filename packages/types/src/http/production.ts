@@ -298,3 +298,80 @@ export const teamIdParamsSchema = z.object({
 })
 
 export type TeamIdParams = z.infer<typeof teamIdParamsSchema>
+
+export const serieRoleSchema = z.enum(['translator', 'cleaner', 'typesetter', 'qa', 'redrawer'])
+
+export type SerieRole = z.infer<typeof serieRoleSchema>
+
+export const workflowStageBodySchema = z.object({
+  name: z.string().min(1).max(50),
+  order: z.number().int().positive(),
+  requiredRole: serieRoleSchema.optional(),
+  isQaStage: z.boolean(),
+})
+
+export type WorkflowStageBody = z.infer<typeof workflowStageBodySchema>
+
+export const createWorkflowDefinitionBodySchema = z.object({
+  name: z.string().min(1).max(100),
+  stages: z.array(workflowStageBodySchema).min(2),
+})
+
+export type CreateWorkflowDefinitionBody = z.infer<typeof createWorkflowDefinitionBodySchema>
+
+export const updateWorkflowDefinitionBodySchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  isActive: z.boolean().optional(),
+  stages: z.array(workflowStageBodySchema).min(2).optional(),
+})
+
+export type UpdateWorkflowDefinitionBody = z.infer<typeof updateWorkflowDefinitionBodySchema>
+
+export const workflowDefinitionParamsSchema = z.object({
+  id: z.uuid(),
+})
+
+export type WorkflowDefinitionParams = z.infer<typeof workflowDefinitionParamsSchema>
+
+export const workflowDefinitionViewModelSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  isDefault: z.boolean(),
+  isActive: z.boolean(),
+  version: z.number().int().positive(),
+  stages: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      order: z.number().int().nonnegative(),
+      requiredRole: serieRoleSchema.optional(),
+      isSkippable: z.boolean(),
+      isQaStage: z.boolean(),
+    })
+  ),
+  createdAt: z.iso.datetime(),
+})
+
+export type WorkflowDefinitionViewModel = z.infer<typeof workflowDefinitionViewModelSchema>
+
+export const workflowDefinitionListResponseSchema = z.object({
+  data: z.array(workflowDefinitionViewModelSchema),
+})
+
+export type WorkflowDefinitionListResponse = z.infer<typeof workflowDefinitionListResponseSchema>
+
+export const workflowDefinitionSingleResponseSchema = z.object({
+  data: workflowDefinitionViewModelSchema,
+})
+
+export type WorkflowDefinitionSingleResponse = z.infer<
+  typeof workflowDefinitionSingleResponseSchema
+>
+
+export const workflowDefinitionCreateResponseSchema = z.object({
+  data: workflowDefinitionViewModelSchema,
+})
+
+export type WorkflowDefinitionCreateResponse = z.infer<
+  typeof workflowDefinitionCreateResponseSchema
+>
