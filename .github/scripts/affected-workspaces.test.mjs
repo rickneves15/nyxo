@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const selector = fileURLToPath(new URL('affected-workspaces.mjs', import.meta.url))
 const _api = '--filter=@nyxo/api'
 const _web = '--filter=@nyxo/web'
-const packages = '--filter=./packages/**'
+const _packages = '--filter=./packages/**'
 
 function select(paths, env = {}) {
   return execFileSync(process.execPath, [selector], {
@@ -51,12 +51,6 @@ test('unrelated files do not select a workspace (non-PR context)', () => {
 
 test('PR context selects all workspaces regardless of changed files', () => {
   const _all = '--filter=@nyxo/api --filter=@nyxo/web --filter=./packages/**'
-  assert.equal(
-    select(['docs/guide.md'], { GITHUB_EVENT_NAME: 'pull_request' }),
-    _all,
-  )
-  assert.equal(
-    select(['prototypes/web/app.tsx'], { GITHUB_EVENT_NAME: 'pull_request' }),
-    _all,
-  )
+  assert.equal(select(['docs/guide.md'], { GITHUB_EVENT_NAME: 'pull_request' }), _all)
+  assert.equal(select(['prototypes/web/app.tsx'], { GITHUB_EVENT_NAME: 'pull_request' }), _all)
 })
