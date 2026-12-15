@@ -12,7 +12,7 @@ function select(paths, args = []) {
   return execFileSync(process.execPath, [selector, ...args], {
     encoding: 'utf8',
     input: paths.map((path) => `${path}\0`).join(''),
-    env: { ...process.env, ...Object.fromEntries(args.map(arg => arg.split('='))) },
+    env: { ...process.env, ...Object.fromEntries(args.map((arg) => arg.split('='))) },
   }).trim()
 }
 
@@ -22,25 +22,25 @@ test('an app-only change selects just that app', () => {
 })
 
 test('package changes select the package group and its affected apps', () => {
-  const _all = `_all`
-  assert.equal(select(['packages/infra/bin/nyxo-infra.ts']), all)
+  const _all = `${api} ${web} ${packages}`
+  assert.equal(select(['packages/infra/bin/nyxo-infra.ts']), _all)
   assert.equal(select(['packages/ui/src/card.tsx']), `${web} ${packages}`)
-  assert.equal(select(['packages/types/src/index.ts']), `_all`)
-  assert.equal(select(['packages/config/tsconfig.base.json']), all)
+  assert.equal(select(['packages/types/src/index.ts']), _all)
+  assert.equal(select(['packages/config/tsconfig.base.json']), _all)
   assert.equal(select(['packages/other/package.json']), packages)
 })
 
 test('workflow and workspace changes select the entire workspace', () => {
-  const _all = `_all`
-  assert.equal(select(['pnpm-lock.yaml', 'apps/api/src/health.ts']), all)
-  assert.equal(select(['.github/actions/pnpm-setup/action.yml']), all)
-  assert.equal(select([], ['--all']), all)
+  const _all = `${api} ${web} ${packages}`
+  assert.equal(select(['pnpm-lock.yaml', 'apps/api/src/health.ts']), _all)
+  assert.equal(select(['.github/actions/pnpm-setup/action.yml']), _all)
+  assert.equal(select([], ['--all']), _all)
 })
 
 test('root JSON and JSONC changes select the entire workspace for lint', () => {
-  const _all = `_all`
-  assert.equal(select(['shared-config.json']), all)
-  assert.equal(select(['shared-config.jsonc']), all)
+  const _all = `${api} ${web} ${packages}`
+  assert.equal(select(['shared-config.json']), _all)
+  assert.equal(select(['shared-config.jsonc']), _all)
   assert.equal(select(['docs/examples/shared-config.jsonc']), '')
 })
 
@@ -50,7 +50,13 @@ test('unrelated files do not select a workspace (non-PR context)', () => {
 })
 
 test('PR context selects all workspaces regardless of changed files', () => {
-  const _all = `_all`
-  assert.equal(select(['docs/guide.md'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `_all`)
-  assert.equal(select(['prototypes/web/app.tsx'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `_all`)
+  const _all = `${api} ${web} ${packages}`
+  assert.equal(
+    select(['docs/guide.md'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }),
+    _all,
+  )
+  assert.equal(
+    select(['prototypes/web/app.tsx'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }),
+    _all,
+  )
 })
