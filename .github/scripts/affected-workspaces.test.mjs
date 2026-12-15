@@ -12,6 +12,7 @@ function select(paths, args = []) {
   return execFileSync(process.execPath, [selector, ...args], {
     encoding: 'utf8',
     input: paths.map((path) => `${path}\0`).join(''),
+    env: { ...process.env, GITHUB_EVENT_NAME: undefined },
   }).trim()
 }
 
@@ -42,7 +43,7 @@ test('root JSON and JSONC changes select the entire workspace for lint', () => {
   assert.equal(select(['docs/examples/shared-config.jsonc']), '')
 })
 
-test('unrelated files do not select a workspace', () => {
+test('unrelated files do not select a workspace (non-PR context)', () => {
   assert.equal(select(['docs/guide.md', 'prototypes/web/app.tsx']), '')
   assert.equal(select([]), '')
 })
