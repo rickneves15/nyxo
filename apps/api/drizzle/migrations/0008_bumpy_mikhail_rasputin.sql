@@ -82,8 +82,7 @@ ALTER TABLE "serie_relationships" ADD CONSTRAINT "serie_relationships_from_serie
 ALTER TABLE "serie_relationships" ADD CONSTRAINT "serie_relationships_to_serie_id_series_id_fk" FOREIGN KEY ("to_serie_id") REFERENCES "public"."series"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "serie_relationships" ADD CONSTRAINT "serie_relationships_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "serie_suggestions" ADD CONSTRAINT "serie_suggestions_submitted_by_users_id_fk" FOREIGN KEY ("submitted_by") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "serie_suggestions" ADD CONSTRAINT "serie_suggestions_reviewed_by_users_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "series" ADD CONSTRAINT "series_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;
+ALTER TABLE "serie_suggestions" ADD CONSTRAINT "serie_suggestions_reviewed_by_users_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION update_series_search_vector()
 RETURNS trigger AS $$
