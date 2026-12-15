@@ -14,6 +14,9 @@ export class DrizzleCatalogChaptersRepository implements CatalogChaptersReposito
         title: chapters.title,
         language: chapters.language,
         pageCount: chapters.pageCount,
+        publishedDate: chapters.publishedDate,
+        isSpecial: chapters.isSpecial,
+        sortOrder: chapters.sortOrder,
         serie: { id: series.id, title: series.title },
       })
       .from(chapters)
