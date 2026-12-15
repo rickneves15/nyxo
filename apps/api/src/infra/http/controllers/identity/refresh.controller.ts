@@ -9,7 +9,7 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common'
-import type { RefreshResponse } from '@nyxo/types'
+import type { RefreshResponse } from '@nyxo/types/http/identity'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { IdentityService } from '@/domains/identity/application/services/identity.service'
 import { SkipBearerAuth } from '@/infra/auth/skip-bearer-auth.decorator'

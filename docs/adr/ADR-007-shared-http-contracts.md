@@ -9,7 +9,7 @@ The [monorepo decision](https://github.com/rickneves15/nyxo/issues/14) provides 
 
 ## Decision
 
-- `@nyxo/types` exports shared HTTP request and response types and validation schemas from its package root. For example, `HealthResponse` describes the response from `GET /v1/health`.
+- `@nyxo/types` exposes shared HTTP request and response types and validation schemas through explicit subpaths per [ADR-009](ADR-009-no-barrel-pattern.md). For example, `@nyxo/types/http/health-response` contains `HealthResponse` for `GET /v1/health`.
 - The API owns domain primitives in `apps/api/src/core/` and its Drizzle tables, database types, and mappings in infrastructure. Neither app should use database rows as its HTTP contract.
 - The API HTTP adapters validate and map HTTP data. Generate OpenAPI from the public contracts in `apps/api/src/infra/http/openapi/` as the corresponding routes are implemented. Controllers apply the resulting route decorators per [ADR-008](ADR-008-api-infrastructure-layout.md).
 

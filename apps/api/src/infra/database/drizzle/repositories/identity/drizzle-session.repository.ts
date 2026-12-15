@@ -1,14 +1,13 @@
 import { and, eq, gt, isNull } from 'drizzle-orm'
-import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
+import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type { IdentitySessionRepository } from '@/domains/identity/application/repositories/identity-session.repository'
-import { Session } from '@/domains/identity/enterprise/entities/session.entity'
+import type { Session } from '@/domains/identity/enterprise/entities/session.entity'
 import { type DB, db } from '@/infra/database/drizzle/client'
 import {
-  type NewSession,
-  type Session as SessionRow,
-  sessions,
-  users,
-} from '@/infra/database/drizzle/schema/identity'
+  toDomainSession,
+  toDrizzleSession,
+} from '@/infra/database/drizzle/mappers/identity/drizzle-session.mapper'
+import { sessions, users } from '@/infra/database/drizzle/schema/identity'
 
 type Transaction = Parameters<Parameters<DB['transaction']>[0]>[0]
 
@@ -21,56 +20,13 @@ async function lockSessionOwner(transaction: Transaction, userId: UniqueEntityID
     .for('no key update')
 }
 
-function mapRowToEntity(row: SessionRow): Session {
-  return Session.reconstitute({
-    id: UniqueEntityID.createFromString(row.id),
-    userId: UniqueEntityID.createFromString(row.userId),
-    refreshTokenHash: row.refreshTokenHash,
-    deviceInfo: {
-      browser: row.deviceBrowser,
-      os: row.deviceOs,
-      userAgent: row.userAgent,
-    },
-    ipAddress: row.ipAddress,
-    lastSeenAt: row.lastSeenAt,
-    expiresAt: row.expiresAt,
-    revokedAt: row.revokedAt ?? null,
-    createdAt: row.createdAt,
-  })
-}
-
-function mapEntityToRow(entity: Session): NewSession {
-  return {
-    id: entity.id.value,
-    userId: entity.userId.value,
-    refreshTokenHash: entity.refreshTokenHash,
-    deviceBrowser: entity.deviceInfo.browser,
-    deviceOs: entity.deviceInfo.os,
-    userAgent: entity.userAgent,
-    ipAddress: entity.ipAddress,
-    lastSeenAt: entity.lastSeenAt,
-    expiresAt: entity.expiresAt,
-    revokedAt: entity.revokedAt,
-    createdAt: entity.createdAt,
-  }
-}
-
-function toEntityOrNull(row: SessionRow | undefined): Session | null {
-  if (!row) return null
-  return mapRowToEntity(row)
-}
-
-function toEntityArray(rows: SessionRow[]): Session[] {
-  return rows.map(mapRowToEntity)
-}
-
 export class DrizzleSessionRepository implements IdentitySessionRepository {
   constructor(
     private readonly database: Pick<DB, 'insert' | 'select' | 'transaction' | 'update'> = db
   ) {}
 
   async create(session: Session): Promise<void> {
-    const row = mapEntityToRow(session)
+    const row = toDrizzleSession(session)
     await this.database.insert(sessions).values(row)
   }
 
@@ -81,7 +37,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
       .where(eq(sessions.refreshTokenHash, refreshTokenHash))
       .limit(1)
       .then((r) => r[0])
-    return toEntityOrNull(row)
+    return row ? toDomainSession(row) : null
   }
 
   async findValidByRefreshTokenHash(refreshTokenHash: string): Promise<Session | null> {
@@ -98,7 +54,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
       )
       .limit(1)
       .then((r) => r[0])
-    return toEntityOrNull(row)
+    return row ? toDomainSession(row) : null
   }
 
   async findByUserId(userId: UniqueEntityID): Promise<Session[]> {
@@ -107,7 +63,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
       .from(sessions)
       .where(eq(sessions.userId, userId.value))
       .orderBy(sessions.createdAt)
-    return toEntityArray(rows)
+    return rows.map(toDomainSession)
   }
 
   async findValidByUserId(userId: UniqueEntityID): Promise<Session[]> {
@@ -123,7 +79,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
         )
       )
       .orderBy(sessions.createdAt)
-    return toEntityArray(rows)
+    return rows.map(toDomainSession)
   }
 
   async revoke(sessionId: UniqueEntityID): Promise<void> {
@@ -139,7 +95,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
   }
 
   async save(session: Session): Promise<void> {
-    const row = mapEntityToRow(session)
+    const row = toDrizzleSession(session)
     await this.database
       .insert(sessions)
       .values(row)
@@ -180,7 +136,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
           return false
         }
 
-        await tx.insert(sessions).values(mapEntityToRow(replacement))
+        await tx.insert(sessions).values(toDrizzleSession(replacement))
         return true
       },
       { isolationLevel: 'read committed' }
@@ -200,7 +156,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
       .where(and(...conditions))
       .returning()
 
-    return toEntityOrNull(row)
+    return row ? toDomainSession(row) : null
   }
 
   async revokeAllOnce(userId: UniqueEntityID): Promise<Session[]> {
@@ -213,7 +169,7 @@ export class DrizzleSessionRepository implements IdentitySessionRepository {
           .where(and(eq(sessions.userId, userId.value), isNull(sessions.revokedAt)))
           .returning()
 
-        return toEntityArray(rows)
+        return rows.map(toDomainSession)
       },
       { isolationLevel: 'read committed' }
     )

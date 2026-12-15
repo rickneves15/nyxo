@@ -2,10 +2,15 @@
   "name": "@nyxo/types",
   "version": "0.2.0",
   "exports": {
-    ".": {
-      "nyxo-source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+    "./http/health-response": {
+      "nyxo-source": "./src/http/health-response.ts",
+      "types": "./dist/http/health-response.d.ts",
+      "default": "./dist/http/health-response.js"
+    },
+    "./http/identity": {
+      "nyxo-source": "./src/http/identity.ts",
+      "types": "./dist/http/identity.d.ts",
+      "default": "./dist/http/identity.js"
     }
   },
   "scripts": {

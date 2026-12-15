@@ -7,9 +7,9 @@ import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
+import { drizzleSchema } from './drizzle-schema'
 import type { DrizzleSessionRepository } from './repositories/identity/drizzle-session.repository'
 import type { DrizzleUserRepository } from './repositories/identity/drizzle-user.repository'
-import * as schema from './schema'
 
 const exec = promisify(execFile)
 const databaseUrl = process.env.IDENTITY_TEST_DATABASE_URL
@@ -32,7 +32,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     vi.stubEnv('JWT_ACCESS_SECRET', 'fixture access secret for seed integration tests')
     vi.stubEnv('JWT_REFRESH_SECRET', 'fixture refresh secret for seed integration tests')
     pool = new Pool({ connectionString: seedDatabaseUrl })
-    const database = drizzle(pool, { schema })
+    const database = drizzle(pool, { schema: drizzleSchema })
     const [{ DrizzleUserRepository }, { DrizzleSessionRepository }] = await Promise.all([
       import('./repositories/identity/drizzle-user.repository.js'),
       import('./repositories/identity/drizzle-session.repository.js'),

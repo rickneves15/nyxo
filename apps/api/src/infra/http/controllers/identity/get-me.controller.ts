@@ -1,5 +1,5 @@
 import { Controller, Get, Header, Inject, Req, UnauthorizedException } from '@nestjs/common'
-import type { UserPublic } from '@nyxo/types'
+import type { UserPublic } from '@nyxo/types/http/identity'
 import type { FastifyRequest } from 'fastify'
 import { IdentityService } from '@/domains/identity/application/services/identity.service'
 import { SkipBearerAuth } from '@/infra/auth/skip-bearer-auth.decorator'
