@@ -12,6 +12,11 @@ function select(paths, args = []) {
   return execFileSync(process.execPath, [selector, ...args], {
     encoding: 'utf8',
     input: paths.map((path) => `${path}\0`).join(''),
+    env: { ...process.env, ...args.reduce((acc, arg) => {
+      const [key, value] = arg.split('=');
+      if (key && value) acc[key] = value;
+      return acc;
+    }, {}),
   }).trim()
 }
 
@@ -49,6 +54,6 @@ test('unrelated files do not select a workspace (non-PR context)', () => {
 
 test('PR context selects all workspaces regardless of changed files', () => {
   const all = `${api} ${web} ${packages}`
-  assert.equal(select(['docs/guide.md'], ['GITHUB_EVENT_NAME=pull_request']), all)
-  assert.equal(select(['prototypes/web/app.tsx'], ['GITHUB_EVENT_NAME=pull_request']), all)
+  assert.equal(select(['docs/guide.md'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `${api} ${web} ${packages}`)
+  assert.equal(select(['prototypes/web/app.tsx'], { env: { GITHUB_EVENT_NAME: 'pull_request' } }), `${api} ${web} ${packages}`)
 })
