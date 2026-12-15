@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const selector = fileURLToPath(new URL('affected-workspaces.mjs', import.meta.url))
-const api = '--filter=@nyxo/api'
+const _api = '--filter=@nyxo/api'
 const _web = '--filter=@nyxo/web'
 const packages = '--filter=./packages/**'
 
