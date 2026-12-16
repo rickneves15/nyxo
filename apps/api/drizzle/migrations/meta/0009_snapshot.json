@@ -1,6 +1,6 @@
 {
-  "id": "21663833-08d5-4443-a949-9c00b828b778",
-  "prevId": "011b6721-f6e3-4e72-b4a9-ecc1bc0bc3fe",
+  "id": "2de9cde7-d6cc-40a6-9258-3b3fdf4e995a",
+  "prevId": "9581ab2d-6149-4be6-a7b1-12246ac77edb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -70,8 +70,22 @@
           "notNull": true,
           "default": 0
         },
+        "reading_layout_override": {
+          "name": "reading_layout_override",
+          "type": "reading_layout",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
@@ -522,10 +536,11 @@
         },
         "demographics": {
           "name": "demographics",
-          "type": "demographics",
+          "type": "demographics[]",
           "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "default": "'{}'"
         },
         "genres": {
           "name": "genres",
@@ -672,10 +687,11 @@
         },
         "demographics": {
           "name": "demographics",
-          "type": "demographics",
+          "type": "demographics[]",
           "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "default": "'{}'"
         },
         "genres": {
           "name": "genres",
