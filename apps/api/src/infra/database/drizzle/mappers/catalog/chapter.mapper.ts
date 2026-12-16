@@ -7,7 +7,7 @@ export class DrizzleChapterMapper {
     return Chapter.reconstitute({
       id: UniqueEntityID.createFromString(row.id),
       serieId: UniqueEntityID.createFromString(row.serieId),
-      chapterNumber: row.chapterNumber,
+      chapterNumber: Number(row.chapterNumber),
       title: row.title,
       volumeNumber: row.volumeNumber,
       language: row.language,

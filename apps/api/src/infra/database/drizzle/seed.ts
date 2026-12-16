@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto'
-import { eq } from 'drizzle-orm'
 import { UserCreatedPublisher } from '@/domains/identity/application/events/user-created.publisher'
 import { Session } from '@/domains/identity/enterprise/entities/session.entity'
 import { User, UserStatus, UserType } from '@/domains/identity/enterprise/entities/user.entity'
@@ -77,28 +76,37 @@ async function main() {
     createdBy: SEED_CREATOR_ID,
   }
 
-  const existingSerie = await db
-    .select()
-    .from(series)
-    .where(eq(series.title, 'One Piece (Public Domain Demo)'))
-    .limit(1)
+  // Upsert serie by unique title
+  const insertedSerie = await db
+    .insert(series)
+    .values(serieData)
+    .onConflictDoUpdate({
+      target: series.title,
+      set: {
+        alternativeTitles: serieData.alternativeTitles,
+        author: serieData.author,
+        artist: serieData.artist,
+        publisher: serieData.publisher,
+        status: serieData.status,
+        demographics: serieData.demographics,
+        genres: serieData.genres,
+        synopsis: serieData.synopsis,
+        coverImageUrl: serieData.coverImageUrl,
+        readingLayout: serieData.readingLayout,
+        isFullColor: serieData.isFullColor,
+        isPublic: serieData.isPublic,
+        isOfficial: serieData.isOfficial,
+        updatedAt: new Date(),
+      },
+    })
+    .returning({ id: series.id })
 
-  let serieId: string
-
-  if (existingSerie.length > 0) {
-    const found = existingSerie[0]
-    if (!found) throw new Error('Unexpected empty result')
-    serieId = found.id
-    console.log(`Serie "One Piece (Public Domain Demo)" already exists with ID: ${serieId}`)
-  } else {
-    const inserted = await db.insert(series).values(serieData).returning({ id: series.id })
-    const newSerie = inserted[0]
-    if (!newSerie?.id) {
-      throw new Error('Failed to create serie')
-    }
-    serieId = newSerie.id
-    console.log(`Created Serie "One Piece (Public Domain Demo)" with ID: ${serieId}`)
+  const serieRow = insertedSerie[0]
+  if (!serieRow?.id) {
+    throw new Error('Failed to upsert serie')
   }
+  const serieId = serieRow.id
+  console.log(`Upserted Serie "One Piece (Public Domain Demo)" with ID: ${serieId}`)
 
   // 50 Chapters (numbers 1-50)
   const chapterData: NewChapter[] = []
@@ -111,7 +119,7 @@ async function main() {
 
     chapterData.push({
       serieId,
-      chapterNumber: String(number),
+      chapterNumber: number,
       title: `Chapter ${number}`,
       volumeNumber: Math.ceil(number / 10),
       language: 'en',

@@ -6,7 +6,7 @@ export abstract class ChapterRepository {
   abstract findBySerieId(serieId: UniqueEntityID): Promise<Chapter[]>
   abstract findBySerieIdAndNumber(
     serieId: UniqueEntityID,
-    number: string,
+    number: number,
     language: string
   ): Promise<Chapter | null>
   abstract findBySerieIdOrdered(serieId: UniqueEntityID): Promise<Chapter[]>

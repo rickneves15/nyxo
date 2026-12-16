@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 import type { CatalogChaptersRepository } from '@/domains/catalog/application/repositories/catalog-chapters.repository'
 import type { DB } from '@/infra/database/drizzle/client'
 import { chapters, series } from '@/infra/database/drizzle/schema/catalog'
@@ -10,7 +10,7 @@ export class DrizzleCatalogChaptersRepository implements CatalogChaptersReposito
     return this.database
       .select({
         id: chapters.id,
-        number: chapters.chapterNumber,
+        number: sql<string>`${chapters.chapterNumber}::text`,
         title: chapters.title,
         language: chapters.language,
         pageCount: chapters.pageCount,

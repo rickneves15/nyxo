@@ -13,7 +13,7 @@ const db = drizzle.mock()
 const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const legacySerieId = 'a8cd7461-f156-4e5a-8705-205083f67e64'
 const legacyUserId = '01a26340-d973-7140-904e-f0732a1e55e8'
-const chapterData = { serieId: legacySerieId, chapterNumber: '1', language: 'en' }
+const chapterData = { serieId: legacySerieId, chapterNumber: 1, language: 'en' }
 
 describe('catalog UUID defaults', () => {
   it('generates a UUID v7 when inserting a Serie without an ID', () => {

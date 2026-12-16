@@ -1,12 +1,15 @@
 import { asc, eq } from 'drizzle-orm'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import type { SerieRepository } from '@/domains/catalog/application/repositories/serie.repository'
-import type { Chapter } from '@/domains/catalog/enterprise/entities/chapter.entity'
+import type {
+  Chapter as RepoChapter,
+  SerieRepository,
+} from '@/domains/catalog/application/repositories/serie.repository'
 import type { Serie } from '@/domains/catalog/enterprise/entities/serie.entity'
 import type { DB } from '@/infra/database/drizzle/client'
 import { DrizzleChapterMapper } from '@/infra/database/drizzle/mappers/catalog/chapter.mapper'
 import { DrizzleSerieMapper } from '@/infra/database/drizzle/mappers/catalog/serie.mapper'
 import { chapters, series } from '@/infra/database/drizzle/schema/catalog'
+import { chapterOrderBy } from '@/infra/database/drizzle/schema/catalog-queries'
 
 export class DrizzleSerieRepository implements SerieRepository {
   constructor(private readonly database: Pick<DB, 'select' | 'insert' | 'update' | 'delete'>) {}
@@ -24,7 +27,7 @@ export class DrizzleSerieRepository implements SerieRepository {
 
   async findByIdWithChapters(
     id: UniqueEntityID
-  ): Promise<{ serie: Serie; chapters: Chapter[] } | null> {
+  ): Promise<{ serie: Serie; chapters: RepoChapter[] } | null> {
     const serieRow = await this.database
       .select()
       .from(series)
@@ -40,12 +43,29 @@ export class DrizzleSerieRepository implements SerieRepository {
       .select()
       .from(chapters)
       .where(eq(chapters.serieId, id.value))
-      .orderBy(asc(chapters.sortOrder), asc(chapters.chapterNumber), asc(chapters.id))
+      .orderBy(...chapterOrderBy())
 
     const serie = DrizzleSerieMapper.toEntity(row)
-    const chaptersEntities = chapterRows.map(DrizzleChapterMapper.toEntity)
+    const chaptersEntities = chapterRows.map((row) =>
+      this.mapToRepoChapter(DrizzleChapterMapper.toEntity(row))
+    )
 
     return { serie, chapters: chaptersEntities }
+  }
+
+  private mapToRepoChapter(chapter: ReturnType<typeof DrizzleChapterMapper.toEntity>): RepoChapter {
+    return {
+      id: chapter.id,
+      chapterNumber: String(chapter.chapterNumber),
+      title: chapter.title,
+      volumeNumber: chapter.volumeNumber,
+      language: chapter.language,
+      pageCount: chapter.pageCount,
+      publishedDate: chapter.publishedDate,
+      isSpecial: chapter.isSpecial,
+      sortOrder: chapter.sortOrder,
+      readingLayoutOverride: chapter.readingLayoutOverride,
+    }
   }
 
   async findAll(): Promise<Serie[]> {
