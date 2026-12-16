@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common'
 import { CatalogChaptersRepository } from '@/domains/catalog/application/repositories/catalog-chapters.repository'
+import { ChapterRepository } from '@/domains/catalog/application/repositories/chapter.repository'
+import { SerieRepository } from '@/domains/catalog/application/repositories/serie.repository'
 import { AssetRepository } from '@/domains/production/application/repositories/asset.repository'
 import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
 import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
@@ -11,6 +13,8 @@ import { WorkflowDefinitionRepository } from '@/domains/production/application/r
 import { db } from './drizzle/client'
 import { DrizzleHealthCheck } from './drizzle/drizzle-health-check'
 import { DrizzleCatalogChaptersRepository } from './drizzle/repositories/catalog/drizzle-catalog-chapters.repository'
+import { DrizzleChapterRepository } from './drizzle/repositories/catalog/drizzle-chapter.repository'
+import { DrizzleSerieRepository } from './drizzle/repositories/catalog/drizzle-serie.repository'
 import { DrizzleSessionRepository } from './drizzle/repositories/identity/drizzle-session.repository'
 import { DrizzleUserRepository } from './drizzle/repositories/identity/drizzle-user.repository'
 import { DrizzleAssetRepository } from './drizzle/repositories/production/drizzle-asset.repository'
@@ -28,6 +32,14 @@ import { DrizzleWorkflowDefinitionRepository } from './drizzle/repositories/prod
     {
       provide: CatalogChaptersRepository,
       useFactory: () => new DrizzleCatalogChaptersRepository(db),
+    },
+    {
+      provide: SerieRepository,
+      useFactory: () => new DrizzleSerieRepository(db),
+    },
+    {
+      provide: ChapterRepository,
+      useFactory: () => new DrizzleChapterRepository(db),
     },
     { provide: DrizzleUserRepository, useFactory: () => new DrizzleUserRepository(db) },
     { provide: DrizzleSessionRepository, useFactory: () => new DrizzleSessionRepository(db) },
@@ -52,6 +64,8 @@ import { DrizzleWorkflowDefinitionRepository } from './drizzle/repositories/prod
   exports: [
     DrizzleHealthCheck,
     CatalogChaptersRepository,
+    SerieRepository,
+    ChapterRepository,
     DrizzleUserRepository,
     DrizzleSessionRepository,
     ChapterReleaseRepository,

@@ -174,7 +174,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     expect(data.map(({ number }) => number)).toEqual(
       Array.from({ length: 50 }, (_, index) => String(index + 1))
     )
-    expect(data[0]?.serie.title).toBe('Shiranui')
+    expect(data[0]?.serie.title).toBe('One Piece (Public Domain Demo)')
   }, 20_000)
 
   it('allows the seeded operator to sign in as a platform admin', async () => {
