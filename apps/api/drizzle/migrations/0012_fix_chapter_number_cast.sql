@@ -37,7 +37,7 @@ ALTER TABLE "tasks" ALTER COLUMN "assignees" SET DEFAULT '{}';--> statement-brea
 ALTER TABLE "series" ALTER COLUMN "alternative_titles" SET DEFAULT '{}';--> statement-breakpoint
 ALTER TABLE "series" ALTER COLUMN "demographics" SET DEFAULT '{}';--> statement-breakpoint
 ALTER TABLE "series" ALTER COLUMN "genres" SET DEFAULT '{}';--> statement-breakpoint
-ALTER TABLE "chapters" ALTER COLUMN "chapter_number" SET DATA TYPE integer;--> statement-breakpoint
+ALTER TABLE "chapters" ALTER COLUMN "chapter_number" SET DATA TYPE integer USING "chapter_number"::integer;--> statement-breakpoint
 ALTER TABLE "chapter_releases" ADD CONSTRAINT "chapter_releases_current_workflow_stage_id_workflow_stages_id_fk" FOREIGN KEY ("current_workflow_stage_id") REFERENCES "public"."workflow_stages"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chapter_releases" ADD CONSTRAINT "chapter_releases_workflow_definition_id_workflow_definitions_id_fk" FOREIGN KEY ("workflow_definition_id") REFERENCES "public"."workflow_definitions"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workflow_stages" ADD CONSTRAINT "workflow_stages_workflow_definition_id_workflow_definitions_id_fk" FOREIGN KEY ("workflow_definition_id") REFERENCES "public"."workflow_definitions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
