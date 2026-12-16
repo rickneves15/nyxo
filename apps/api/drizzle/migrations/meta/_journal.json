@@ -10,6 +10,8 @@
     {"idx": 5, "version": "7", "when": 1797263762360, "tag": "0005_qa-review-annotations", "breakpoints": true},
     {"idx": 6, "version": "7", "when": 1797265329859, "tag": "0006_pilot-publications", "breakpoints": true},
     {"idx": 7, "version": "7", "when": 1797272408525, "tag": "0007_pilot-corrections", "breakpoints": true},
-    {"idx": 8, "version": "7", "when": 1797369894282, "tag": "0008_bumpy_mikhail_rasputin", "breakpoints": true}
+    {"idx": 8, "version": "7", "when": 1797369894282, "tag": "0008_bumpy_mikhail_rasputin", "breakpoints": true},
+    {"idx": 9, "version": "7", "when": 1797436559719, "tag": "0009_left_lord_hawal", "breakpoints": true},
+    {"idx": 10, "version": "7", "when": 1797440000000, "tag": "0010_fix_catalog_schema", "breakpoints": true}
   ]
 }
