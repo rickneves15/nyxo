@@ -58,19 +58,18 @@ async function main() {
   const operatorId = await seedAdmin()
   await seedPilotWorkflow(db, operatorId)
 
-  // Seed fictional catalog metadata for local workflow tests.
+  // Seed the public-domain demo catalog: 1 Serie + 50 Chapters.
   const serieData: NewSerie = {
-    title: 'Shiranui',
-    alternativeTitles: ['シラヌイ', 'Shiranui'],
-    author: 'NYXO Pilot',
-    artist: 'NYXO Pilot',
-    publisher: 'NYXO',
-    status: 'completed',
-    demographics: 'seinen',
-    genres: ['slice_of_life', 'drama'],
-    synopsis:
-      'Fictional catalog fixture for the NYXO solo production workflow. The fixture contains no artwork.',
-    coverImageUrl: 'https://example.com/shiranui-cover.jpg',
+    title: 'One Piece (Public Domain Demo)',
+    alternativeTitles: ['One Piece'],
+    author: 'Eiichiro Oda',
+    artist: 'Eiichiro Oda',
+    publisher: 'Shueisha',
+    status: 'ongoing',
+    demographics: ['shounen'],
+    genres: ['action', 'adventure', 'fantasy'],
+    synopsis: 'Public-domain demo for NYXO...',
+    coverImageUrl: 'https://picsum.photos/seed/nyxo-onepiece-cover/400/600.jpg',
     readingLayout: 'pages',
     isFullColor: false,
     isPublic: true,
@@ -78,7 +77,11 @@ async function main() {
     createdBy: SEED_CREATOR_ID,
   }
 
-  const existingSerie = await db.select().from(series).where(eq(series.title, 'Shiranui')).limit(1)
+  const existingSerie = await db
+    .select()
+    .from(series)
+    .where(eq(series.title, 'One Piece (Public Domain Demo)'))
+    .limit(1)
 
   let serieId: string
 
@@ -86,7 +89,7 @@ async function main() {
     const found = existingSerie[0]
     if (!found) throw new Error('Unexpected empty result')
     serieId = found.id
-    console.log(`Serie "Shiranui" already exists with ID: ${serieId}`)
+    console.log(`Serie "One Piece (Public Domain Demo)" already exists with ID: ${serieId}`)
   } else {
     const inserted = await db.insert(series).values(serieData).returning({ id: series.id })
     const newSerie = inserted[0]
@@ -94,78 +97,29 @@ async function main() {
       throw new Error('Failed to create serie')
     }
     serieId = newSerie.id
-    console.log(`Created Serie "Shiranui" with ID: ${serieId}`)
+    console.log(`Created Serie "One Piece (Public Domain Demo)" with ID: ${serieId}`)
   }
 
-  // Keep the original five pilot fixture chapters and provide 50 sample slots.
-  const chapterData: NewChapter[] = [
-    {
-      serieId,
-      chapterNumber: '1',
-      title: 'The Wandering Blade',
-      volumeNumber: 1,
-      language: 'en',
-      pageCount: 6,
-      publishedDate: '2024-01-07',
-      isSpecial: false,
-      sortOrder: 1,
-    },
-    {
-      serieId,
-      chapterNumber: '2',
-      title: 'Echoes of the Past',
-      volumeNumber: 1,
-      language: 'en',
-      pageCount: 6,
-      publishedDate: '2024-01-14',
-      isSpecial: false,
-      sortOrder: 2,
-    },
-    {
-      serieId,
-      chapterNumber: '3',
-      title: 'The Spirit Bridge',
-      volumeNumber: 1,
-      language: 'en',
-      pageCount: 6,
-      publishedDate: '2024-01-21',
-      isSpecial: false,
-      sortOrder: 3,
-    },
-    {
-      serieId,
-      chapterNumber: '4',
-      title: 'Shadows Lengthen',
-      volumeNumber: 1,
-      language: 'en',
-      pageCount: 6,
-      publishedDate: '2024-01-28',
-      isSpecial: false,
-      sortOrder: 4,
-    },
-    {
-      serieId,
-      chapterNumber: '5',
-      title: 'Dawn Breaks',
-      volumeNumber: 1,
-      language: 'en',
-      pageCount: 6,
-      publishedDate: '2024-02-04',
-      isSpecial: false,
-      sortOrder: 5,
-    },
-  ]
+  // 50 Chapters (numbers 1-50)
+  const chapterData: NewChapter[] = []
 
-  for (let number = chapterData.length + 1; number <= 50; number++) {
+  const baseDate = new Date('1997-07-22')
+
+  for (let number = 1; number <= 50; number++) {
+    const publishedDate = new Date(baseDate)
+    publishedDate.setDate(publishedDate.getDate() + (number - 1) * 7)
+
     chapterData.push({
       serieId,
       chapterNumber: String(number),
       title: `Chapter ${number}`,
       volumeNumber: Math.ceil(number / 10),
       language: 'en',
-      pageCount: 6,
+      pageCount: 19,
+      publishedDate: publishedDate.toISOString().split('T')[0],
       isSpecial: false,
       sortOrder: number,
+      readingLayoutOverride: null,
     })
   }
 
@@ -182,11 +136,12 @@ async function main() {
           publishedDate: chapter.publishedDate,
           isSpecial: chapter.isSpecial,
           sortOrder: chapter.sortOrder,
+          readingLayoutOverride: chapter.readingLayoutOverride,
         },
       })
   }
 
-  console.log(`Seeded 1 Serie, ${chapterData.length} Chapters`)
+  console.log(`Seeded 1 Serie, 50 Chapters`)
   process.exit(0)
 }
 
