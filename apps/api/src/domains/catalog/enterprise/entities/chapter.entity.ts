@@ -6,7 +6,7 @@ export type ReadingLayout = 'pages' | 'long_strip' | 'western'
 export interface ChapterProps {
   id: UniqueEntityID
   serieId: UniqueEntityID
-  chapterNumber: string
+  chapterNumber: number
   title: string | null
   volumeNumber: number | null
   language: string
@@ -21,7 +21,7 @@ export interface ChapterProps {
 
 interface CreateChapterProps {
   serieId: UniqueEntityID
-  chapterNumber: string
+  chapterNumber: number
   title: string | null
   volumeNumber: number | null
   language: string
@@ -61,7 +61,7 @@ export class Chapter extends Entity<ChapterProps> {
     return this.props.serieId
   }
 
-  get chapterNumber(): string {
+  get chapterNumber(): number {
     return this.props.chapterNumber
   }
 

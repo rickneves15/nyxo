@@ -77,7 +77,7 @@ export class ProductionDatabaseFixtures {
       await tx.insert(chapters).values({
         id: chapterId,
         serieId,
-        chapterNumber: '1',
+        chapterNumber: 1,
         language: 'en',
       })
       await tx

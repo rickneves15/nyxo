@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { left, right } from '@/core/either'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
@@ -96,7 +96,7 @@ export class DrizzlePublicationRepository implements PublicationRepository {
         publication: publications,
         chapter: {
           serieTitle: series.title,
-          number: chapters.chapterNumber,
+          number: sql<string>`${chapters.chapterNumber}::text`,
           title: chapters.title,
         },
         fallbackLayout: series.readingLayout,

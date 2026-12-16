@@ -1,10 +1,11 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type { ChapterRepository } from '@/domains/catalog/application/repositories/chapter.repository'
 import type { Chapter } from '@/domains/catalog/enterprise/entities/chapter.entity'
 import type { DB } from '@/infra/database/drizzle/client'
 import { DrizzleChapterMapper } from '@/infra/database/drizzle/mappers/catalog/chapter.mapper'
 import { chapters } from '@/infra/database/drizzle/schema/catalog'
+import { chapterOrderBy } from '@/infra/database/drizzle/schema/catalog-queries'
 
 export class DrizzleChapterRepository implements ChapterRepository {
   constructor(private readonly database: Pick<DB, 'select' | 'insert' | 'update' | 'delete'>) {}
@@ -29,14 +30,14 @@ export class DrizzleChapterRepository implements ChapterRepository {
       .select()
       .from(chapters)
       .where(eq(chapters.serieId, serieId.value))
-      .orderBy(asc(chapters.sortOrder), asc(chapters.chapterNumber), asc(chapters.id))
+      .orderBy(...chapterOrderBy())
 
     return rows.map(DrizzleChapterMapper.toEntity)
   }
 
   async findBySerieIdAndNumber(
     serieId: UniqueEntityID,
-    number: string,
+    number: number,
     language: string
   ): Promise<Chapter | null> {
     const rows = await this.database
@@ -64,7 +65,7 @@ export class DrizzleChapterRepository implements ChapterRepository {
       .select()
       .from(chapters)
       .where(eq(chapters.serieId, serieId.value))
-      .orderBy(asc(chapters.sortOrder), asc(chapters.chapterNumber), asc(chapters.id))
+      .orderBy(...chapterOrderBy())
 
     return rows.map(DrizzleChapterMapper.toEntity)
   }
@@ -85,6 +86,7 @@ export class DrizzleChapterRepository implements ChapterRepository {
           isSpecial: drizzleChapter.isSpecial,
           sortOrder: drizzleChapter.sortOrder,
           readingLayoutOverride: drizzleChapter.readingLayoutOverride,
+          updatedAt: drizzleChapter.updatedAt,
         },
       })
   }

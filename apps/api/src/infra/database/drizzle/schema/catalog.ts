@@ -42,27 +42,33 @@ export const relationshipTypeEnum = pgEnum('relationship_type', [
 
 const generateId = () => UniqueEntityID.create().value
 
-export const series = pgTable('series', {
-  id: uuid('id').primaryKey().$defaultFn(generateId),
-  title: varchar('title', { length: 300 }).notNull(),
-  alternativeTitles: varchar('alternative_titles', { length: 300 }).array().default([]),
-  author: varchar('author', { length: 200 }).notNull(),
-  artist: varchar('artist', { length: 200 }),
-  publisher: varchar('publisher', { length: 200 }),
-  status: serieStatusEnum('status').notNull().default('ongoing'),
-  demographics: demographicsEnum('demographics').array().default([]),
-  genres: varchar('genres', { length: 50 }).array().default([]),
-  synopsis: text('synopsis'),
-  coverImageUrl: varchar('cover_image_url', { length: 500 }),
-  readingLayout: readingLayoutEnum('reading_layout').notNull(),
-  isFullColor: boolean('is_full_color').notNull().default(false),
-  isPublic: boolean('is_public').notNull().default(false),
-  isOfficial: boolean('is_official').notNull().default(false),
-  searchVector: text('search_vector'),
-  createdBy: uuid('created_by').notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-})
+export const series = pgTable(
+  'series',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    title: varchar('title', { length: 300 }).notNull(),
+    alternativeTitles: varchar('alternative_titles', { length: 300 }).array().default([]),
+    author: varchar('author', { length: 200 }).notNull(),
+    artist: varchar('artist', { length: 200 }),
+    publisher: varchar('publisher', { length: 200 }),
+    status: serieStatusEnum('status').notNull().default('ongoing'),
+    demographics: demographicsEnum('demographics').array().default([]),
+    genres: varchar('genres', { length: 50 }).array().default([]),
+    synopsis: text('synopsis'),
+    coverImageUrl: varchar('cover_image_url', { length: 500 }),
+    readingLayout: readingLayoutEnum('reading_layout').notNull(),
+    isFullColor: boolean('is_full_color').notNull().default(false),
+    isPublic: boolean('is_public').notNull().default(false),
+    isOfficial: boolean('is_official').notNull().default(false),
+    searchVector: text('search_vector'),
+    createdBy: uuid('created_by').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    uniqueTitle: unique('series_title_unique').on(t.title),
+  })
+)
 
 export const chapters = pgTable(
   'chapters',
@@ -71,7 +77,7 @@ export const chapters = pgTable(
     serieId: uuid('serie_id')
       .notNull()
       .references(() => series.id, { onDelete: 'restrict' }),
-    chapterNumber: varchar('chapter_number', { length: 20 }).notNull(),
+    chapterNumber: integer('chapter_number').notNull(),
     title: varchar('title', { length: 200 }),
     volumeNumber: integer('volume_number'),
     language: varchar('language', { length: 10 }).notNull(),
