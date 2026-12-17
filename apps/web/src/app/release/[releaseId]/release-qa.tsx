@@ -2,14 +2,14 @@
 
 import {
   assetPreviewResponseSchema,
-  type QaPageAnnotation,
+  type QaReviewBody,
   qaReviewBodySchema,
   type ReleaseDetailResponse,
 } from '@nyxo/types/http/production'
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
 import { ApiError, readPilotData, writePilotData } from '../../../lib/pilot-api'
 
-type PageAnnotation = QaPageAnnotation
+type PageAnnotation = NonNullable<QaReviewBody['pageAnnotations']>[number]
 type PinPosition = { x: number; y: number }
 type PinMarker = { position: PinPosition; number: number; count: number }
 
