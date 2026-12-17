@@ -32,7 +32,7 @@ import {
   taskProgressResponseSchema,
 } from '@nyxo/types/http/production'
 import { getRounds } from 'bcrypt'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import sharp from 'sharp'
@@ -77,6 +77,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
   const email = 'admin@nyxo.local'
   const password = 'changeme123'
   const boardUrl = `/v1/teams/${PILOT_TEAM_ID.value}/board`
+  const catalogChaptersUrl = '/v1/catalog/chapters'
   const schemaName = `seed_${randomUUID().replaceAll('-', '')}`
   let pool: Pool
   let database: DB
@@ -161,10 +162,10 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     })
   }
 
-  async function listSeededChapters() {
+  async function listCatalogChapters() {
     const { accessToken } = loginResponseSchema.parse((await login()).json())
     const response = await app.inject({
-      url: '/v1/catalog/chapters',
+      url: catalogChaptersUrl,
       headers: { authorization: `Bearer ${accessToken}` },
     })
     expect(response.statusCode).toBe(200)
@@ -172,10 +173,10 @@ describe.skipIf(!databaseUrl)('database seed', () => {
   }
 
   it('lists the 50 fictional Shiranui chapters in order and preserves their IDs on reseed', async () => {
-    expect((await app.inject({ url: '/v1/catalog/chapters' })).statusCode).toBe(401)
+    expect((await app.inject({ url: catalogChaptersUrl })).statusCode).toBe(401)
     await runSeed()
 
-    const data = await listSeededChapters()
+    const data = await listCatalogChapters()
     expect(data).toHaveLength(50)
     expect(new Set(data.map(({ serie }) => serie.title))).toEqual(new Set(['Shiranui']))
     expect(data.map(({ number }) => number)).toEqual(
@@ -185,7 +186,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     expect(data[49]).toMatchObject({ title: 'Chapter 50', language: 'en', pageCount: 6 })
 
     await runSeed()
-    expect(await listSeededChapters()).toEqual(data)
+    expect(await listCatalogChapters()).toEqual(data)
   }, 30_000)
 
   it('fills missing Shiranui chapter slots without replacing existing catalog entries', async () => {
@@ -194,6 +195,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       { id: randomUUID(), title: 'Shiranui' },
     ]
     const creatorId = randomUUID()
+    const updatedAt = new Date('2024-03-01T00:00:00.000Z')
     await database.insert(series).values(
       existingSeries.map((serie) => ({
         ...serie,
@@ -201,6 +203,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
         createdBy: creatorId,
         readingLayout: 'pages' as const,
         isPublic: true,
+        updatedAt,
       }))
     )
     const existingChapters = existingSeries.map((serie) => ({
@@ -216,12 +219,29 @@ describe.skipIf(!databaseUrl)('database seed', () => {
         serieId: serie.id,
         chapterNumber: 1,
         sortOrder: 1,
+        volumeNumber: 2,
+        updatedAt,
       }))
     )
 
-    await runSeed()
+    const serieIds = existingSeries.map(({ id }) => id)
+    const chapterIds = existingChapters.map(({ id }) => id)
+    function readExistingCatalog() {
+      return Promise.all([
+        database.select().from(series).where(inArray(series.id, serieIds)).orderBy(series.id),
+        database
+          .select()
+          .from(chapters)
+          .where(inArray(chapters.id, chapterIds))
+          .orderBy(chapters.id),
+      ])
+    }
 
-    const data = await listSeededChapters()
+    const beforeSeed = await readExistingCatalog()
+    await runSeed()
+    expect(await readExistingCatalog()).toEqual(beforeSeed)
+
+    const data = await listCatalogChapters()
     expect(data).toHaveLength(51)
     expect(data.filter(({ number }) => number === '1')).toMatchObject(
       existingChapters.map((chapter) => ({ ...chapter, number: '1' }))

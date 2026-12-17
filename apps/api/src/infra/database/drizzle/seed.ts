@@ -54,6 +54,7 @@ async function seedAdmin() {
 }
 
 async function seedCatalog() {
+  const chapterCount = 50
   const serieData: NewSerie = {
     title: 'Shiranui',
     alternativeTitles: ['シラヌイ', 'Shiranui'],
@@ -89,7 +90,7 @@ async function seedCatalog() {
       .where(eq(series.title, serieData.title))
     if (!serie) throw new Error('Failed to find the Shiranui fixture')
 
-    const chapterData = Array.from({ length: 50 }, (_, index): NewChapter => {
+    const chapterData = Array.from({ length: chapterCount }, (_, index): NewChapter => {
       const number = index + 1
       const openingChapter = openingChapters[index]
       return {
@@ -111,7 +112,7 @@ async function seedCatalog() {
         target: [chapters.serieId, chapters.chapterNumber, chapters.language],
       })
   })
-  console.log('Seeded the Shiranui catalog (50 chapter slots)')
+  console.log(`Seeded the Shiranui catalog (${chapterCount} chapter slots)`)
 }
 
 async function main() {
