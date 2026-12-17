@@ -22,6 +22,7 @@ export function ReleaseAssets({
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  const [multipleFilesDropped, setMultipleFilesDropped] = useState(false)
   const [preview, setPreview] = useState<{ url: string; label: string } | null>(null)
 
   function allowFileDrop(event: DragEvent<HTMLDivElement>) {
@@ -38,12 +39,12 @@ export function ReleaseAssets({
     const files = event.dataTransfer.files
     if (!input || busy || files.length === 0) return
     if (files.length > 1) {
-      setError('Drop one image at a time.')
+      setMultipleFilesDropped(true)
       return
     }
 
     input.files = files
-    setError('')
+    setMultipleFilesDropped(false)
   }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
@@ -54,6 +55,7 @@ export function ReleaseAssets({
     const start = Number(data.get('startPage'))
     setBusy(true)
     setError('')
+    setMultipleFilesDropped(false)
     setStatus('')
     let uploaded = 0
     try {
@@ -149,12 +151,13 @@ export function ReleaseAssets({
                 multiple
                 required
                 disabled={busy}
-                onChange={() => setError('')}
+                onChange={() => setMultipleFilesDropped(false)}
               />
             </label>
             <p id="asset-drop-hint" className="muted">
               Drop one image here, or use the file picker.
             </p>
+            {multipleFilesDropped && <p role="alert">Drop one image at a time.</p>}
           </div>
           <button type="submit" className="primary" disabled={busy}>
             Upload images
