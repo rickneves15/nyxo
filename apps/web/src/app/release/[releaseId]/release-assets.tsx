@@ -51,30 +51,29 @@ export function ReleaseAssets({
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
-    const files = data.getAll('files').filter((file): file is File => file instanceof File)
+    const file = data.get('files')
+    if (!(file instanceof File)) {
+      setError('No file selected.')
+      return
+    }
     const start = Number(data.get('startPage'))
     setBusy(true)
     setError('')
     setMultipleFilesDropped(false)
     setStatus('')
-    let uploaded = 0
     try {
-      for (const file of files) {
-        const body = new FormData()
-        body.set('file', file)
-        body.set('type', String(data.get('type')))
-        body.set('pageNumber', String(start + uploaded))
-        setStatus(`Uploading ${uploaded + 1} of ${files.length}…`)
-        await writePilotData(`${path}/assets`, { method: 'POST', body })
-        uploaded += 1
-      }
+      const body = new FormData()
+      body.set('file', file)
+      body.set('type', String(data.get('type')))
+      body.set('pageNumber', String(start))
+      setStatus('Uploading…')
+      await writePilotData(`${path}/assets`, { method: 'POST', body })
       form.reset()
-      setStatus(`Uploaded ${uploaded} ${uploaded === 1 ? 'image' : 'images'}.`)
+      setStatus('Image uploaded.')
     } catch (error) {
       setError(error instanceof ApiError ? error.message : 'Upload failed.')
-      setStatus(uploaded ? `Uploaded ${uploaded} of ${files.length} images.` : '')
     } finally {
-      if (uploaded) onChange()
+      onChange()
       setBusy(false)
     }
   }
@@ -138,8 +137,14 @@ export function ReleaseAssets({
               disabled={busy}
             />
           </label>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: The native file input provides the keyboard equivalent to dropping a file. */}
-          <div className="asset-drop-zone" onDragOver={allowFileDrop} onDrop={dropImage}>
+          <button
+            type="button"
+            className="asset-drop-zone"
+            onDragOver={allowFileDrop}
+            onDrop={dropImage}
+            aria-label="Drop zone for image upload"
+            disabled={busy}
+          >
             <label>
               Images
               <input
@@ -148,7 +153,6 @@ export function ReleaseAssets({
                 name="files"
                 accept="image/jpeg,image/png,image/webp"
                 aria-describedby="asset-drop-hint"
-                multiple
                 required
                 disabled={busy}
                 onChange={() => setMultipleFilesDropped(false)}
@@ -158,7 +162,7 @@ export function ReleaseAssets({
               Drop one image here, or use the file picker.
             </p>
             {multipleFilesDropped && <p role="alert">Drop one image at a time.</p>}
-          </div>
+          </button>
           <button type="submit" className="primary" disabled={busy}>
             Upload images
           </button>
@@ -193,6 +197,7 @@ export function ReleaseAssets({
               Close preview
             </button>
           </figcaption>
+          {/* biome-ignore lint/performance/noImgElement: Preview uses original signed URL. */}
           <img
             src={preview.url}
             alt={preview.label}
