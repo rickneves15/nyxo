@@ -2,7 +2,7 @@
 
 import { assetPreviewResponseSchema, type ReleaseDetailResponse } from '@nyxo/types/http/production'
 import { Upload } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type DragEvent, type FormEvent, useRef, useState } from 'react'
 import { ApiError, readPilotData, writePilotData } from '../../../lib/pilot-api'
 
 const imageTypes = ['raw', 'cleaned', 'redraw', 'typeset', 'final'] as const
@@ -18,38 +18,63 @@ export function ReleaseAssets({
   canUpload: boolean
   onChange: () => void
 }) {
+  const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  const [multipleFilesDropped, setMultipleFilesDropped] = useState(false)
   const [preview, setPreview] = useState<{ url: string; label: string } | null>(null)
+
+  function allowFileDrop(event: DragEvent<HTMLDivElement>) {
+    if (!event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
+  }
+
+  function dropImage(event: DragEvent<HTMLDivElement>) {
+    if (!event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+
+    const input = fileInput.current
+    const files = event.dataTransfer.files
+    if (!input || busy || files.length === 0) return
+    if (files.length > 1) {
+      setMultipleFilesDropped(true)
+      return
+    }
+
+    input.files = files
+    setMultipleFilesDropped(false)
+  }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
-    const files = data.getAll('files').filter((file): file is File => file instanceof File)
+    const file = data.get('files')
+    if (!(file instanceof File)) {
+      setError('No file selected.')
+      return
+    }
     const start = Number(data.get('startPage'))
     setBusy(true)
     setError('')
+    setMultipleFilesDropped(false)
     setStatus('')
-    let uploaded = 0
     try {
-      for (const file of files) {
-        const body = new FormData()
-        body.set('file', file)
-        body.set('type', String(data.get('type')))
-        body.set('pageNumber', String(start + uploaded))
-        setStatus(`Uploading ${uploaded + 1} of ${files.length}…`)
-        await writePilotData(`${path}/assets`, { method: 'POST', body })
-        uploaded += 1
-      }
+      const body = new FormData()
+      body.set('file', file)
+      body.set('type', String(data.get('type')))
+      body.set('pageNumber', String(start))
+      setStatus('Uploading…')
+      await writePilotData(`${path}/assets`, { method: 'POST', body })
       form.reset()
-      setStatus(`Uploaded ${uploaded} ${uploaded === 1 ? 'image' : 'images'}.`)
+      setStatus('Image uploaded.')
+      onChange()
     } catch (error) {
       setError(error instanceof ApiError ? error.message : 'Upload failed.')
-      setStatus(uploaded ? `Uploaded ${uploaded} of ${files.length} images.` : '')
+      setStatus('')
     } finally {
-      if (uploaded) onChange()
       setBusy(false)
     }
   }
@@ -113,17 +138,26 @@ export function ReleaseAssets({
               disabled={busy}
             />
           </label>
-          <label>
-            Images{' '}
-            <input
-              type="file"
-              name="files"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              required
-              disabled={busy}
-            />
-          </label>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: The native file input provides the keyboard equivalent to a drop. */}
+          <div className="asset-drop-zone" onDragOver={allowFileDrop} onDrop={dropImage}>
+            <label>
+              Images
+              <input
+                ref={fileInput}
+                type="file"
+                name="files"
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby="asset-drop-hint"
+                required
+                disabled={busy}
+                onChange={() => setMultipleFilesDropped(false)}
+              />
+            </label>
+            <p id="asset-drop-hint" className="muted">
+              Drop one image here, or use the file picker.
+            </p>
+            {multipleFilesDropped && <p role="alert">Drop one image at a time.</p>}
+          </div>
           <button type="submit" className="primary" disabled={busy}>
             Upload images
           </button>
@@ -158,6 +192,7 @@ export function ReleaseAssets({
               Close preview
             </button>
           </figcaption>
+          {/* biome-ignore lint/performance/noImgElement: Preview uses original signed URL. */}
           <img
             src={preview.url}
             alt={preview.label}
