@@ -34,7 +34,7 @@ import {
   workflowDefinitionSingleResponseSchema,
 } from '@nyxo/types/http/production'
 import { getRounds } from 'bcrypt'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import sharp from 'sharp'
@@ -56,7 +56,7 @@ import {
 import type { DB } from '@/infra/database/drizzle/client'
 import type { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
 import type { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
-import { chapters } from '@/infra/database/drizzle/schema/catalog'
+import { chapters, series } from '@/infra/database/drizzle/schema/catalog'
 import { teamMemberships, teams } from '@/infra/database/drizzle/schema/collaboration'
 import {
   assets,
@@ -79,6 +79,7 @@ describe.skipIf(!databaseUrl)('database seed', () => {
   const email = 'admin@nyxo.local'
   const password = 'changeme123'
   const boardUrl = `/v1/teams/${PILOT_TEAM_ID.value}/board`
+  const catalogChaptersUrl = '/v1/catalog/chapters'
   const schemaName = `seed_${randomUUID().replaceAll('-', '')}`
   const pilotStageNames = [
     'Draft',
@@ -172,20 +173,91 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     })
   }
 
-  it('lists the seeded chapters in catalog order for an authenticated operator', async () => {
-    const url = '/v1/catalog/chapters'
-    expect((await app.inject({ url })).statusCode).toBe(401)
-    await runSeed()
-    await runSeed()
+  async function listCatalogChapters() {
     const { accessToken } = loginResponseSchema.parse((await login()).json())
-    const response = await app.inject({ url, headers: { authorization: `Bearer ${accessToken}` } })
+    const response = await app.inject({
+      url: catalogChaptersUrl,
+      headers: { authorization: `Bearer ${accessToken}` },
+    })
     expect(response.statusCode).toBe(200)
-    const { data } = catalogChaptersResponseSchema.parse(response.json())
+    return catalogChaptersResponseSchema.parse(response.json()).data
+  }
+
+  it('lists the 50 fictional Shiranui chapters in order and preserves their IDs on reseed', async () => {
+    expect((await app.inject({ url: catalogChaptersUrl })).statusCode).toBe(401)
+    await runSeed()
+
+    const data = await listCatalogChapters()
     expect(data).toHaveLength(50)
+    expect(new Set(data.map(({ serie }) => serie.title))).toEqual(new Set(['Shiranui']))
     expect(data.map(({ number }) => number)).toEqual(
       Array.from({ length: 50 }, (_, index) => String(index + 1))
     )
-    expect(data[0]?.serie.title).toBe('One Piece (Public Domain Demo)')
+    expect(data[0]).toMatchObject({ title: 'The Wandering Blade', language: 'en', pageCount: 6 })
+    expect(data[49]).toMatchObject({ title: 'Chapter 50', language: 'en', pageCount: 6 })
+
+    await runSeed()
+    expect(await listCatalogChapters()).toEqual(data)
+  }, 30_000)
+
+  it('fills missing Shiranui chapter slots without replacing existing catalog entries', async () => {
+    const existingSeries = [
+      { id: randomUUID(), title: 'One Piece (Public Domain Demo)' },
+      { id: randomUUID(), title: 'Shiranui' },
+    ]
+    const creatorId = randomUUID()
+    const updatedAt = new Date('2024-03-01T00:00:00.000Z')
+    await database.insert(series).values(
+      existingSeries.map((serie) => ({
+        ...serie,
+        author: 'Existing author',
+        createdBy: creatorId,
+        readingLayout: 'pages' as const,
+        isPublic: true,
+        updatedAt,
+      }))
+    )
+    const existingChapters = existingSeries.map((serie) => ({
+      id: randomUUID(),
+      title: 'Existing chapter title',
+      language: 'en',
+      pageCount: 12,
+      serie,
+    }))
+    await database.insert(chapters).values(
+      existingChapters.map(({ serie, ...chapter }) => ({
+        ...chapter,
+        serieId: serie.id,
+        chapterNumber: 1,
+        sortOrder: 1,
+        volumeNumber: 2,
+        updatedAt,
+      }))
+    )
+
+    const serieIds = existingSeries.map(({ id }) => id)
+    const chapterIds = existingChapters.map(({ id }) => id)
+    function readExistingCatalog() {
+      return Promise.all([
+        database.select().from(series).where(inArray(series.id, serieIds)).orderBy(series.id),
+        database
+          .select()
+          .from(chapters)
+          .where(inArray(chapters.id, chapterIds))
+          .orderBy(chapters.id),
+      ])
+    }
+
+    const beforeSeed = await readExistingCatalog()
+    await runSeed()
+    expect(await readExistingCatalog()).toEqual(beforeSeed)
+
+    const data = await listCatalogChapters()
+    expect(data).toHaveLength(51)
+    expect(data.filter(({ number }) => number === '1')).toMatchObject(
+      existingChapters.map((chapter) => ({ ...chapter, number: '1' }))
+    )
+    expect(data.filter(({ serie }) => serie.title === 'Shiranui')).toHaveLength(50)
   }, 20_000)
 
   it('allows the seeded operator to sign in as a platform admin', async () => {
