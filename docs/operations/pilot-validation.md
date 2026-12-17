@@ -2,16 +2,50 @@
 
 Related issues: [pilot exit #56](https://github.com/rickneves15/nyxo/issues/56), [two complete runs #50](https://github.com/rickneves15/nyxo/issues/50), and [pilot metrics #20](https://github.com/rickneves15/nyxo/issues/20).
 
-## Content provenance
+## Repeat the technical verification
+
+Run the [Playwright browser check](../../scripts/pilot-validation.py) from the repository root with Docker Compose 2.24.4+ and Python 3.10+ with `venv` support. It uses the first two seeded development Chapters and generates distinct PNGs in memory for each release, asset type, page, and correction. It uses no source artwork, and its result does not count toward operator acceptance.
+
+Use a fresh Compose project and unused loopback ports so the check can create both releases without affecting an existing NYXO installation. The Compose override keeps the disposable PostgreSQL instance off the host port. The subshell keeps the port overrides out of subsequent development commands:
+
+```sh
+(
+  set -e
+  pilot_project="nyxo-pilot-check-$$"
+  pilot_compose() {
+    docker compose -p "$pilot_project" -f compose.yaml -f scripts/pilot-validation.compose.yaml "$@"
+  }
+  export NYXO_WEB_PORT=13050 NYXO_API_PORT=18850 NYXO_S3_PORT=14550
+  pilot_python="$(mktemp -d)"
+  trap 'pilot_compose down --volumes; rm -r -- "$pilot_python"' EXIT
+
+  python3 -m venv "$pilot_python"
+  "$pilot_python/bin/python" -m pip install playwright==1.61.0
+  "$pilot_python/bin/python" -m playwright install chromium --only-shell
+  pilot_compose up --build --wait
+  "$pilot_python/bin/python" scripts/pilot-validation.py --project "$pilot_project" ||
+    { pilot_compose logs api web localstack; exit 1; }
+)
+```
+
+The script derives the Web and API ports from the named disposable Compose project. For both Chapters it checks the seven stages, uploads all catalogued pages for four image asset types, previews intermediate assets, and records annotated QA. It verifies private publication, three reader layouts, and unchanged publication metadata and reader URL during and after correction. The first run exercises rejection and rework. The check also verifies unauthenticated API denial and Web sign-in redirection, reader position recovery, keyboard navigation, and a side tap in a mobile viewport.
+
+The script exits nonzero on a failed check and reports the current Chapter and operation. Each completed release prints its ID.
+
+The command prints service logs on browser-check failure and removes the disposable project's containers and volumes when it exits.
+
+## December 14, 2026 technical verification
+
+### Content provenance
 
 | Source | Files used |
 | --- | --- |
 | [The Tale of Peter Rabbit, Project Gutenberg #14838](https://www.gutenberg.org/ebooks/14838) | `peter11.jpg`, `peter12.jpg` |
 | [The Tale of Benjamin Bunny, Project Gutenberg #14407](https://www.gutenberg.org/ebooks/14407) | `11-tb.jpg`, `12-tb.jpg` |
 
-Project Gutenberg identifies both items by Beatrix Potter as public domain in the United States. The selected files are original illustrations from the items' `images/` directories. Two pages from each work were used as sample Chapters in a disposable catalog. Artwork was resized and padded to meet the pilot image limit, with separate processing passes for the `raw`, `cleaned`, `typeset`, and `final` slots. No artwork or signed URLs are committed. The default `Shiranui` seed is a separate fictional fixture.
+Project Gutenberg identifies both items by Beatrix Potter as public domain in the United States. The selected files are original illustrations from the items' `images/` directories. Two pages from each work were used as sample Chapters in a disposable catalog. Artwork was resized and padded to meet the pilot image limit, with separate processing passes for the `raw`, `cleaned`, `typeset`, and `final` slots. No artwork or signed URLs are committed.
 
-## Technical verification
+### Results
 
 On December 14, 2026, the technical verification used compiled API and Web apps, PostgreSQL 16, LocalStack S3, and Playwright Chromium. Both runs used the browser workspace to select a Chapter, create a release, work through tasks, upload the four image types, record annotated QA, grant a private publication, read it, and submit a replacement for re-review.
 
@@ -27,6 +61,11 @@ On December 14, 2026, the technical verification used compiled API and Web apps,
 
 ## Operator acceptance
 
-The technical pass verifies the flow. The recorded times are automation timings, and the deliberate correction rejection does not measure operator QA performance. The [PRD](../prd.md#success-criteria-and-validation) requires Rick to complete at least two releases as the operator, using public-domain material. Record the operator's cycle time, QA outcomes, correction effort, and any blocker before deciding the pilot exit.
+The [PRD](../prd.md#success-criteria-and-validation) requires Rick to operate the Web workspace and complete two independent releases with public-domain material and no technical blocker. Use the [local `nyxo` Compose setup](../../packages/infra/README.md#run-all-services-in-docker). Staging and numerical targets are optional. The technical results above are automated and leave both operator runs pending.
 
-Use [the `nyxo` Compose setup](../../packages/infra/README.md#run-all-services-in-docker) for a local run. In the production board, create a Draft from a verified Chapter, work through the stages, upload each page's assets, review and publish privately, and exercise the reader and a replacement before recording the result.
+For each run:
+
+1. Confirm the source and public-domain status, prepare the pages, and have the corresponding canonical Chapter available in the pilot catalog. The development seed alone does not establish eligibility.
+2. Sign in, open **Production board**, select the Chapter, and create a Draft. Upload `raw`, `cleaned`, `typeset`, and `final` images as you work through Translation, Cleaning, and Typesetting. Finish the QA task, add review notes and a page annotation, approve, and publish privately.
+3. Open the reader, check the pages, and save the URL of a page to correct. Submit its replacement from release detail. Reopen that URL during QA and confirm the original is still visible. Re-review and approve the replacement, then verify the corrected page at the same URL.
+4. Record the content provenance, release ID, reader URL, QA and correction outcomes, and any blocker. Cycle time and rework effort can inform a later review without serving as acceptance thresholds.
