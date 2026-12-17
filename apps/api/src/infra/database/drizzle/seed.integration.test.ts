@@ -30,6 +30,8 @@ import {
   qaReviewResponseSchema,
   releaseDetailResponseSchema,
   taskProgressResponseSchema,
+  workflowDefinitionListResponseSchema,
+  workflowDefinitionSingleResponseSchema,
 } from '@nyxo/types/http/production'
 import { getRounds } from 'bcrypt'
 import { eq } from 'drizzle-orm'
@@ -240,6 +242,51 @@ describe.skipIf(!databaseUrl)('database seed', () => {
       stages
     )
     expect(await database.select().from(teamMemberships)).toEqual(memberships)
+  }, 20_000)
+
+  it('lets the operator read the seeded workflow without creating, updating, or deleting it', async () => {
+    await runSeed()
+    const signedIn = await login()
+    expect(signedIn.statusCode).toBe(200)
+    const { accessToken } = loginResponseSchema.parse(signedIn.json())
+    const headers = { authorization: `Bearer ${accessToken}` }
+    const collection = `/v1/teams/${PILOT_TEAM_ID.value}/workflows`
+    const resource = `/v1/workflows/${PILOT_WORKFLOW_ID.value}`
+
+    const before = await app.inject({ url: collection, headers })
+    expect(before.statusCode).toBe(200)
+    const { data: workflows } = workflowDefinitionListResponseSchema.parse(before.json())
+    expect(workflows).toEqual([expect.objectContaining({ id: PILOT_WORKFLOW_ID.value })])
+
+    const create = await app.inject({
+      method: 'POST',
+      url: collection,
+      headers,
+      payload: {
+        name: 'Alternate workflow',
+        stages: [
+          { name: 'Translation', order: 1, isQaStage: false },
+          { name: 'QA', order: 2, isQaStage: true },
+        ],
+      },
+    })
+    const update = await app.inject({
+      method: 'PATCH',
+      url: resource,
+      headers,
+      payload: { name: 'Renamed workflow' },
+    })
+    const remove = await app.inject({ method: 'DELETE', url: resource, headers })
+    expect(create.statusCode, create.body).toBe(409)
+    expect(update.statusCode, update.body).toBe(409)
+    expect(remove.statusCode, remove.body).toBe(409)
+
+    const detail = await app.inject({ url: resource, headers })
+    expect(detail.statusCode).toBe(200)
+    expect(workflowDefinitionSingleResponseSchema.parse(detail.json()).data).toEqual(workflows[0])
+    const after = await app.inject({ url: collection, headers })
+    expect(after.statusCode).toBe(200)
+    expect(workflowDefinitionListResponseSchema.parse(after.json()).data).toEqual(workflows)
   }, 20_000)
 
   it('rolls back pilot provisioning if the reserved workflow already belongs to another Team', async () => {
