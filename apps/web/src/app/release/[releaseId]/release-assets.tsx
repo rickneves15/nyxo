@@ -25,13 +25,13 @@ export function ReleaseAssets({
   const [multipleFilesDropped, setMultipleFilesDropped] = useState(false)
   const [preview, setPreview] = useState<{ url: string; label: string } | null>(null)
 
-  function allowFileDrop(event: DragEvent<HTMLButtonElement>) {
+  function allowFileDrop(event: DragEvent<HTMLDivElement>) {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
     event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
   }
 
-  function dropImage(event: DragEvent<HTMLButtonElement>) {
+  function dropImage(event: DragEvent<HTMLDivElement>) {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
 
@@ -70,10 +70,11 @@ export function ReleaseAssets({
       await writePilotData(`${path}/assets`, { method: 'POST', body })
       form.reset()
       setStatus('Image uploaded.')
+      onChange()
     } catch (error) {
       setError(error instanceof ApiError ? error.message : 'Upload failed.')
+      setStatus('')
     } finally {
-      onChange()
       setBusy(false)
     }
   }
@@ -137,14 +138,8 @@ export function ReleaseAssets({
               disabled={busy}
             />
           </label>
-          <button
-            type="button"
-            className="asset-drop-zone"
-            onDragOver={allowFileDrop}
-            onDrop={dropImage}
-            aria-label="Drop zone for image upload"
-            disabled={busy}
-          >
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: The native file input provides the keyboard equivalent to a drop. */}
+          <div className="asset-drop-zone" onDragOver={allowFileDrop} onDrop={dropImage}>
             <label>
               Images
               <input
@@ -162,7 +157,7 @@ export function ReleaseAssets({
               Drop one image here, or use the file picker.
             </p>
             {multipleFilesDropped && <p role="alert">Drop one image at a time.</p>}
-          </button>
+          </div>
           <button type="submit" className="primary" disabled={busy}>
             Upload images
           </button>
