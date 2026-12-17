@@ -341,11 +341,13 @@ export function ChapterReader({
           value={visibleIndex + 1}
         />
         <div className="reader-controls-row">
-          <label className="layout-field">
+          <label className="layout-field" htmlFor="layout-switcher">
             <span className="sr-only">Reading layout</span>
             <select
+              id="layout-switcher"
               value={layout}
               onChange={(event) => changeLayout(event.currentTarget.value as ReadingLayout)}
+              aria-label="Reading layout"
             >
               {Object.entries(layouts).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -409,9 +411,10 @@ export function ChapterReader({
             <X aria-hidden="true" size={20} />
           </button>
         </header>
-        <label>
-          Theme
+        <label htmlFor="setting-theme">
+          <span>Theme</span>
           <select
+            id="setting-theme"
             value={settings.theme}
             onChange={(event) =>
               setSettings({
@@ -419,32 +422,37 @@ export function ChapterReader({
                 theme: event.currentTarget.value as ReaderSettings['theme'],
               })
             }
+            aria-label="Theme"
           >
             <option value="dark">Dark</option>
             <option value="light">Light</option>
             <option value="system">System</option>
           </select>
         </label>
-        <label>
-          Page fit
+        <label htmlFor="setting-fit">
+          <span>Page fit</span>
           <select
+            id="setting-fit"
             value={settings.fit}
             onChange={(event) =>
               setSettings({ ...settings, fit: event.currentTarget.value as ReaderSettings['fit'] })
             }
+            aria-label="Page fit"
           >
             <option value="contain">Whole page</option>
             <option value="width">Fit width</option>
             <option value="height">Fit height</option>
           </select>
         </label>
-        <label>
-          Preload pages
+        <label htmlFor="setting-preload">
+          <span>Preload pages</span>
           <select
+            id="setting-preload"
             value={settings.preload}
             onChange={(event) =>
               setSettings({ ...settings, preload: Number(event.currentTarget.value) })
             }
+            aria-label="Preload pages"
           >
             {[0, 1, 2, 3].map((value) => (
               <option key={value} value={value}>
@@ -453,13 +461,15 @@ export function ChapterReader({
             ))}
           </select>
         </label>
-        <label>
-          Long strip gap
+        <label htmlFor="setting-gap">
+          <span>Long strip gap</span>
           <select
+            id="setting-gap"
             value={settings.gap}
             onChange={(event) =>
               setSettings({ ...settings, gap: event.currentTarget.value as ReaderSettings['gap'] })
             }
+            aria-label="Long strip gap"
           >
             <option value="none">None</option>
             <option value="small">Small</option>
