@@ -25,13 +25,13 @@ export function ReleaseAssets({
   const [multipleFilesDropped, setMultipleFilesDropped] = useState(false)
   const [preview, setPreview] = useState<{ url: string; label: string } | null>(null)
 
-  function allowFileDrop(event: DragEvent<HTMLDivElement>) {
+  function allowFileDrop(event: DragEvent<HTMLButtonElement>) {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
     event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
   }
 
-  function dropImage(event: DragEvent<HTMLDivElement>) {
+  function dropImage(event: DragEvent<HTMLButtonElement>) {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
 
