@@ -1,46 +1,19 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { spawn, spawnSync } from 'node:child_process'
 import { test } from 'node:test'
-import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { startHttpServer } from './http-test-helpers.mjs'
 
 const api = fileURLToPath(new URL('../../apps/api/dist/infra/main.js', import.meta.url))
 const web = fileURLToPath(new URL('../../apps/web/', import.meta.url))
 const skipApi = process.env.SMOKE_API === 'false'
 const skipWeb = process.env.SMOKE_WEB === 'false'
 
-function startHttpServer(t, args, { cwd, env = {} } = {}) {
-  const processEnv = { ...process.env, ...env }
-  const child = spawn(process.execPath, args, { cwd, env: processEnv })
-  const closed = once(child, 'close')
-  let output = ''
-  child.stdout.on('data', (data) => {
-    output += data
-  })
-  child.stderr.on('data', (data) => {
-    output += data
-  })
-  t.after(async () => {
-    child.kill()
-    await closed
-  })
-
-  return async (path, options) => {
-    const deadline = Date.now() + 15_000
-    while (Date.now() < deadline && child.exitCode === null && child.signalCode === null) {
-      const origin = output.match(/http:\/\/127\.0\.0\.1:[1-9]\d*/)?.[0]
-      if (origin) {
-        try {
-          return await fetch(`${origin}${path}`, { ...options, signal: AbortSignal.timeout(1000) })
-        } catch {
-          // The server may have bound its port before it is ready to serve requests.
-        }
-      }
-      await delay(50)
-    }
-    assert.fail(`No HTTP response for ${path}:\n${output}`)
-  }
+const passwordFixture = 'smoke-fixture-password'
+const invalidUrls = {
+  'invalid URI port': `postgresql://nyxo:${passwordFixture}@127.0.0.1:not-a-port/nyxo`,
+  'invalid query port': `postgresql://nyxo:${passwordFixture}@127.0.0.1/nyxo?port=not-a-port`,
+  'invalid percent encoding': `postgresql://nyxo:${passwordFixture}%FF@127.0.0.1/nyxo`,
 }
 
 const passwordFixture = 'smoke-fixture-password'
