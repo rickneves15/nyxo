@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { eq } from 'drizzle-orm'
 import { UserCreatedPublisher } from '@/domains/identity/application/events/user-created.publisher'
 import { Session } from '@/domains/identity/enterprise/entities/session.entity'
 import { User, UserStatus, UserType } from '@/domains/identity/enterprise/entities/user.entity'
@@ -52,23 +53,20 @@ async function seedAdmin() {
   return operatorId
 }
 
-async function main() {
-  console.log('Seeding database...')
-  const operatorId = await seedAdmin()
-  await seedPilotWorkflow(db, operatorId)
-
-  // Seed the public-domain demo catalog: 1 Serie + 50 Chapters.
+async function seedCatalog() {
+  const chapterCount = 50
   const serieData: NewSerie = {
-    title: 'One Piece (Public Domain Demo)',
-    alternativeTitles: ['One Piece'],
-    author: 'Eiichiro Oda',
-    artist: 'Eiichiro Oda',
-    publisher: 'Shueisha',
-    status: 'ongoing',
-    demographics: ['shounen'],
-    genres: ['action', 'adventure', 'fantasy'],
-    synopsis: 'Public-domain demo for NYXO...',
-    coverImageUrl: 'https://picsum.photos/seed/nyxo-onepiece-cover/400/600.jpg',
+    title: 'Shiranui',
+    alternativeTitles: ['シラヌイ', 'Shiranui'],
+    author: 'NYXO Pilot',
+    artist: 'NYXO Pilot',
+    publisher: 'NYXO',
+    status: 'completed',
+    demographics: ['seinen'],
+    genres: ['slice_of_life', 'drama'],
+    synopsis:
+      'Fictional catalog fixture for the NYXO solo production workflow. The fixture contains no artwork.',
+    coverImageUrl: 'https://example.com/shiranui-cover.jpg',
     readingLayout: 'pages',
     isFullColor: false,
     isPublic: true,
@@ -76,80 +74,52 @@ async function main() {
     createdBy: SEED_CREATOR_ID,
   }
 
-  // Upsert serie by unique title
-  const insertedSerie = await db
-    .insert(series)
-    .values(serieData)
-    .onConflictDoUpdate({
-      target: series.title,
-      set: {
-        alternativeTitles: serieData.alternativeTitles,
-        author: serieData.author,
-        artist: serieData.artist,
-        publisher: serieData.publisher,
-        status: serieData.status,
-        demographics: serieData.demographics,
-        genres: serieData.genres,
-        synopsis: serieData.synopsis,
-        coverImageUrl: serieData.coverImageUrl,
-        readingLayout: serieData.readingLayout,
-        isFullColor: serieData.isFullColor,
-        isPublic: serieData.isPublic,
-        isOfficial: serieData.isOfficial,
-        updatedAt: new Date(),
-      },
+  const openingChapters = [
+    { title: 'The Wandering Blade', publishedDate: '2024-01-07' },
+    { title: 'Echoes of the Past', publishedDate: '2024-01-14' },
+    { title: 'The Spirit Bridge', publishedDate: '2024-01-21' },
+    { title: 'Shadows Lengthen', publishedDate: '2024-01-28' },
+    { title: 'Dawn Breaks', publishedDate: '2024-02-04' },
+  ]
+
+  await db.transaction(async (transaction) => {
+    await transaction.insert(series).values(serieData).onConflictDoNothing({ target: series.title })
+    const [serie] = await transaction
+      .select({ id: series.id })
+      .from(series)
+      .where(eq(series.title, serieData.title))
+    if (!serie) throw new Error('Failed to find the Shiranui fixture')
+
+    const chapterData = Array.from({ length: chapterCount }, (_, index): NewChapter => {
+      const number = index + 1
+      const openingChapter = openingChapters[index]
+      return {
+        serieId: serie.id,
+        chapterNumber: number,
+        title: openingChapter?.title ?? `Chapter ${number}`,
+        volumeNumber: Math.ceil(number / 10),
+        language: 'en',
+        pageCount: 6,
+        publishedDate: openingChapter?.publishedDate,
+        sortOrder: number,
+      }
     })
-    .returning({ id: series.id })
 
-  const serieRow = insertedSerie[0]
-  if (!serieRow?.id) {
-    throw new Error('Failed to upsert serie')
-  }
-  const serieId = serieRow.id
-  console.log(`Upserted Serie "One Piece (Public Domain Demo)" with ID: ${serieId}`)
-
-  // 50 Chapters (numbers 1-50)
-  const chapterData: NewChapter[] = []
-
-  const baseDate = new Date('1997-07-22')
-
-  for (let number = 1; number <= 50; number++) {
-    const publishedDate = new Date(baseDate)
-    publishedDate.setDate(publishedDate.getDate() + (number - 1) * 7)
-
-    chapterData.push({
-      serieId,
-      chapterNumber: number,
-      title: `Chapter ${number}`,
-      volumeNumber: Math.ceil(number / 10),
-      language: 'en',
-      pageCount: 19,
-      publishedDate: publishedDate.toISOString().split('T')[0],
-      isSpecial: false,
-      sortOrder: number,
-      readingLayoutOverride: null,
-    })
-  }
-
-  for (const chapter of chapterData) {
-    await db
+    await transaction
       .insert(chapters)
-      .values(chapter)
-      .onConflictDoUpdate({
+      .values(chapterData)
+      .onConflictDoNothing({
         target: [chapters.serieId, chapters.chapterNumber, chapters.language],
-        set: {
-          title: chapter.title,
-          volumeNumber: chapter.volumeNumber,
-          pageCount: chapter.pageCount,
-          publishedDate: chapter.publishedDate,
-          isSpecial: chapter.isSpecial,
-          sortOrder: chapter.sortOrder,
-          readingLayoutOverride: chapter.readingLayoutOverride,
-        },
       })
-  }
+  })
+  console.log(`Seeded the Shiranui catalog (${chapterCount} chapter slots)`)
+}
 
-  console.log(`Seeded 1 Serie, 50 Chapters`)
+async function main() {
+  console.log('Seeding database...')
+  const operatorId = await seedAdmin()
+  await seedPilotWorkflow(db, operatorId)
+  await seedCatalog()
   process.exit(0)
 }
 

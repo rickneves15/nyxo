@@ -18,17 +18,25 @@ Use the approved iris palette, Space Grotesk display type, system body type, and
 
 The Next.js route serves the reader shell. The browser fetches the private chapter payload after restoring its session, so the initial HTML never carries signed page URLs. Long strip uses browser image lazy loading; the pilot API returns the complete page index. Pinch-to-zoom uses the browser's native zoom. Custom double-tap zoom, input toggles, and multi-team release switching are not implemented in this slice.
 
-### Accessibility
+Verify sign-in, direct links and refresh after reload, the three layouts, keyboard and touch navigation, resumption, and access denial in Chromium with the real API. Production workflow screens, synchronized reading history, and the correction flow remain separate.
 
-All reader controls expose accessible names and roles:
+## Accessibility verification
 
-- Layout switcher, fit, preload, gap, and theme selects have `aria-label` and are associated with `<label>` elements via `htmlFor`/`id`.
-- Settings dialog uses `aria-labelledby` referencing the dialog heading; close button has `aria-label`.
-- Page navigation buttons (chevrons) have dynamic `aria-label` reflecting reading direction ("Next page"/"Previous page").
-- Page select has `aria-label="Jump to page"`.
-- Progress bar has `aria-label="Reading progress"`.
-- Reading viewport has `aria-label="Chapter pages"` and visible focus styles via `:focus-visible`.
-- Keyboard navigation (arrows, Home, End, PageUp, PageDown, Space) and side-tap gestures move focus and update the visible page; focus is visible via the global `:focus-visible` outline.
-- `prefers-reduced-motion: reduce` media query disables all transitions, animations, and scroll-behavior.
+Reader controls expose accessible names and roles, and keyboard focus is visible. The Web styles respect `prefers-reduced-motion`.
 
-Verify sign-in, direct links and refresh after reload, the three layouts, keyboard and touch navigation, resumption, access denial, and accessibility conformance in Chromium with the real API. Production workflow screens, synchronized reading history, and the correction flow remain separate.
+When CI builds the Web workspace, the reader accessibility check runs [axe-core in Chromium](../../.github/scripts/reader-accessibility.mjs) at a 375 px viewport. It checks WCAG 2.1 A and AA rules on the rendered reader and open settings dialog in dark and light themes, using synthetic chapter data via Playwright network interception. It also verifies that opening the settings with the keyboard moves focus into the dialog and closing it returns focus to the launcher.
+
+After installing dependencies and running `pnpm build`, repeat the browser check locally:
+
+```sh
+pnpm --filter @nyxo/web exec playwright install --only-shell chromium
+node --test .github/scripts/reader-accessibility.mjs
+```
+
+For manual acceptance, use a real published release:
+
+- Navigate by keyboard through the return link, page and layout controls, and settings. Check visible focus and direction-appropriate page navigation across the layouts.
+- With a screen reader, confirm that the chapter heading, current page, reading progress, and page controls are understandable. Open settings and confirm that its name, options, and focused control are announced.
+- Close settings with Escape, check that focus returns to **Reader settings**, and verify the controls remain reachable at 200% browser zoom.
+
+The automated checks do not substitute for the manual review.
