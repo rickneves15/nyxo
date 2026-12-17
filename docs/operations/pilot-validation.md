@@ -4,35 +4,35 @@ Related issues: [pilot exit #56](https://github.com/rickneves15/nyxo/issues/56),
 
 ## Repeat the technical verification
 
-Run the [Playwright browser check](../../scripts/pilot-validation.py) from the repository root with Docker Compose 2.24.4+ and Python 3.10+ with `venv` support. It uses two seeded development Chapters and generates distinct PNGs in memory for each release, asset type, page, and correction. The seed's `One Piece (Public Domain Demo)` label is a catalog fixture. The browser check uses no One Piece artwork, and its result does not count toward operator acceptance.
+Run the [Playwright browser check](../../scripts/pilot-validation.py) from the repository root with Docker Compose 2.24.4+ and Python 3.10+ with `venv` support. It uses the first two seeded development Chapters and generates distinct PNGs in memory for each release, asset type, page, and correction. It uses no source artwork, and its result does not count toward operator acceptance.
 
-Use a fresh Compose project and unused loopback ports so the check can create both releases without affecting an existing NYXO installation. The Compose override keeps the disposable PostgreSQL instance off the host port. Use the same shell for setup and cleanup:
+Use a fresh Compose project and unused loopback ports so the check can create both releases without affecting an existing NYXO installation. The Compose override keeps the disposable PostgreSQL instance off the host port. The subshell keeps the port overrides out of subsequent development commands:
 
 ```sh
-pilot_project="nyxo-pilot-check-$$"
-pilot_compose() {
-  docker compose -p "$pilot_project" -f compose.yaml -f scripts/pilot-validation.compose.yaml "$@"
-}
-export NYXO_WEB_PORT=13050 NYXO_API_PORT=18850 NYXO_S3_PORT=14550
+(
+  set -e
+  pilot_project="nyxo-pilot-check-$$"
+  pilot_compose() {
+    docker compose -p "$pilot_project" -f compose.yaml -f scripts/pilot-validation.compose.yaml "$@"
+  }
+  export NYXO_WEB_PORT=13050 NYXO_API_PORT=18850 NYXO_S3_PORT=14550
+  pilot_python="$(mktemp -d)"
+  trap 'pilot_compose down --volumes; rm -r -- "$pilot_python"' EXIT
 
-pilot_python="$(mktemp -d)"
-python3 -m venv "$pilot_python"
-"$pilot_python/bin/python" -m pip install playwright==1.61.0
-"$pilot_python/bin/python" -m playwright install chromium --only-shell
-
-pilot_compose up --build --wait &&
-  "$pilot_python/bin/python" scripts/pilot-validation.py
+  python3 -m venv "$pilot_python"
+  "$pilot_python/bin/python" -m pip install playwright==1.61.0
+  "$pilot_python/bin/python" -m playwright install chromium --only-shell
+  pilot_compose up --build --wait
+  "$pilot_python/bin/python" scripts/pilot-validation.py --project "$pilot_project" ||
+    { pilot_compose logs api web localstack; exit 1; }
+)
 ```
 
-The script signs in as the seeded operator and uses the browser UI for all workflow changes. For both Chapters, it checks the seven stages, four image asset types, annotated QA, private publishing, three reader layouts, and the original and corrected image bytes at the same reader URL. The first run exercises rejection and rework. The check also verifies guest redirection to sign-in, reader position recovery, keyboard navigation, and a side tap in a mobile viewport.
+The script derives the Web and API ports from the named disposable Compose project. For both Chapters it checks the seven stages, uploads all catalogued pages for four image asset types, previews intermediate assets, and records annotated QA. It verifies private publication, three reader layouts, and unchanged publication metadata and reader URL during and after correction. The first run exercises rejection and rework. The check also verifies unauthenticated API denial and Web sign-in redirection, reader position recovery, keyboard navigation, and a side tap in a mobile viewport.
 
 The script exits nonzero on a failed check and reports the current Chapter and operation. Each completed release prints its ID.
 
-If a run fails, inspect `pilot_compose logs api web localstack`. Remove the test project's containers and volumes afterward, or before repeating with the same project name. This removes its test data:
-
-```sh
-pilot_compose down --volumes
-```
+The command prints service logs on browser-check failure and removes the disposable project's containers and volumes when it exits.
 
 ## December 14, 2026 technical verification
 

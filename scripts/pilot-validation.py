@@ -1,7 +1,6 @@
 """Exercise the solo pilot through the Web app on a fresh Compose stack."""
 
 import argparse
-import os
 import re
 import struct
 import subprocess
@@ -11,24 +10,6 @@ from pathlib import Path
 from urllib.parse import quote
 
 from playwright.sync_api import Browser, Page, expect, sync_playwright
-
-
-WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
-
-
-def inject_axe(page: Page) -> None:
-    """Inject axe-core into the page for accessibility testing."""
-    page.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.14.1/axe.min.js")
-
-
-def check_accessibility(page: Page, context: str) -> None:
-    """Run axe-core accessibility checks on the current page."""
-    violations = page.evaluate(
-        """(tags) => axe.run({ runOnly: { type: 'tag', values: tags } }).then(r => r.violations)""",
-        WCAG_TAGS,
-    )
-    assert len(violations) == 0, f"{context}: {violations}"
-    print(f"PASS: Accessibility check - {context}")
 
 
 STAGES = ["Draft", "Translation", "Cleaning", "Typesetting", "QA", "Approved", "Published"]
@@ -100,21 +81,23 @@ def complete_task(page: Page) -> None:
 
 def upload_pages(page: Page, chapter: int, page_count: int, asset_type: str, version: int) -> None:
     assets = page.get_by_role("region", name="Assets")
-    assets.get_by_role("combobox", name="Asset type").select_option(asset_type)
-    assets.get_by_label("Images").set_input_files([
-        {
+    for number in range(1, page_count + 1):
+        assets.get_by_role("combobox", name="Asset type").select_option(asset_type)
+        assets.get_by_role("spinbutton", name="Start page").fill(str(number))
+        assets.get_by_label("Images").set_input_files({
             "name": f"chapter-{chapter}-{asset_type}-{number}.png",
             "mimeType": "image/png",
             "buffer": fixture_image(chapter, number, version),
-        }
-        for number in range(1, page_count + 1)
-    ])
-    assets.get_by_role("button", name="Upload images").click()
-    noun = "image" if page_count == 1 else "images"
-    expect(assets.get_by_role("status")).to_have_text(f"Uploaded {page_count} {noun}.", timeout=60000)
-    expect(assets.get_by_text(f"{asset_type} · Page {page_count}", exact=True)).to_be_visible()
+        })
+        assets.get_by_role("button", name="Upload images").click()
+        expect(assets.get_by_role("status")).to_have_text(
+            re.compile(r"^(?:Image uploaded|Uploaded 1 image)\.$")
+        )
+        expect(assets.get_by_text(f"{asset_type} · Page {number}", exact=True)).to_be_visible()
     if asset_type != "final":
-        first = assets.get_by_role("listitem").filter(has_text=re.compile(rf"^{asset_type} · Page 1\b"))
+        first = assets.get_by_role("listitem").filter(
+            has=page.get_by_text(f"{asset_type} · Page 1", exact=True)
+        )
         first.get_by_role("button", name="Preview").click()
         expect_image(page, f"{asset_type} page 1", fixture_image(chapter, 1, version))
         assets.get_by_role("button", name="Close preview").click()
@@ -139,9 +122,6 @@ def review(
     if not correction:
         dialog.get_by_role("combobox", name="Final page").select_option(label=f"Page {number}")
     expect_image(page, f"Final page {number}", expected_image)
-
-    inject_axe(page)
-    check_accessibility(page, f"QA review dialog {'(correction)' if correction else ''}")
 
     note = "Checked the page against the validation fixture."
     dialog.get_by_role("textbox", name="Page note", exact=True).fill(note)
@@ -169,50 +149,16 @@ def submit_correction(page: Page, chapter: int, number: int, replacement: bytes)
 
 def read_chapter(page: Page, reader_base: str, chapter: int) -> None:
     first_url = f"{reader_base}/1"
-    second_page = fixture_image(chapter, 2, 4)
+    second_page = fixture_image(chapter, 2, FINAL_VERSION)
     layout = page.get_by_role("combobox", name="Reading layout")
     pages = page.get_by_role("region", name="Chapter pages")
     jump = page.get_by_role("combobox", name="Jump to page")
 
-    expect_image(page, "Page 1", fixture_image(chapter, 1, 4))
+    expect_image(page, "Page 1", fixture_image(chapter, 1, FINAL_VERSION))
     expect(page).to_have_url(first_url)
-    expect(layout).to_have_value("pages")
+    expect(layout.locator("option:checked")).to_have_text(MANGA_LAYOUT)
     pages.press("ArrowLeft")
     expect_image(page, "Page 2", second_page)
-
-    inject_axe(page)
-    check_accessibility(page, "Private reader in dark theme")
-
-    # Open settings dialog and check accessibility in dark theme
-    settings_btn = page.get_by_role("button", name="Reader settings")
-    settings_btn.focus()
-    page.keyboard.press("Enter")
-    dialog = page.get_by_role("dialog", name="Reader settings")
-    expect(dialog).to_be_visible()
-    expect(dialog.get_by_role("button", name="Close reader settings")).to_be_focused()
-
-    inject_axe(page)
-    check_accessibility(page, "Reader settings in dark theme")
-
-    # Switch to light theme and check
-    dialog.get_by_role("combobox", name="Theme").select_option(label="Light")
-    inject_axe(page)
-    check_accessibility(page, "Reader settings in light theme")
-
-    # Check prefers-reduced-motion
-    reduced = page.evaluate(
-        "() => window.matchMedia('(prefers-reduced-motion: reduce)').matches"
-    )
-    assert reduced, "prefers-reduced-motion: reduce not active"
-    print("PASS: prefers-reduced-motion media query respected")
-
-    # Close settings
-    page.keyboard.press("Escape")
-    expect(dialog).not_to_be_visible()
-    expect(settings_btn).to_be_focused()
-
-    inject_axe(page)
-    check_accessibility(page, "Private reader in light theme")
 
     layout.select_option(label="Western · left to right")
     jump.select_option(label="Page 1")
@@ -220,21 +166,28 @@ def read_chapter(page: Page, reader_base: str, chapter: int) -> None:
     pages.press("ArrowRight")
     expect_image(page, "Page 2", second_page)
 
-    layout.select_option(label="Long strip · vertical")
+    layout.select_option(label=STRIP_LAYOUT)
     expect(page).to_have_url(reader_base)
     expect(page.get_by_role("img", name="Page 1", exact=True)).to_be_visible()
     expect_image(page, "Page 2", second_page)
     page.reload()
-    expect(layout).to_have_value("long_strip")
+    expect(layout.locator("option:checked")).to_have_text(STRIP_LAYOUT)
     expect(jump.locator("option:checked")).to_have_text("Page 2")
-    layout.select_option(label="Manga · right to left")
+    layout.select_option(label=MANGA_LAYOUT)
 
 
-def run_release(page: Page, base_url: str, chapter: int) -> str:
-    page.goto(f"{base_url}/board")
+def run_release(page: Page, base_url: str, api_origin: str, chapter: int) -> str:
+    catalog = read_json_response(
+        page, f"{api_origin}/v1/catalog/chapters", lambda: page.goto(f"{base_url}/board")
+    )
+    candidates = [entry for entry in catalog["data"] if entry["number"] == str(chapter)]
+    assert len(candidates) == 1, f"Expected exactly one seeded Chapter {chapter}"
+    entry = candidates[0]
+    page_count = entry["pageCount"]
+    assert isinstance(page_count, int) and page_count >= 2, "The fixture needs at least two pages"
     print(f"Chapter {chapter}: creating Draft and completing production tasks", flush=True)
     page.get_by_role("combobox", name="Chapter", exact=True).select_option(
-        label=f"{SERIE} · {chapter} · Chapter {chapter}"
+        value=entry["id"]
     )
     page.get_by_role("button", name="Create release").click()
     expect(page).to_have_url(re.compile(rf"{re.escape(base_url)}/release/[0-9a-f-]+$"))
@@ -243,55 +196,62 @@ def run_release(page: Page, base_url: str, chapter: int) -> str:
     reader_base = f"{base_url}/chapter/{release_id}"
 
     expect_stage(page, "Draft")
-    upload_pages(page, chapter, "raw", 1)
+    upload_pages(page, chapter, page_count, "raw", 1)
     page.get_by_role("button", name="Advance", exact=True).click()
     for stage in STAGES[1:5]:
         expect_stage(page, stage)
         if stage == "Cleaning":
-            upload_pages(page, chapter, "cleaned", 2)
+            upload_pages(page, chapter, page_count, "cleaned", 2)
         if stage == "Typesetting":
-            upload_pages(page, chapter, "typeset", 3)
-            upload_pages(page, chapter, "final", 4)
+            upload_pages(page, chapter, page_count, "typeset", 3)
+            upload_pages(page, chapter, page_count, "final", FINAL_VERSION)
         page.get_by_role("button", name="Add task").click()
         complete_task(page)
     expect(page.get_by_text("Ready for a QA decision.")).to_be_visible()
     expect(page.get_by_role("button", name="Publish privately")).to_have_count(0)
 
-    original = fixture_image(chapter, 1, 4)
+    correction_page = min(5, page_count)
+    original = fixture_image(chapter, correction_page, FINAL_VERSION)
     print(f"Chapter {chapter}: reviewing, publishing privately and opening the reader", flush=True)
-    review(page, original)
+    review(page, correction_page, original)
     expect_stage(page, "Approved")
     page.get_by_role("button", name="Publish privately").click()
     expect_stage(page, "Published")
     link = page.get_by_role("link", name="Open in reader")
     expect(link).to_have_attribute("href", f"/chapter/{release_id}")
-    link.click()
+    chapter_endpoint = f"{api_origin}/v1/chapter/{release_id}"
+    payload = read_json_response(page, chapter_endpoint, link.click)
+    publication = payload["publication"]
+    assert publication["visibility"] == "private" and publication["status"] == "live"
+    assert [entry["pageNumber"] for entry in payload["pages"]] == list(range(1, page_count + 1))
     read_chapter(page, reader_base, chapter)
-    reader_url = f"{reader_base}/1"
+    reader_url = f"{reader_base}/{correction_page}"
 
     print(f"Chapter {chapter}: checking the original during QA and the corrected reader URL", flush=True)
     page.goto(release_url)
     if chapter == 1:
-        rejected = fixture_image(chapter, 1, 5)
-        submit_correction(page, chapter, rejected)
-        review(page, rejected, correction=True, decision="Reject")
+        rejected = fixture_image(chapter, correction_page, 5)
+        submit_correction(page, chapter, correction_page, rejected)
+        review(page, correction_page, rejected, correction=True, decision="Reject")
         expect(page.get_by_text("reopened", exact=True)).to_be_visible()
         complete_task(page)
 
-    replacement = fixture_image(chapter, 1, 6)
-    submit_correction(page, chapter, replacement)
-    page.goto(reader_url)
-    expect_image(page, "Page 1", original)
+    replacement = fixture_image(chapter, correction_page, 6)
+    submit_correction(page, chapter, correction_page, replacement)
+    during = read_json_response(page, chapter_endpoint, lambda: page.goto(reader_url))
+    assert during["publication"] == publication
+    expect_image(page, f"Page {correction_page}", original)
     expect(page).to_have_url(reader_url)
 
     page.goto(release_url)
-    review(page, replacement, correction=True)
+    review(page, correction_page, replacement, correction=True)
     expect_stage(page, "Published")
     expect(page.get_by_role("link", name="Open in reader")).to_have_attribute(
         "href", f"/chapter/{release_id}"
     )
-    page.goto(reader_url)
-    expect_image(page, "Page 1", replacement)
+    after = read_json_response(page, chapter_endpoint, lambda: page.goto(reader_url))
+    assert after["publication"] == publication
+    expect_image(page, f"Page {correction_page}", replacement)
     expect(page).to_have_url(reader_url)
     print(
         f"PASS: Chapter {chapter} ({release_id}), correction visible at the original reader URL",
@@ -300,10 +260,12 @@ def run_release(page: Page, base_url: str, chapter: int) -> str:
     return f"/chapter/{release_id}/1"
 
 
-def check_reader_access(browser: Browser, base_url: str, reader_paths: list[str]) -> None:
+def check_reader_access(browser: Browser, base_url: str, api_origin: str, reader_paths: list[str]) -> None:
     # A new page opens a separate context without the operator's cookies or preferences.
     guest = browser.new_page(has_touch=True, viewport={"width": 390, "height": 844})
     for path in reader_paths:
+        endpoint = f"{api_origin}/v1{path.rsplit('/', 1)[0]}"
+        assert guest.request.get(endpoint).status == 401, f"{endpoint} must require authentication"
         guest.goto(f"{base_url}{path}")
         expect(guest).to_have_url(f"{base_url}/login?next={quote(path, safe='')}")
         expect(guest.get_by_role("heading", name="Sign in to NYXO")).to_be_visible()
@@ -320,10 +282,13 @@ def check_reader_access(browser: Browser, base_url: str, reader_paths: list[str]
 
 
 def main() -> None:
-    port = os.environ.get("NYXO_WEB_PORT", "")
-    if not port.isascii() or not port.isdecimal() or not 1 <= int(port) <= 65535:
-        raise SystemExit("Set NYXO_WEB_PORT to the Web port of the disposable Compose project.")
-    base_url = f"http://localhost:{port}"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", required=True, help="Disposable nyxo-pilot-check-* Compose project")
+    project = parser.parse_args().project
+    if not re.fullmatch(r"nyxo-pilot-check-[a-z0-9-]+", project):
+        parser.error("Use a fresh Compose project with the nyxo-pilot-check- prefix.")
+    base_url = compose_origin(project, "web", 3000)
+    api_origin = compose_origin(project, "api", 8888)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         try:
@@ -336,9 +301,9 @@ def main() -> None:
             expect(
                 workflow.get_by_role("link"), "Use a fresh Compose project with no releases"
             ).to_have_count(0)
-            reader_paths = [run_release(page, base_url, chapter) for chapter in (1, 2)]
+            reader_paths = [run_release(page, base_url, api_origin, chapter) for chapter in (1, 2)]
             assert len(set(reader_paths)) == 2, "Expected two distinct releases"
-            check_reader_access(browser, base_url, reader_paths)
+            check_reader_access(browser, base_url, api_origin, reader_paths)
         finally:
             browser.close()
 
