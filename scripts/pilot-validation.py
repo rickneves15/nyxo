@@ -1,17 +1,65 @@
 """Exercise the solo pilot through the Web app on a fresh Compose stack."""
 
+import argparse
 import os
 import re
 import struct
+import subprocess
 import zlib
+from collections.abc import Callable
+from pathlib import Path
 from urllib.parse import quote
 
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 
-SERIE = "One Piece (Public Domain Demo)"  # Development catalog label, no source artwork.
+WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
+
+
+def inject_axe(page: Page) -> None:
+    """Inject axe-core into the page for accessibility testing."""
+    page.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.14.1/axe.min.js")
+
+
+def check_accessibility(page: Page, context: str) -> None:
+    """Run axe-core accessibility checks on the current page."""
+    violations = page.evaluate(
+        """(tags) => axe.run({ runOnly: { type: 'tag', values: tags } }).then(r => r.violations)""",
+        WCAG_TAGS,
+    )
+    assert len(violations) == 0, f"{context}: {violations}"
+    print(f"PASS: Accessibility check - {context}")
+
+
 STAGES = ["Draft", "Translation", "Cleaning", "Typesetting", "QA", "Approved", "Published"]
-PAGE_NUMBERS = (1, 2)
+FINAL_VERSION = 4
+MANGA_LAYOUT = "Manga · right to left"
+STRIP_LAYOUT = "Long strip · vertical"
+
+
+def compose_origin(project: str, service: str, container_port: int) -> str:
+    command = [
+        "docker", "compose", "-p", project,
+        "-f", "compose.yaml", "-f", "scripts/pilot-validation.compose.yaml",
+        "port", service, str(container_port),
+    ]
+    result = subprocess.run(
+        command, cwd=Path(__file__).resolve().parents[1], text=True, capture_output=True
+    )
+    if result.returncode:
+        raise SystemExit(f"Cannot find {service} in Compose project {project}: {result.stderr.strip()}")
+    binding = re.fullmatch(r"127\.0\.0\.1:([1-9][0-9]*)", result.stdout.strip())
+    if not binding:
+        raise SystemExit(f"Expected one loopback port for {service} in Compose project {project}.")
+    return f"http://localhost:{binding[1]}"
+
+
+def read_json_response(page: Page, url: str, action: Callable[[], object]):
+    with page.expect_response(lambda response: response.url == url and response.request.method == "GET") as pending:
+        action()
+    response = pending.value
+    assert response.ok, f"{url} returned HTTP {response.status}"
+    return response.json()
 
 
 def fixture_image(chapter: int, page: int, version: int) -> bytes:
@@ -20,13 +68,15 @@ def fixture_image(chapter: int, page: int, version: int) -> bytes:
     def chunk(kind: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-    pixel = bytes((chapter * 70, page * 80, version * 40))
+    pixel = bytes((chapter * 70, page * 53 % 256, version * 40))
     row = b"\0" + pixel * 800
+    # Encode the full page number as well as varying the visible color.
+    first_row = b"\0" + page.to_bytes(4, "big") + row[5:]
     header = struct.pack(">IIBBBBB", 800, 1000, 8, 2, 0, 0, 0)
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", header)
-        + chunk(b"IDAT", zlib.compress(row * 1000))
+        + chunk(b"IDAT", zlib.compress(first_row + row * 999))
         + chunk(b"IEND", b"")
     )
 
@@ -48,7 +98,7 @@ def complete_task(page: Page) -> None:
     expect(complete).to_have_count(0)
 
 
-def upload_pages(page: Page, chapter: int, asset_type: str, version: int) -> None:
+def upload_pages(page: Page, chapter: int, page_count: int, asset_type: str, version: int) -> None:
     assets = page.get_by_role("region", name="Assets")
     assets.get_by_role("combobox", name="Asset type").select_option(asset_type)
     assets.get_by_label("Images").set_input_files([
@@ -57,15 +107,21 @@ def upload_pages(page: Page, chapter: int, asset_type: str, version: int) -> Non
             "mimeType": "image/png",
             "buffer": fixture_image(chapter, number, version),
         }
-        for number in PAGE_NUMBERS
+        for number in range(1, page_count + 1)
     ])
     assets.get_by_role("button", name="Upload images").click()
-    for number in PAGE_NUMBERS:
-        expect(assets.get_by_text(f"{asset_type} · Page {number}", exact=True)).to_be_visible()
+    noun = "image" if page_count == 1 else "images"
+    expect(assets.get_by_role("status")).to_have_text(f"Uploaded {page_count} {noun}.", timeout=60000)
+    expect(assets.get_by_text(f"{asset_type} · Page {page_count}", exact=True)).to_be_visible()
+    if asset_type != "final":
+        first = assets.get_by_role("listitem").filter(has_text=re.compile(rf"^{asset_type} · Page 1\b"))
+        first.get_by_role("button", name="Preview").click()
+        expect_image(page, f"{asset_type} page 1", fixture_image(chapter, 1, version))
+        assets.get_by_role("button", name="Close preview").click()
 
 
 def expect_image(page: Page, alt: str, expected: bytes) -> None:
-    image = page.get_by_role("img", name=alt, exact=True)
+    image = page.get_by_alt_text(alt, exact=True)
     expect(image).to_be_visible()
     expect(image).to_have_js_property("naturalWidth", 800)
     src = image.get_attribute("src")
@@ -76,18 +132,21 @@ def expect_image(page: Page, alt: str, expected: bytes) -> None:
 
 
 def review(
-    page: Page, expected_image: bytes, *, correction: bool = False, decision: str = "Approve"
+    page: Page, number: int, expected_image: bytes, *, correction: bool = False, decision: str = "Approve"
 ) -> None:
     page.get_by_role("button", name="Review release").click()
     dialog = page.get_by_role("dialog", name="Review release")
     if not correction:
-        dialog.get_by_role("combobox", name="Final page").select_option(label="Page 1")
-    expect_image(page, "Final page 1", expected_image)
-    dialog.get_by_label("Page note").fill("Checked the page against the validation fixture.")
+        dialog.get_by_role("combobox", name="Final page").select_option(label=f"Page {number}")
+    expect_image(page, f"Final page {number}", expected_image)
+
+    inject_axe(page)
+    check_accessibility(page, f"QA review dialog {'(correction)' if correction else ''}")
+
+    note = "Checked the page against the validation fixture."
+    dialog.get_by_role("textbox", name="Page note", exact=True).fill(note)
     dialog.get_by_role("button", name="Add page note").click()
-    expect(
-        dialog.get_by_text("Page 1: Checked the page against the validation fixture.")
-    ).to_be_visible()
+    expect(dialog.get_by_text(note)).to_be_visible()
     dialog.get_by_role("textbox", name="Review notes").fill(
         "Reviewed the pilot image and recorded a page-level annotation."
     )
@@ -95,16 +154,16 @@ def review(
     expect(dialog).to_be_hidden()
 
 
-def submit_correction(page: Page, chapter: int, replacement: bytes) -> None:
+def submit_correction(page: Page, chapter: int, number: int, replacement: bytes) -> None:
     correction = page.get_by_role("region", name="Published page correction")
-    correction.get_by_role("combobox", name="Page to replace").select_option(label="Page 1")
+    correction.get_by_role("combobox", name="Page to replace").select_option(label=f"Page {number}")
     correction.get_by_label("Replacement image").set_input_files({
-        "name": f"chapter-{chapter}-replacement.png",
+        "name": f"chapter-{chapter}-replacement-{number}.png",
         "mimeType": "image/png",
         "buffer": replacement,
     })
     correction.get_by_role("button", name="Submit correction").click()
-    expect(correction.get_by_text("Page 1 has a replacement waiting for QA.")).to_be_visible()
+    expect(correction.get_by_text(f"Page {number} has a replacement waiting for QA.")).to_be_visible()
     expect_stage(page, "QA")
 
 
@@ -120,6 +179,40 @@ def read_chapter(page: Page, reader_base: str, chapter: int) -> None:
     expect(layout).to_have_value("pages")
     pages.press("ArrowLeft")
     expect_image(page, "Page 2", second_page)
+
+    inject_axe(page)
+    check_accessibility(page, "Private reader in dark theme")
+
+    # Open settings dialog and check accessibility in dark theme
+    settings_btn = page.get_by_role("button", name="Reader settings")
+    settings_btn.focus()
+    page.keyboard.press("Enter")
+    dialog = page.get_by_role("dialog", name="Reader settings")
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role("button", name="Close reader settings")).to_be_focused()
+
+    inject_axe(page)
+    check_accessibility(page, "Reader settings in dark theme")
+
+    # Switch to light theme and check
+    dialog.get_by_role("combobox", name="Theme").select_option(label="Light")
+    inject_axe(page)
+    check_accessibility(page, "Reader settings in light theme")
+
+    # Check prefers-reduced-motion
+    reduced = page.evaluate(
+        "() => window.matchMedia('(prefers-reduced-motion: reduce)').matches"
+    )
+    assert reduced, "prefers-reduced-motion: reduce not active"
+    print("PASS: prefers-reduced-motion media query respected")
+
+    # Close settings
+    page.keyboard.press("Escape")
+    expect(dialog).not_to_be_visible()
+    expect(settings_btn).to_be_focused()
+
+    inject_axe(page)
+    check_accessibility(page, "Private reader in light theme")
 
     layout.select_option(label="Western · left to right")
     jump.select_option(label="Page 1")
