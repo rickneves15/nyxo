@@ -1,0 +1,4 @@
+services:
+  postgres:
+    # Only the API needs PostgreSQL; leave the development host port alone.
+    ports: !reset []
