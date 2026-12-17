@@ -54,7 +54,7 @@ import {
 import type { DB } from '@/infra/database/drizzle/client'
 import type { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
 import type { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
-import { chapters } from '@/infra/database/drizzle/schema/catalog'
+import { chapters, series } from '@/infra/database/drizzle/schema/catalog'
 import { teamMemberships, teams } from '@/infra/database/drizzle/schema/collaboration'
 import {
   assets,
@@ -161,20 +161,72 @@ describe.skipIf(!databaseUrl)('database seed', () => {
     })
   }
 
-  it('lists the seeded chapters in catalog order for an authenticated operator', async () => {
-    const url = '/v1/catalog/chapters'
-    expect((await app.inject({ url })).statusCode).toBe(401)
-    await runSeed()
-    await runSeed()
+  async function listSeededChapters() {
     const { accessToken } = loginResponseSchema.parse((await login()).json())
-    const response = await app.inject({ url, headers: { authorization: `Bearer ${accessToken}` } })
+    const response = await app.inject({
+      url: '/v1/catalog/chapters',
+      headers: { authorization: `Bearer ${accessToken}` },
+    })
     expect(response.statusCode).toBe(200)
-    const { data } = catalogChaptersResponseSchema.parse(response.json())
+    return catalogChaptersResponseSchema.parse(response.json()).data
+  }
+
+  it('lists the 50 fictional Shiranui chapters in order and preserves their IDs on reseed', async () => {
+    expect((await app.inject({ url: '/v1/catalog/chapters' })).statusCode).toBe(401)
+    await runSeed()
+
+    const data = await listSeededChapters()
     expect(data).toHaveLength(50)
+    expect(new Set(data.map(({ serie }) => serie.title))).toEqual(new Set(['Shiranui']))
     expect(data.map(({ number }) => number)).toEqual(
       Array.from({ length: 50 }, (_, index) => String(index + 1))
     )
-    expect(data[0]?.serie.title).toBe('One Piece (Public Domain Demo)')
+    expect(data[0]).toMatchObject({ title: 'The Wandering Blade', language: 'en', pageCount: 6 })
+    expect(data[49]).toMatchObject({ title: 'Chapter 50', language: 'en', pageCount: 6 })
+
+    await runSeed()
+    expect(await listSeededChapters()).toEqual(data)
+  }, 30_000)
+
+  it('fills missing Shiranui chapter slots without replacing existing catalog entries', async () => {
+    const existingSeries = [
+      { id: randomUUID(), title: 'One Piece (Public Domain Demo)' },
+      { id: randomUUID(), title: 'Shiranui' },
+    ]
+    const creatorId = randomUUID()
+    await database.insert(series).values(
+      existingSeries.map((serie) => ({
+        ...serie,
+        author: 'Existing author',
+        createdBy: creatorId,
+        readingLayout: 'pages' as const,
+        isPublic: true,
+      }))
+    )
+    const existingChapters = existingSeries.map((serie) => ({
+      id: randomUUID(),
+      title: 'Existing chapter title',
+      language: 'en',
+      pageCount: 12,
+      serie,
+    }))
+    await database.insert(chapters).values(
+      existingChapters.map(({ serie, ...chapter }) => ({
+        ...chapter,
+        serieId: serie.id,
+        chapterNumber: 1,
+        sortOrder: 1,
+      }))
+    )
+
+    await runSeed()
+
+    const data = await listSeededChapters()
+    expect(data).toHaveLength(51)
+    expect(data.filter(({ number }) => number === '1')).toMatchObject(
+      existingChapters.map((chapter) => ({ ...chapter, number: '1' }))
+    )
+    expect(data.filter(({ serie }) => serie.title === 'Shiranui')).toHaveLength(50)
   }, 20_000)
 
   it('allows the seeded operator to sign in as a platform admin', async () => {
