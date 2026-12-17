@@ -713,6 +713,23 @@ button:disabled {
   gap: 1rem;
   flex-wrap: wrap;
 }
+.asset-drop-zone {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+.asset-drop-zone label {
+  display: grid;
+  gap: 0.35rem;
+}
+.asset-drop-zone input {
+  width: 100%;
+}
+.asset-drop-zone p {
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+}
 .spin {
   animation: spin 1s linear infinite;
 }

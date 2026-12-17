@@ -2,7 +2,7 @@
 
 import { assetPreviewResponseSchema, type ReleaseDetailResponse } from '@nyxo/types/http/production'
 import { Upload } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type DragEvent, type FormEvent, useRef, useState } from 'react'
 import { ApiError, readPilotData, writePilotData } from '../../../lib/pilot-api'
 
 const imageTypes = ['raw', 'cleaned', 'redraw', 'typeset', 'final'] as const
@@ -18,10 +18,33 @@ export function ReleaseAssets({
   canUpload: boolean
   onChange: () => void
 }) {
+  const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<{ url: string; label: string } | null>(null)
+
+  function allowFileDrop(event: DragEvent<HTMLDivElement>) {
+    if (!event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
+  }
+
+  function dropImage(event: DragEvent<HTMLDivElement>) {
+    if (!event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+
+    const input = fileInput.current
+    const files = event.dataTransfer.files
+    if (!input || busy || files.length === 0) return
+    if (files.length > 1) {
+      setError('Drop one image at a time.')
+      return
+    }
+
+    input.files = files
+    setError('')
+  }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -113,17 +136,26 @@ export function ReleaseAssets({
               disabled={busy}
             />
           </label>
-          <label>
-            Images{' '}
-            <input
-              type="file"
-              name="files"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              required
-              disabled={busy}
-            />
-          </label>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: The native file input provides the keyboard equivalent to dropping a file. */}
+          <div className="asset-drop-zone" onDragOver={allowFileDrop} onDrop={dropImage}>
+            <label>
+              Images
+              <input
+                ref={fileInput}
+                type="file"
+                name="files"
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby="asset-drop-hint"
+                multiple
+                required
+                disabled={busy}
+                onChange={() => setError('')}
+              />
+            </label>
+            <p id="asset-drop-hint" className="muted">
+              Drop one image here, or use the file picker.
+            </p>
+          </div>
           <button type="submit" className="primary" disabled={busy}>
             Upload images
           </button>
