@@ -18,4 +18,17 @@ Use the approved iris palette, Space Grotesk display type, system body type, and
 
 The Next.js route serves the reader shell. The browser fetches the private chapter payload after restoring its session, so the initial HTML never carries signed page URLs. Long strip uses browser image lazy loading; the pilot API returns the complete page index. Pinch-to-zoom uses the browser's native zoom. Custom double-tap zoom, input toggles, and multi-team release switching are not implemented in this slice.
 
-Verify sign-in, direct links and refresh after reload, the three layouts, keyboard and touch navigation, resumption, and access denial in Chromium with the real API. Production workflow screens, synchronized reading history, and the correction flow remain separate.
+### Accessibility
+
+All reader controls expose accessible names and roles:
+
+- Layout switcher, fit, preload, gap, and theme selects have `aria-label` and are associated with `<label>` elements via `htmlFor`/`id`.
+- Settings dialog uses `aria-labelledby` referencing the dialog heading; close button has `aria-label`.
+- Page navigation buttons (chevrons) have dynamic `aria-label` reflecting reading direction ("Next page"/"Previous page").
+- Page select has `aria-label="Jump to page"`.
+- Progress bar has `aria-label="Reading progress"`.
+- Reading viewport has `aria-label="Chapter pages"` and visible focus styles via `:focus-visible`.
+- Keyboard navigation (arrows, Home, End, PageUp, PageDown, Space) and side-tap gestures move focus and update the visible page; focus is visible via the global `:focus-visible` outline.
+- `prefers-reduced-motion: reduce` media query disables all transitions, animations, and scroll-behavior.
+
+Verify sign-in, direct links and refresh after reload, the three layouts, keyboard and touch navigation, resumption, access denial, and accessibility conformance in Chromium with the real API. Production workflow screens, synchronized reading history, and the correction flow remain separate.
