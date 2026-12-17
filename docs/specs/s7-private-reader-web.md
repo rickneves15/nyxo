@@ -22,7 +22,14 @@ Verify sign-in, direct links and refresh after reload, the three layouts, keyboa
 
 ## Accessibility verification
 
-When CI builds the Web workspace, the HTTP smoke check also runs [axe-core in Chromium](../../.github/scripts/reader-accessibility.mjs) at a 375 px viewport. It checks WCAG 2.1 A and AA rules on the rendered reader and open settings dialog in dark and light themes, using synthetic chapter data via Playwright network interception. It also verifies that opening the settings with the keyboard moves focus into the dialog and closing it returns focus to the launcher.
+When CI builds the Web workspace, the reader accessibility check runs [axe-core in Chromium](../../.github/scripts/reader-accessibility.mjs) at a 375 px viewport. It checks WCAG 2.1 A and AA rules on the rendered reader and open settings dialog in dark and light themes, using synthetic chapter data via Playwright network interception. It also verifies that opening the settings with the keyboard moves focus into the dialog and closing it returns focus to the launcher.
+
+After installing dependencies and running `pnpm build`, repeat the browser check locally:
+
+```sh
+pnpm --filter @nyxo/web exec playwright install --only-shell chromium
+node --test .github/scripts/reader-accessibility.mjs
+```
 
 For manual acceptance, use a real published release:
 

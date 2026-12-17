@@ -18,7 +18,7 @@
     "@nyxo/config": "workspace:*",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "axe-core": "^4.14.1",
-    "playwright": "^1.40.0"
+    "axe-core": "4.14.1",
+    "playwright": "1.61.0"
   }
 }

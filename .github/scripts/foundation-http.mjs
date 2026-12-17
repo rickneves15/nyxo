@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { startHttpServer } from './http-test-helpers.mjs'
@@ -8,13 +8,6 @@ const api = fileURLToPath(new URL('../../apps/api/dist/infra/main.js', import.me
 const web = fileURLToPath(new URL('../../apps/web/', import.meta.url))
 const skipApi = process.env.SMOKE_API === 'false'
 const skipWeb = process.env.SMOKE_WEB === 'false'
-
-const passwordFixture = 'smoke-fixture-password'
-const invalidUrls = {
-  'invalid URI port': `postgresql://nyxo:${passwordFixture}@127.0.0.1:not-a-port/nyxo`,
-  'invalid query port': `postgresql://nyxo:${passwordFixture}@127.0.0.1/nyxo?port=not-a-port`,
-  'invalid percent encoding': `postgresql://nyxo:${passwordFixture}%FF@127.0.0.1/nyxo`,
-}
 
 const passwordFixture = 'smoke-fixture-password'
 const invalidUrls = {
