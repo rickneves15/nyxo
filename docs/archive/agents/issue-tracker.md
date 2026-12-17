@@ -34,7 +34,7 @@ Write issue titles, descriptions, and comments in English. Keep domain terms, co
 
 ## Specs
 
-NYXO uses Spec-Driven Development. Keep the current spec in [docs/specs/](../specs/) and link it from the issue body before implementation. Link the issue from the spec when useful. Use the [archive index](../archive/README.md) to find older references. Do not duplicate the spec body inside the issue.
+NYXO uses Spec-Driven Development. Keep the current spec in [docs/specs/](../specs/) and link it from the issue body before implementation. Link the issue from the spec when useful. Use the [archive index](../README.md) to find older references. Do not duplicate the spec body inside the issue.
 
 An issue is `ready-for-agent` only when its linked spec and acceptance criteria are sufficient for implementation.
 

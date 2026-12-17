@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** May 2026
 
-> The spec-first decision remains in effect. For the current tracker and spec location, see [GitHub issue tracker conventions](../agents/issue-tracker.md). ClickUp and the repository paths below are historical.
+> The spec-first decision remains in effect. For current tracker conventions, see [Work tracking](../prd.md#work-tracking). ClickUp and the repository paths below are historical.
 > For the API directory layout that current specs should reference, see [ADR-008](ADR-008-api-infrastructure-layout.md).
 
 ## Context

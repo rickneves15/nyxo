@@ -24,7 +24,7 @@ From the repository root, with Docker Compose:
 docker compose up --build --wait
 ```
 
-The root Compose file starts PostgreSQL 16, LocalStack S3, the NestJS API, and Next.js. It creates a private S3 bucket and applies the database migrations and development seed before the API starts accepting requests. Open [NYXO](http://localhost:3000) or the [API reference](http://localhost:8888/v1/docs). The [seeded development account](../../docs/operations/seed.md) can sign in.
+The root Compose file starts PostgreSQL 16, LocalStack S3, the NestJS API, and Next.js. It creates a private S3 bucket and applies the database migrations and development seed before the API starts accepting requests. Open [NYXO](http://localhost:3000) or the [API reference](http://localhost:8888/v1/docs). The [seeded development account](../../docs/archive/operations/seed.md) can sign in.
 
 Set `NYXO_WEB_PORT`, `NYXO_API_PORT`, or `NYXO_S3_PORT` before starting to change the published ports (defaults: `3000`, `8888`, and `14566`). Rebuild if the API port changes because Next.js embeds the browser API URL at build time. Keep `localhost` in both application URLs so the refresh cookie works. S3 uploads go to the internal Compose address; signed links use the published S3 port.
 
@@ -47,7 +47,7 @@ The API validates its environment in `apps/api/src/infra/env/env.ts`. The API st
 
 The API, `db:migrate`, and `db:seed` require a PostgreSQL `DATABASE_URL`. The API rejects an invalid URL before listening, without printing the configuration value. `db:generate` and `db:studio` use the local PostgreSQL URL from `apps/api/drizzle.config.ts` when `DATABASE_URL` is unset; generation does not connect to the database.
 
-For the S1 authentication routes, see the [HTTP contract and JWT settings](../../docs/specs/s1-identity-application.md#presentation-boundary). [ADR-008](../../docs/adr/ADR-008-api-infrastructure-layout.md) describes the NestJS and HTTP layout. Open the interactive [Scalar reference](http://127.0.0.1:8888/v1/docs) in the running API, or fetch the generated OpenAPI JSON at `/v1/openapi.json`. The reference UI loads its browser bundle from jsDelivr.
+For the S1 authentication routes, see the [HTTP contract and JWT settings](../../docs/archive/specs/s1-identity-application.md#presentation-boundary). [ADR-008](../../docs/adr/ADR-008-api-infrastructure-layout.md) describes the NestJS and HTTP layout. Open the interactive [Scalar reference](http://127.0.0.1:8888/v1/docs) in the running API, or fetch the generated OpenAPI JSON at `/v1/openapi.json`. The reference UI loads its browser bundle from jsDelivr.
 
 To run API scripts individually, use `pnpm --filter @nyxo/api <script>` from the workspace root:
 
@@ -110,7 +110,7 @@ GitHub Actions files and shared root configuration, including root JSON and JSON
 
 CI runs Biome from the root and runs package lint scripts where present, then type checks and tests the selected workspaces. It builds those workspaces and their dependencies, runs HTTP smoke checks on the selected apps, and synthesizes the development stack with `cdklocal`. The API smoke check uses PostgreSQL and verifies the health response, CORS, and startup failure on an invalid database URL. The web smoke check starts the built app and verifies `/`. The workflow caches the pnpm store and installed dependencies, and uploads the test logs, JUnit and LCOV reports from the Vitest infrastructure suite when selected, build outputs, and CDK assembly. The development stack currently has no CDK file or image assets to cache.
 
-The test job starts PostgreSQL, verifies connectivity, runs `pnpm db:migrate`, and runs `pnpm db:seed` to [seed the admin user](../../docs/operations/seed.md) and catalog before the tests. These steps share the same database. The seed, Identity repository, and HTTP integration tests use `IDENTITY_TEST_DATABASE_URL`, which CI points to this migrated database. To run them locally after migrating, set that variable to a disposable PostgreSQL database and run `pnpm --filter @nyxo/types build` followed by `pnpm --filter @nyxo/api test`.
+The test job starts PostgreSQL, verifies connectivity, runs `pnpm db:migrate`, and runs `pnpm db:seed` to [seed the admin user](../../docs/archive/operations/seed.md) and catalog before the tests. These steps share the same database. The seed, Identity repository, and HTTP integration tests use `IDENTITY_TEST_DATABASE_URL`, which CI points to this migrated database. To run them locally after migrating, set that variable to a disposable PostgreSQL database and run `pnpm --filter @nyxo/types build` followed by `pnpm --filter @nyxo/api test`.
 
 The independent S3 job runs on eligible same-repository pull requests except those opened by Dependabot. It uses a pinned, disposable LocalStack service with `SERVICES=s3`; GitHub Actions waits for the gateway health check before the smoke command uses the published port. Store a [dedicated LocalStack CI Auth Token](https://docs.localstack.cloud/aws/getting-started/ci-cd/#authentication-in-ci) in the `LOCALSTACK_AUTH_TOKEN` repository secret. Fork and Dependabot pull requests remain eligible for synthesis and PostgreSQL; private-repository fork checks require the repository to allow fork pull request workflows.
 

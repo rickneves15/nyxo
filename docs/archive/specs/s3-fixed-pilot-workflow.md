@@ -23,7 +23,7 @@ Draft, Approved, and Published do not require a Serie-Scoped Role in this seed. 
 - After migrations, `pnpm db:seed` creates the fixed Team for the existing or newly seeded operator, its active Team Admin membership, and one active default definition with the seven stages above. QA is the only QA Stage. No stage is skippable.
 - The Team, membership, workflow, and stages commit together. Rerunning the seed preserves persisted IDs and does not create duplicates, reset the operator, or change an existing membership. An occupied reserved ID with mismatched ownership fails without overwriting the existing record.
 - The configurable WorkflowDefinition write operations reject the fixed Team with HTTP `409`. Authorized read operations still return the definition and ordered stages. Other teams keep the existing CRUD behavior.
-- [PostgreSQL integration tests](../../apps/api/src/infra/database/drizzle/seed.integration.test.ts) exercise the seed on empty migrated tables and on rerun. The seeded operator verifies through the HTTP API that create, update, and delete return `409` and that the definition and its stages are unchanged on subsequent reads.
+- [PostgreSQL integration tests](../../../apps/api/src/infra/database/drizzle/seed.integration.test.ts) exercise the seed on empty migrated tables and on rerun. The seeded operator verifies through the HTTP API that create, update, and delete return `409` and that the definition and its stages are unchanged on subsequent reads.
 
 ## Out of scope
 

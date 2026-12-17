@@ -30,7 +30,7 @@ Generate new entity identifiers as UUID v7.
 ## References
 
 - [RFC 9562 — UUID Version 7](https://www.rfc-editor.org/rfc/rfc9562.html)
-- [UUID v7 spec](../specs/uuid-v7.md)
+- [UUID v7 implementation spec](../archive/specs/uuid-v7.md)
 - [API core generator](../../apps/api/src/core/value-objects/unique-entity-id.ts)
 - [Catalog schema](../../apps/api/src/infra/database/drizzle/schema/catalog.ts)
 - [Legacy SPEC-08](../archive/api/specs/SPEC-08-core-entities-either.md)

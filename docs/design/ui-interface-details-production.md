@@ -11,7 +11,7 @@
 - Design foundations: `docs/design/ui-design-foundations.md`
 - Global patterns: `docs/design/ui-interface-details-global-system.md`
 - Team/catalog patterns: `docs/design/ui-interface-details-team-workspace.md`, `docs/design/ui-interface-details-catalog-operations.md`
-- Product/domain context: `docs/prd.md`, `docs/glossary.md`, `docs/domain-model.md`
+- Product/domain context: [Product requirements and domain model](../prd.md)
 - Approved planning decisions from this session: full NYXO product scope, UI-first Figma detailing, all screens/states/behaviors/feedbacks.
 
 ## How to use this document
@@ -26,7 +26,7 @@
 - **Purpose:** run scanlation production from release creation to QA-ready assets.
 - **Domain terms:** ChapterRelease (team work on one canonical Chapter in one language), WorkflowStage, Task, Asset. One ChapterRelease per `(team, chapter, language)`. Asset types: `raw`, `cleaned`, `redraw`, `translated_text`, `typeset`, `final`.
 - **Workflow (domain baseline):** Draft -> Translation -> Cleaning -> Typesetting -> QA -> Approved -> Published. QA is mandatory. Full product may include configurable workflows/templates, but the UI must clearly preserve QA gate and stage/status distinction.
-- **Task states (pilot-approved baseline):** `todo`, `in_progress`, `done`, `reopened` (reopened driven by QA rejection). Full product UI can support additional metadata (priority/due/assignees/page ranges) while keeping these statuses.
+- **Task states:** `todo`, `in_progress`, `done`, `reopened` (reopened driven by QA rejection). The UI can support priority, due dates, assignees, and page ranges while keeping these statuses.
 - **Access:** team members with production permissions; series-scoped Project Leader restrictions apply.
 - **Traceability:** show who changed stage/task/asset and when (timeline/activity).
 - **Responsive:** desktop kanban/table; mobile list/column views with drawers/sheets.

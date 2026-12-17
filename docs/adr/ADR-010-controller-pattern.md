@@ -20,4 +20,4 @@ Identity uses one controller per operation. The initial Production adapter group
 
 A resource with multiple operations uses more controller files. Each file has a single HTTP entry point, while presenters keep response mapping consistent and shared route segments keep related endpoints aligned.
 
-See the [controller guide](../agents/controller-pattern.md) for code references and verification.
+See the [controller guide](../archive/agents/controller-pattern.md) for code references and verification.

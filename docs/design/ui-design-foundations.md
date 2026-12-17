@@ -22,7 +22,7 @@ This document defines the visual and interaction foundations needed to start and
 - Motion: CSS transitions with `prefers-reduced-motion` support (C2)
 - Accessibility target: WCAG 2.1 AA, axe-core in CI + manual checklist (C2 / PRD)
 - Branding: text logo "NYXO" + simple favicon (C2)
-- Scope for this planning: full NYXO product (single target scope, not split into MVP/pilot/V2 labels)
+- Scope for this planning: complete NYXO product (single scope)
 - "Interfaces" for this phase: UI interfaces for Figma design (screens/flows/states/behaviors/feedback), not code interfaces
 
 ### Recommended (design baseline for Figma unless replaced)

@@ -9,7 +9,7 @@
 
 - Layer 1 inventory: `docs/design/ui-interface-inventory.md`
 - Design foundations: `docs/design/ui-design-foundations.md`
-- Product/domain context: `docs/prd.md`, `docs/glossary.md`, `docs/domain-model.md`
+- Product/domain context: [Product requirements and domain model](../prd.md)
 - Structural home reference (approved by user): MangaDex home description (structure/density reference only; no visual/branding/implementation copy)
 
 ## How to use this document

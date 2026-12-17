@@ -1,11 +1,11 @@
 # UUID v7 generation
 
-- **Decision:** [ADR-006](../adr/ADR-006-uuid-v7.md)
+- **Decision:** [ADR-006](../../adr/ADR-006-uuid-v7.md)
 - **Related work:** [Original catalog seed](https://github.com/rickneves15/nyxo/issues/31) and [S2 catalog seed](https://github.com/rickneves15/nyxo/issues/40)
 
 ## Context
 
-The [API core](../../apps/api/src/core/value-objects/unique-entity-id.ts) generates UUID v7 for domain entities. The original catalog migration generated UUID v4 for `Serie` and `Chapter` when an insert omitted the ID. Catalog inserts use the same generator as domain entities.
+The [API core](../../../apps/api/src/core/value-objects/unique-entity-id.ts) generates UUID v7 for domain entities. The original catalog migration generated UUID v4 for `Serie` and `Chapter` when an insert omitted the ID. Catalog inserts use the same generator as domain entities.
 
 ## Contract
 
@@ -25,7 +25,7 @@ The [API core](../../apps/api/src/core/value-objects/unique-entity-id.ts) genera
 
 ## Verification
 
-Test the Drizzle insert parameters and verify the fresh database and upgrade paths on PostgreSQL 16. The original [SPEC-08](../archive/api/specs/SPEC-08-core-entities-either.md) is historical; its UUID v4 generation rule is superseded by this spec.
+Test the Drizzle insert parameters and verify the fresh database and upgrade paths on PostgreSQL 16. The original [SPEC-08](../api/specs/SPEC-08-core-entities-either.md) is historical; its UUID v4 generation rule is superseded by this spec.
 
 ## Out of scope
 

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-04
 - **Status:** Approved by Rick after the technical retest on 2026-12-04.
-- **Source:** [J6 in C1](https://github.com/rickneves15/nyxo/issues/15) · [Prototype](../../prototypes/reader-prototype.html) · pilot slice S7
+- **Source:** [J6 in C1](https://github.com/rickneves15/nyxo/issues/15) · [Prototype](../../../prototypes/reader-prototype.html) · pilot slice S7
 
 ## What was tested
 

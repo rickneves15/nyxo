@@ -32,7 +32,7 @@ Test with PostgreSQL 16 and an S3 bucket in LocalStack: upload, retrieve the sig
 
 ## Run locally
 
-Start the [shared LocalStack emulator](../../packages/infra/README.md#check-localstack-hobby) and enable the S4 variables in [`apps/api/.env.example`](../../apps/api/.env.example). Create the configured bucket once per emulator instance with the AWS CLI:
+Start the [shared LocalStack emulator](../../../packages/infra/README.md#check-localstack-hobby) and enable the S4 variables in [`apps/api/.env.example`](../../../apps/api/.env.example). Create the configured bucket once per emulator instance with the AWS CLI:
 
 ```sh
 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 \

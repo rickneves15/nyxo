@@ -11,7 +11,7 @@
 - Design foundations: `docs/design/ui-design-foundations.md`
 - Global patterns: `docs/design/ui-interface-details-global-system.md`
 - Public/pricing patterns: `docs/design/ui-interface-details-public-home.md`
-- Product/domain context: `docs/prd.md`, `docs/glossary.md`, `docs/domain-model.md`
+- Product/domain context: [Product requirements and domain model](../prd.md)
 - A4 business model context: https://github.com/rickneves15/nyxo/issues/18
 - Approved planning decisions from this session: full NYXO product scope, UI-first Figma detailing, all screens/states/behaviors/feedbacks.
 
@@ -24,7 +24,7 @@
 ## Global notes (Billing area)
 
 - **Purpose:** support NYXO monetization flows for full product scope: B2B team subscription and reader premium/early-access monetization.
-- **A4 baseline (approved direction):** B2B SaaS, $29/mo per team (up to 10 members) + $5/member extra, pilot free, Stripe, publisher 70/30 V2 discussions. Pricing/tax/legal assumptions still require validation before charging (PRD note) — UI should be designed but copy must avoid presenting unvalidated legal/tax claims as final.
+- **Commercial baseline:** See [business requirements](../prd.md#7-business-requirements-br) for the pricing hypothesis and [operating gates](../prd.md#delivery-milestones-and-operating-gates) for what must be validated before charging.
 - **Access:** team billing managed by Team Admin/owner; reader billing by authenticated reader account owner.
 - **Trust/clarity:** prices, taxes/fees, renewal dates, and consequences of cancellation/downgrade must be explicit.
 - **States:** handle payment pending/failed/success, grace period, past due, canceled, trial (if used).

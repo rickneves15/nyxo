@@ -10,7 +10,7 @@
 - Layer 1 inventory: `docs/design/ui-interface-inventory.md`
 - Design foundations: `docs/design/ui-design-foundations.md`
 - Global patterns: `docs/design/ui-interface-details-global-system.md`
-- Product/domain context: `docs/prd.md`, `docs/glossary.md`, `docs/domain-model.md`
+- Product/domain context: [Product requirements and domain model](../prd.md)
 - Approved planning decisions from this session: full NYXO product scope, UI-first Figma detailing, all screens/states/behaviors/feedbacks.
 
 ## How to use this document

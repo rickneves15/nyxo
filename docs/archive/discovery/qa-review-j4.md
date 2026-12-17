@@ -1,7 +1,7 @@
 # J4 — QA Review Prototype
 
 - **Status:** Rick approved the prototype flow for the pilot on 2026-12-04. The production screens will be designed separately.
-- **Related work:** [C1 — Solo pilot journeys](https://github.com/rickneves15/nyxo/issues/15), J4 / slice S5, and the [pilot PRD](../prd.md#solo-pilot-scope).
+- **Related work:** [C1 — Solo pilot journeys](https://github.com/rickneves15/nyxo/issues/15), J4 / slice S5, and the [pilot PRD](../product-baseline-before-consolidation.md#solo-pilot-scope).
 
 ## What this tests
 
@@ -20,4 +20,4 @@ Run the same [prototype app as J3](asset-grid-j3.md#try-it) and open `http://127
 
 Chromium checks covered desktop and a 375 px mobile viewport, page selection and bounds, zoom, page-level and pinned notes, rejection reason validation, confirmation and cancellation, both outcomes, and reset. Type checking and the Next.js build passed.
 
-Approval makes publication available, and a return reopens production work. The prototype does not select which tasks are reopened. Pinned coordinates, an optional per-page check, and the 20-character rejection reason drawn from the [legacy QA spec](../archive/api/specs/SPEC-42-prod-qa-review.md) are being tried here. Confirm those details and whether all pages must be checked before approval when writing S5. Reloading discards the simulated review; no release is published.
+Approval makes publication available, and a return reopens production work. The prototype does not select which tasks are reopened. Pinned coordinates, an optional per-page check, and the 20-character rejection reason drawn from the [legacy QA spec](../api/specs/SPEC-42-prod-qa-review.md) are being tried here. Confirm those details and whether all pages must be checked before approval when writing S5. Reloading discards the simulated review; no release is published.

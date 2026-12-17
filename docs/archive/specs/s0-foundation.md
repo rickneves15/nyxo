@@ -2,7 +2,7 @@
 
 - **Status:** Approved by Rick as the basis for backlog planning on 2026-12-04.
 - **Pilot journey:** J1 — Setup and seed. S0 establishes the environment; S1 and S2 introduce the seeded operator and catalog.
-- **Sources:** [Pilot PRD](../prd.md#solo-pilot-scope), [B1 — Pilot scope](https://github.com/rickneves15/nyxo/issues/6), [D1 — Architecture](https://github.com/rickneves15/nyxo/issues/8), [D2 — Infrastructure](https://github.com/rickneves15/nyxo/issues/13), [D3 — Transition](https://github.com/rickneves15/nyxo/issues/14).
+- **Sources:** [Pilot PRD](../product-baseline-before-consolidation.md#solo-pilot-scope), [B1 — Pilot scope](https://github.com/rickneves15/nyxo/issues/6), [D1 — Architecture](https://github.com/rickneves15/nyxo/issues/8), [D2 — Infrastructure](https://github.com/rickneves15/nyxo/issues/13), [D3 — Transition](https://github.com/rickneves15/nyxo/issues/14).
 
 ## Problem statement
 
@@ -26,18 +26,18 @@ Set up a pnpm workspace containing a NestJS API and a Next.js web app. Provide a
 ## Implementation decisions
 
 - D3 establishes one pnpm workspace and a shared CI pipeline. The API and web are separate apps within it. Disposable prototypes stay outside the production app build and its acceptance checks.
-- [TKT-S0-04](https://github.com/rickneves15/nyxo/issues/28) adds workspace path filters to [Foundation CI](../../packages/infra/README.md#github-actions). AWS deployment awaits the V1 stacks and deployable apps; the release plan uses `main` for staging and `v*` tags for production.
-- D1 establishes a NestJS API, REST/OpenAPI, and a Next.js web app. [ADR-008](../adr/ADR-008-api-infrastructure-layout.md) places NestJS startup in `apps/api/src/infra/main.ts` and HTTP controllers under `apps/api/src/infra/http/controllers/`. S0 proves startup; domain logic and contracts arrive with the slices that use them. [ADR-007](../adr/ADR-007-shared-http-contracts.md) keeps the API core and database schemas in the API and shares HTTP contracts through `@nyxo/types`.
-- B1 includes the API health check, baseline quality checks, CI, and Drizzle. [ADR-003](../adr/ADR-003-drizzle-over-prisma.md) preserves the ORM choice; its Neon connection assumptions have been superseded. D2 identifies PostgreSQL 16 as the target.
+- [TKT-S0-04](https://github.com/rickneves15/nyxo/issues/28) adds workspace path filters to [Foundation CI](../../../packages/infra/README.md#github-actions). AWS deployment awaits the V1 stacks and deployable apps; the release plan uses `main` for staging and `v*` tags for production.
+- D1 establishes a NestJS API, REST/OpenAPI, and a Next.js web app. [ADR-008](../../adr/ADR-008-api-infrastructure-layout.md) places NestJS startup in `apps/api/src/infra/main.ts` and HTTP controllers under `apps/api/src/infra/http/controllers/`. S0 proves startup; domain logic and contracts arrive with the slices that use them. [ADR-007](../../adr/ADR-007-shared-http-contracts.md) keeps the API core and database schemas in the API and shares HTTP contracts through `@nyxo/types`.
+- B1 includes the API health check, baseline quality checks, CI, and Drizzle. [ADR-003](../../adr/ADR-003-drizzle-over-prisma.md) preserves the ORM choice; its Neon connection assumptions have been superseded. D2 identifies PostgreSQL 16 as the target.
 - New entity IDs use [UUID v7 generation](uuid-v7.md), including the Drizzle defaults used by the catalog seed.
-- The proposed HTTP smoke contract retains the `GET /v1/health` path from the [legacy API bootstrap spec](../archive/api/specs/SPEC-07-init-nyxo-api.md). A running API returns `200` with a machine-readable success status. Additional response fields and any separate dependency-readiness check need confirmation if consumers require them.
-- The API validates the PostgreSQL connection URL before listening and restricts CORS to the web origin configured by `APP_URL`. The [local setup and HTTP checks](../../packages/infra/README.md#run-the-apps-and-check-http) document the defaults and commands.
-- [TKT-S0-05](https://github.com/rickneves15/nyxo/issues/29) configures Biome as the shared formatter and linter. See the [local quality checks](../../packages/infra/README.md#local-quality-checks) for the configuration and commands used by developers and CI.
-- [TKT-S0-06](https://github.com/rickneves15/nyxo/issues/30) defines the shared [strict TypeScript configuration](../../packages/config/tsconfig.base.json). All workspace projects inherit it; the web project adds Next.js compiler settings.
+- The proposed HTTP smoke contract retains the `GET /v1/health` path from the [legacy API bootstrap spec](../api/specs/SPEC-07-init-nyxo-api.md). A running API returns `200` with a machine-readable success status. Additional response fields and any separate dependency-readiness check need confirmation if consumers require them.
+- The API validates the PostgreSQL connection URL before listening and restricts CORS to the web origin configured by `APP_URL`. The [local setup and HTTP checks](../../../packages/infra/README.md#run-the-apps-and-check-http) document the defaults and commands.
+- [TKT-S0-05](https://github.com/rickneves15/nyxo/issues/29) configures Biome as the shared formatter and linter. See the [local quality checks](../../../packages/infra/README.md#local-quality-checks) for the configuration and commands used by developers and CI.
+- [TKT-S0-06](https://github.com/rickneves15/nyxo/issues/30) defines the shared [strict TypeScript configuration](../../../packages/config/tsconfig.base.json). All workspace projects inherit it; the web project adds Next.js compiler settings.
 - D2 and D3 establish LocalStack for development and CI checks, and AWS CDK with AWS staging and production for V1. [TKT-S0-02](https://github.com/rickneves15/nyxo/issues/26) adds a minimal CDK stack and a LocalStack Hobby S3 smoke check. [TKT-S0-03](https://github.com/rickneves15/nyxo/issues/27) establishes a globally installed `lstk`-managed AWS emulator for development and a disposable, health-checked S3 service container for CI. Introduce V1 resources when a slice needs them; use a separate local service when the required AWS service is unavailable on Hobby.
 - Run PostgreSQL 16 in a separate container using a pinned `bitnami/postgresql` image in local development and pull-request CI. Drizzle connects directly to that PostgreSQL instance. V1 still targets RDS PostgreSQL on AWS.
-- See the [S0 infrastructure setup](../../packages/infra/README.md) for global installation, startup, synthesis, the CI token prerequisite, and the separate PostgreSQL connectivity check.
-- [TKT-S0-08](https://github.com/rickneves15/nyxo/issues/32) uses Changesets for one version across the root and the workspace packages. A merged version change produces one [GitHub release](../../packages/infra/README.md#workspace-releases) for the repository.
+- See the [S0 infrastructure setup](../../../packages/infra/README.md) for global installation, startup, synthesis, the CI token prerequisite, and the separate PostgreSQL connectivity check.
+- [TKT-S0-08](https://github.com/rickneves15/nyxo/issues/32) uses Changesets for one version across the root and the workspace packages. A merged version change produces one [GitHub release](../../../packages/infra/README.md#workspace-releases) for the repository.
 
 ## Scenarios and acceptance criteria
 

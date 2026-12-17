@@ -14,7 +14,7 @@ This is the master interface inventory for NYXO UI design. It defines **what int
 
 ## Source / alignment
 
-- Product scope and terminology: `docs/prd.md`, `docs/glossary.md`, `docs/domain-model.md`
+- Product scope and terminology: [Product requirements and domain model](../prd.md)
 - Design direction (approved): C2 (`#16`), plus this planning session
 - Figma foundations: `docs/design/ui-design-foundations.md`
 - Home structural reference: MangaDex home (structural only, no visual/copy/implementation copy)

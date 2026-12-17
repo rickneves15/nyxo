@@ -1,5 +1,5 @@
 # NYXO — Project Context
-> Historical context from before the reconstruction. Its repository layout, providers, and ClickUp workflow describe the previous plan. Start with the [current project context](../CONTEXT.md).
+> Historical context from before the reconstruction. Its repository layout, providers, and ClickUp workflow describe the previous plan. Start with the [current project context](CONTEXT.md).
 
 ---
 

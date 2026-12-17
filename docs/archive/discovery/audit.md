@@ -1,7 +1,7 @@
 # NYXO — Phase 01 Audit
 
 > Read-only inventory of the NYXO repository from December 2026, during Phase 01 of the reconstruction.
-> The paths below reflect the repository at the time of the audit. See the [archive index](../archive/README.md) for the relocated API and web documents.
+> The paths below reflect the repository at the time of the audit. See the [archive index](../README.md) for the relocated API and web documents.
 
 ---
 

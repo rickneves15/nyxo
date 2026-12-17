@@ -1,6 +1,6 @@
 # API composition baseline
 
-Related work: [Production infrastructure #43](https://github.com/rickneves15/nyxo/issues/43) and [Identity infrastructure #35](https://github.com/rickneves15/nyxo/issues/35). The adapter convention is recorded in [ADR-003](../adr/ADR-003-drizzle-over-prisma.md).
+Related work: [Production infrastructure #43](https://github.com/rickneves15/nyxo/issues/43) and [Identity infrastructure #35](https://github.com/rickneves15/nyxo/issues/35). The adapter convention is recorded in [ADR-003](../../adr/ADR-003-drizzle-over-prisma.md).
 
 ## Scope
 

@@ -22,7 +22,7 @@ Published Wayfinder decisions and the files that record them should give another
 
 ## Documentation and language
 
-Follow the [project context](../CONTEXT.md#working-in-the-reconstruction) for document locations and the language convention. Use the [PRD](../prd.md) for product scope, the [glossary](../glossary.md) and [domain model](../domain-model.md) for domain terminology and behavior, [ADRs](../adr/) for architecture decisions, and [specs](../specs/) for implementation requirements. Record prototype findings in `docs/discovery/`. Add decisions to the [append-only log](../decisions-log.md) without changing earlier entries.
+Follow the [project context](../CONTEXT.md#working-in-the-reconstruction) for document locations and the language convention. Use the [PRD](../product-baseline-before-consolidation.md) for product scope, the [glossary](../glossary.md) and [domain model](../domain-model.md) for domain terminology and behavior, [ADRs](../../adr/) for architecture decisions, and [specs](../specs/) for implementation requirements. Record prototype findings in `docs/discovery/`. Add decisions to the [append-only log](../decisions-log.md) without changing earlier entries.
 
 Use English for project files and GitHub issue titles, descriptions, and comments. Use Brazilian Portuguese in chat with Rick. English is the default app language; use the selected language when the app provides a language switcher.
 

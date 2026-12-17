@@ -12,8 +12,8 @@
 - Global patterns: `docs/design/ui-interface-details-global-system.md`
 - Public home/context patterns: `docs/design/ui-interface-details-public-home.md`
 - Auth patterns: `docs/design/ui-interface-details-auth-account.md`
-- Product/domain context: `docs/prd.md`, `docs/glossary.md`, `docs/domain-model.md`
-- Reader evidence/context: `docs/specs/s7-private-reader-web.md`, `docs/discovery/reader-j6-validation.md`
+- Product/domain context: [Product requirements and domain model](../prd.md)
+- Reader evidence/context: [Reader implementation evidence](../archive/specs/s7-private-reader-web.md) and [prototype validation](../archive/discovery/reader-j6-validation.md)
 - Approved planning decisions from this session: full NYXO product scope, UI-first Figma detailing, all screens/states/behaviors/feedbacks.
 
 ## How to use this document
@@ -27,7 +27,7 @@
 
 - **Reader purpose:** provide a focused, low-friction reading experience for chapter releases in the correct layout (manga paged RTL, vertical long strip, western paged LTR).
 - **Full-product scope:** reader supports public and private release access flows, release/team/language switching, progress/resume, reader settings, issue reporting, and optional engagement (comments/reactions) when enabled. Pilot constraints (e.g., private-only, single-team) must not limit the final UI inventory.
-- **Layouts:** `READ-001` paged RTL, `READ-002` vertical long strip, `READ-003` paged LTR. Layout is selected by series/release default + user preference (design assumption for full product; current pilot stores local preference).
+- **Layouts:** `READ-001` paged RTL, `READ-002` vertical long strip, `READ-003` paged LTR. Use the series/release default plus the user preference (design assumption; the existing reader stores that preference locally).
 - **Navigation model:**
   - Paged modes: one page/image visible at a time (main viewport). Prev/next by controls, keyboard, swipe, and side tap zones.
   - RTL paged: left = next, right = previous (with clear UI labels/icons; do not rely on gesture only).

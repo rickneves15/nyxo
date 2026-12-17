@@ -11,8 +11,8 @@
 - Design foundations: `docs/design/ui-design-foundations.md`
 - Global patterns: `docs/design/ui-interface-details-global-system.md`
 - Public report/legal pages: `docs/design/ui-interface-details-public-home.md`
-- Product/domain context: `docs/prd.md`, `docs/glossary.md`, `docs/domain-model.md`
-- A5 V1 policy context: https://github.com/rickneves15/nyxo/issues/19
+- Product/domain context: [Product requirements and domain model](../prd.md)
+- A5 content policy decision: https://github.com/rickneves15/nyxo/issues/19
 - Approved planning decisions from this session: full NYXO product scope, UI-first Figma detailing, all screens/states/behaviors/feedbacks.
 
 ## How to use this document
@@ -26,7 +26,7 @@
 
 - **Purpose:** handle reports and legal requests (DMCA/TIDA/quality/inappropriate content), protect users/platform, and keep an auditable record.
 - **Actors:** Community Moderator, Platform Admin, Legal/Ops operators (role model in UI), Rights holders/claimants (external submitters), reporters/readers.
-- **Policy baseline (A5 V1, referenced):** release-level blocking; 48h correction window for quality/inappropriate (not copyright/TIDA); account standing (Good -> Warning -> Strike 1/2 -> Suspended) with expiry (90d default, copyright/TIDA 180d, quality 30d); unified Legal+Community queue; 10 business-day counter-notice window (proposal/flow requires legal validation before ops automation); TIDA in V1 scope decision; transparency report semiannual. UI must support these workflows/states while keeping legal-validation notes visible to operators.
+- **Policy baseline:** See [legal and policy requirements](../prd.md#8-legal--policy--compliance-requirements-lr) for release-level blocking, timers, and transparency reporting. Keep standing states (Good → Warning → Strike 1/2 → Suspended) and pending legal validation visible to operators.
 - **Safety/neutrality:** UI copy must be factual and non-accusatory. Avoid exposing private data in reporter/claimant-facing statuses.
 - **Auditability:** every action needs actor, timestamp, reason, target, and outcome.
 - **Access control:** strict role-based access; all sensitive actions confirmed.
