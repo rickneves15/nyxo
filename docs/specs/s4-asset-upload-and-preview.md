@@ -8,6 +8,8 @@ Use a private S3 bucket through LocalStack in the pilot, with the same S3 adapte
 
 `POST /v1/releases/:releaseId/assets` accepts one `multipart/form-data` file in `file`, a `type` of `raw`, `cleaned`, `redraw`, `typeset`, or `final`, and a required positive integer `pageNumber`. Assets are linked to the release. This contract keeps the existing required page number and does not define Task links or the non-image `translated_text` format.
 
+In the release detail's Assets form, the operator can drop one image onto the Images area or use the file picker. A single drop replaces the current file selection. Dropping multiple files shows an error and leaves the selection unchanged. The operator chooses **Asset type** and **Start page**, then selects **Upload images**. Both input methods use the same multipart upload, status messages, and API validation.
+
 The API accepts JPEG, PNG, or WebP, checks the actual image and its declared MIME type, and validates a maximum of 50 MiB (52,428,800 bytes) and at least 800 pixels on the shorter side. It uses a bounded decoder. The key is `releases/{releaseId}/{type}/{pageNumber}/{assetId}.{ext}`. PostgreSQL stores the object key and image metadata; signed URLs are generated on demand and never persisted. The existing file URL column holds a stable `s3://` reference for new uploads.
 
 Success returns `201 { asset }` with `id`, `type`, `pageNumber`, `mimeType`, `fileSizeBytes`, `width`, `height`, `previewUrl`, and `expiresAt`. PostgreSQL enforces one non-deleted asset per release, page, and type. A duplicate returns `409`, including concurrent uploads; the rejected upload's private object is removed. If a database write fails with an unknown outcome, retain the private object rather than risk breaking a committed asset.
