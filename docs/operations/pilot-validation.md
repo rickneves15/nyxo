@@ -59,6 +59,12 @@ On December 14, 2026, the technical verification used compiled API and Web apps,
 - **Blockers resolved:** earlier passes exposed a stale Web Team UUID and missing browser preflight methods for `PATCH` and `DELETE`. The final pass completed both releases.
 - **Supporting checks:** 217 API tests with PostgreSQL and LocalStack, nine compiled HTTP smoke checks, 12 workspace-script checks, workspace typecheck and builds, and Docker builds for both Compose images.
 
+## December 17, 2026 technical verification
+
+The checked-in browser script completed two synthetic Shiranui releases on the merged pilot in a fresh Compose project. Both releases stayed private, served the original page during correction review, and served the replacement at the same reader URL after approval. The first release exercised QA rejection and rework. The run also verified guest denial, sign-in redirection, and mobile page navigation. All 18 tests in the [PostgreSQL and LocalStack pilot integration suite](../../apps/api/src/infra/database/drizzle/seed.integration.test.ts) passed.
+
+On the first published release, a separate Chromium check verified visible keyboard focus, navigation across all three layouts, and reachable settings controls at native 200% browser zoom. Escape returned focus to **Reader settings**. The browser's accessibility tree exposed the chapter heading, reading progress, page navigation, and settings dialog. The [S7 screen-reader check](../specs/s7-private-reader-web.md#accessibility-verification) still needs confirmation of the spoken announcements.
+
 ## Operator acceptance
 
 The [PRD](../prd.md#success-criteria-and-validation) requires Rick to operate the Web workspace and complete two independent releases with public-domain material and no technical blocker. Use the [local `nyxo` Compose setup](../../packages/infra/README.md#run-all-services-in-docker). Staging and numerical targets are optional. The technical results above are automated and leave both operator runs pending.
