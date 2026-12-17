@@ -454,6 +454,61 @@ button:disabled {
   margin-top: 1rem;
 }
 
+.qa-page-preview {
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0.5rem 0;
+  padding: 0;
+  border: 0;
+  cursor: crosshair;
+}
+.qa-page-preview:focus-visible {
+  outline: 2px solid var(--iris);
+  outline-offset: 2px;
+}
+.qa-page-artwork {
+  position: relative;
+  display: block;
+  max-width: 100%;
+}
+.qa-page-image {
+  display: block;
+  max-width: 100%;
+  max-height: 35vh;
+}
+.qa-page-pins {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.qa-page-pins circle {
+  fill: var(--iris);
+  stroke: var(--on-iris);
+  stroke-width: 2;
+}
+.qa-page-pins text {
+  fill: var(--on-iris);
+  font-size: 0.75rem;
+  font-weight: 700;
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+.qa-page-pins .qa-page-pin-draft {
+  fill: none;
+  stroke: var(--iris);
+  stroke-dasharray: 3 2;
+  filter: drop-shadow(0 0 1px var(--on-iris));
+}
+.qa-page-annotations {
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 680px) {
   .login-shell {
     grid-template-columns: 1fr;
