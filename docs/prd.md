@@ -505,7 +505,7 @@ Plan for interrupted requests, late or repeated delivery, and out-of-order proce
 
 ### Observability and operations
 
-- The [API engineering-tooling spec](specs/api/engineering-tooling.md) proposes the first observability, performance, and security tools. The [Web tooling spec](specs/web/engineering-tooling.md) builds on the same conventions later. Review providers, retention, budgets, and alert ownership before activation.
+- The [API engineering-tooling spec](specs/api/engineering-tooling.md) defines the approved initial observability stack: Pino, OpenTelemetry, and CloudWatch. Sentry requires approval of its data, retention, and cost before activation. Review sampling, budgets, and alert ownership before production. The [Web tooling spec](specs/web/engineering-tooling.md) builds on the same conventions later.
 - Structured logs with request/correlation IDs.
 - Metrics: latency, error rates, queue lag, upload failures, publish failures.
 - Traces across API -> DB/queue/storage/providers.
@@ -776,6 +776,7 @@ A release candidate must pass:
 - Accessibility smoke checks for changed critical flows
 - Migration/rollback plan verified for schema changes
 - Changes affecting private access, QA, publishing, content blocks, or billing must pass the affected end-to-end flows in staging and have a verified rollback or recovery plan. The plan must cover persisted data and external effects where applicable.
+- Pull requests are blocked by detected secrets, failed authorization tests, and new confirmed high- or critical-severity security findings. Give pre-existing findings an owner and remediation deadline. Track any exception with a reason and expiry; the PR policy does not waive the release security gate.
 
 ### Required evidence by operating gate
 
