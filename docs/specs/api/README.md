@@ -4,7 +4,7 @@ The [PRD](../../prd.md) owns product behavior and rollout gates. These documents
 
 **GitHub:** [API roadmap #112](https://github.com/rickneves15/nyxo/issues/112). The first implementation candidate after review is [M2-API-01: resource-scoped production authorization #118](https://github.com/rickneves15/nyxo/issues/118).
 
-**Engineering across milestones:** [Observability, performance, and security](engineering-tooling.md) specifies the proposed tools and acceptance evidence in a parallel API track.
+**Engineering across milestones:** [Observability, performance, and security](engineering-tooling.md) specifies the proposed tools and acceptance evidence for the [parallel API track #144](https://github.com/rickneves15/nyxo/issues/144).
 
 ## Delivery order
 

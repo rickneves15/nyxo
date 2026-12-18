@@ -4,7 +4,7 @@
 
 **GitHub:** [Deferred Web roadmap #115](https://github.com/rickneves15/nyxo/issues/115).
 
-**Engineering across milestones:** [Web observability, performance, and security](engineering-tooling.md) follows the API toolchain and reuses existing Web browser checks.
+**Engineering across milestones:** [Web observability, performance, and security](engineering-tooling.md) follows the API toolchain and reuses existing Web browser checks. Tracked in [#148](https://github.com/rickneves15/nyxo/issues/148).
 
 Keep this implementation queue deferred while the API delivery track comes first. Each Web issue also requires its named [API package](../api/README.md) to be implemented and verified. Review the affected Figma designs and states before Web implementation. Web consumes the approved shared HTTP contracts; business authorization, version and billing rules, and media access are decided by the API.
 
