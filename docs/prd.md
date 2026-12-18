@@ -487,7 +487,7 @@ The modular API keeps domain decisions in the owning context. The boundaries bel
 | Reconcile billing | Repeated or delayed provider confirmation cannot duplicate a charge, create an extra seat, or reopen an old term. | Resolve state against the provider before retrying an ambiguous operation. A failed delivery of an invoice or reminder does not determine the paid term. |
 | Send a notice or run an AI job | Retrying an operation cannot create duplicate inbox entries, double-count confirmed use, or silently apply a suggestion. | Recheck scope and eligibility before an external call when authorization may have changed. Record pending, failed, and confirmed outcomes for reconciliation. |
 
-Plan for interrupted requests, late or repeated delivery, and out-of-order processing in each domain. Persist authoritative outcomes before making them visible as completed. Choose the mechanism for durable event delivery and retries later; the required effects remain the same.
+Plan for interrupted requests, late or repeated delivery, and out-of-order processing in each domain. Persist authoritative outcomes before making them visible as completed. When a downstream notification is required, record the business change and a durable delivery intent in the same transaction, starting with publication. Retrying or replaying delivery must not repeat the original action. Authorized operators can review and replay failed deliveries with an audit trail. The worker/broker and retry limits remain open.
 
 ### Data/storage strategy
 
@@ -858,6 +858,8 @@ Failures are evidence about the affected gate, not delivery progress. Preserve t
 6. Build
 7. E2E smoke (selected suites) / preview deploy checks
 8. Security scans (SAST/dependency/secret)
+
+Compare the generated OpenAPI contract against the supported baseline and block incompatible changes without an approved version or migration plan. The API serves the generated document at `/v1/openapi.json` and Scalar uses it at `/v1/docs`; the compatibility check runs on the document rather than the UI. See [ENG-API-04](specs/api/engineering-tooling.md#eng-api-04--openapi-compatibility-and-scalar).
 
 #### CD (main/release)
 1. Build a traceable artifact and record the versions of the app, configuration, and migrations.

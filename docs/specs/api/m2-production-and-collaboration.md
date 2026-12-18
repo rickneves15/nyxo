@@ -26,7 +26,7 @@
 
 **Context and requirements:** `FR-PUBLSH-001`–`FR-PUBLSH-004`, `FR-QA-004`. Depends on revocable private media and approved content versions.
 
-**Contract:** Keep the release identity and current publication/read routes where compatible. Publishing requires current authority and QA for the intended version. Readers with restricted access receive only the live approved pages. Correction approval swaps the live version without changing the release link. Withdrawal, deletion, and blocking remain separate decisions; public and unlisted rollout is not part of this package.
+**Contract:** Keep the release identity and current publication/read routes where compatible. Publishing requires current authority and QA for the intended version. Persist publication and its required notification event together, then deliver it under [ENG-API-05](engineering-tooling.md#eng-api-05--durable-event-delivery-and-audited-replay). Readers with restricted access receive only the live approved pages. Correction approval swaps the live version without changing the release link. Withdrawal, deletion, and blocking remain separate decisions; public and unlisted rollout is not part of this package.
 
 **Acceptance:** A privately published release under a non-public `Serie` stays private. A pending or rejected correction never replaces live pages; approved replacement retains the URL. A failed publication or media operation does not partially expose new assets. Preserve the access checks when M3 supplies additional restrictions.
 

@@ -1,6 +1,6 @@
 # API engineering — Observability, performance, and security
 
-**Status:** Initial observability stack and pull-request security gates approved. Other tool choices and operating thresholds remain under review. **Requirements:** `NFR-PERF-001`–`NFR-PERF-003`, `NFR-SEC-001`–`NFR-SEC-005`, `NFR-REL-001`–`NFR-REL-006`, `NFR-MAINT-002`. The [PRD](../../prd.md#infrastructure-and-devops) owns operating objectives. This is an API-first workstream; [Web tooling](../web/engineering-tooling.md) is planned separately.
+**Status:** Initial observability, CI security, OpenAPI compatibility, and durable event delivery requirements approved. Tool details and operating thresholds remain under review. **Requirements:** `NFR-PERF-001`–`NFR-PERF-003`, `NFR-SEC-001`–`NFR-SEC-005`, `NFR-REL-001`–`NFR-REL-006`, `NFR-MAINT-002`. The [PRD](../../prd.md#infrastructure-and-devops) owns operating objectives. This is an API-first workstream; [Web tooling](../web/engineering-tooling.md) is planned separately.
 
 The API already uses NestJS with Fastify, PostgreSQL with Drizzle, S3-compatible storage, Vitest, and GitHub Actions. Reuse these for tests and runtime integration. The following packages can advance alongside M2; a telemetry account or a load-test budget does not block implementing the first authorization slice. Evidence is required before the applicable external or production gate.
 
@@ -40,3 +40,19 @@ The API already uses NestJS with Fastify, PostgreSQL with Drizzle, S3-compatible
 - Use least-privilege roles and managed secrets on AWS. Prefer GitHub Actions OIDC for deployment where applicable so CI does not need permanent AWS access credentials. Include scan, restore, and known-failure checks before exposing the affected service.
 
 **Acceptance:** CI reports static, dependency, image, and secret checks without exposing sensitive values. Verify the three approved failure categories block a test pull request, and that tracked pre-existing findings remain visible with owner and deadline. API tests prove scope and field enforcement, immediate denial after membership revocation, and safe rejection of invalid input on fixtures. Confirm scanner configuration, severity triage, ownership, and alert routing before enabling required checks.
+
+## ENG-API-04 — OpenAPI compatibility and Scalar
+
+**Decision:** The API already generates OpenAPI at `GET /v1/openapi.json` and displays it through Scalar at `GET /v1/docs`. Keep both as views of the same generated document, using [ADR-007](../../adr/ADR-007-shared-http-contracts.md) and the existing [OpenAPI setup](../../../apps/api/src/infra/http/openapi/setup-openapi.ts). Compare the generated candidate contract with the supported baseline in CI. Scalar remains the reference interface; an OpenAPI compatibility checker performs the comparison.
+
+**Contract:** Block backward-incompatible changes, such as removing a supported response field or making an optional request field required, unless there is an explicitly approved version or migration plan. Keep the baseline reproducible and reviewable; do not approve an intentional break by silently replacing the baseline. Generate artifacts in CI or a test environment; do not make CI depend on querying production or on the Scalar UI.
+
+**Acceptance:** A compatible addition passes. A removed response field and a newly required input fail without an approved migration. Check that Scalar references the exact generated document tested by CI. Select the checker, supported baseline, and exception workflow during implementation review.
+
+## ENG-API-05 — Durable event delivery and audited replay
+
+**Decision:** Persist the business change and the pending event in the same database transaction for operations that must notify downstream consumers. Start with publication and its notification. The current [publication service](../../../apps/api/src/domains/production/application/services/pilot-publication.service.ts) invokes the event publisher after creating the publication; the new contract must survive interruption at that seam.
+
+**Contract:** A successful commit records the publication and its delivery intent together. Deliver the recorded event separately; retries keep the same event identity and deduplicate each consumer's side effects. A failed notification does not revert publication or repeat it. Record attempts and expose failed delivery for an authorized operator to inspect and replay; record who replayed it, the reason, and the result without exposing private event payloads.
+
+**Acceptance:** Simulate interruption after commit but before delivery and verify the pending notice is eventually sent once as an observable outcome. A rolled-back publication leaves no deliverable notice. Repeated, delayed, and manually replayed delivery cannot create another publication or duplicate notification. Publish delivery backlog and failure evidence through the approved observability stack. The worker/broker, retry limits, and retention remain open.
