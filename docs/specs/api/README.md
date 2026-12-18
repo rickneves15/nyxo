@@ -7,6 +7,7 @@ The [PRD](../../prd.md) owns product behavior and rollout gates. These documents
 ## Delivery order
 
 - **API first:** implement domain behavior, persistence, authorization, HTTP contracts, asynchronous operations, and verification through the API. Shared HTTP contracts in `@nyxo/types` are part of API delivery.
+- **Shared authorization:** apply the [CASL v7 policy decision](../../adr/ADR-011-casl-authorization.md) in every API package that needs role, attribute, relationship, or field checks. M2-API-01 introduces the shared policy and the first server enforcement path; later packages extend it.
 - **Web implementation later:** the [Web specifications and issue queue](../web/README.md) are prepared separately. They consume approved API contracts. Existing Web callers must remain compatible until their own migration is explicitly scheduled.
 - **M1:** operator acceptance is deferred. It does not block API specifications or internal API implementation. It still gates external invitations under the PRD.
 

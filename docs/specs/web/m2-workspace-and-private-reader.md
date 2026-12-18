@@ -14,9 +14,9 @@
 
 **Depends on:** M2-API-01, M2-API-05, M2-API-07, M2-API-12. **UI:** `GLOB-001`, `TEAM-001`–`TEAM-010`, relevant account/privacy states.
 
-**Flow and contract:** Select the active team, view its workspace, manage invitations/members, and grant work roles as authorized. Read permission and action outcomes from the API; a Project Leader cannot grant themselves QA or publishing authority. Present scope, consequences and recovery before removing a member or archiving a team. Personal account/export actions remain separate from team exports.
+**Flow and contract:** Select the active team, view its workspace, manage invitations/members, and grant work roles as authorized. Use the [shared CASL helpers and API-derived capabilities](../../adr/ADR-011-casl-authorization.md) for visible actions and editable fields. A Project Leader cannot grant themselves QA or publishing authority. Present scope, consequences and recovery before removing a member or archiving a team. Personal account/export actions remain separate from team exports.
 
-**Acceptance:** Team switching does not retain the previous team's protected data. A removed member with an open session loses access on subsequent navigation or actions while their other grants remain usable. Last-admin conflicts and task reassignment are visible and attributable, and a team archive does not silently alter existing reader links.
+**Acceptance:** Team switching does not retain the previous team's protected data or capabilities. A removed member with an open session loses access on subsequent navigation or actions while their other grants remain usable. Field affordances reflect the shared grants and the Web handles API denials if access changes while the page is open. Last-admin conflicts and task reassignment are visible and attributable, and a team archive does not silently alter existing reader links.
 
 ## M2-WEB-03 — Protected reader and asset previews
 

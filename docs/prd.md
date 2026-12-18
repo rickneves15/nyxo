@@ -223,7 +223,7 @@ When delivery priorities conflict, address the bottleneck that prevents teams fr
 - **NFR-PERF-003:** Uploads shall show progress and support retry for recoverable failures.
 
 #### 6.3 Security and privacy
-- **NFR-SEC-001:** All protected endpoints/actions shall enforce authentication and role/permission authorization.
+- **NFR-SEC-001:** Enforce authentication and resource- and field-level authorization on protected actions. Use one shared CASL v7 policy for role, attribute, relationship, and field grants, as defined by [ADR-011](adr/ADR-011-casl-authorization.md).
 - **NFR-SEC-002:** Sensitive actions shall be auditable (who/when/what/target/outcome).
 - **NFR-SEC-003:** PII and secrets shall be protected in transit and at rest.
 - **NFR-SEC-004:** File uploads shall be validated (type/size/malware scanning strategy) before trusted use.
@@ -498,8 +498,8 @@ Plan for interrupted requests, late or repeated delivery, and out-of-order proce
 
 ### Security/permissions architecture
 
-- Central RBAC/ABAC policy checks in backend services.
-- Resource-level checks (team membership, series assignment, ownership).
+- [ADR-011](adr/ADR-011-casl-authorization.md) selects CASL v7 and a shared authorization policy for the API and Web. The API enforces grants using current, trusted actor and resource facts; the Web uses a safe projection from those same rules for affordances.
+- Enforce row scope before listing or counting and field scope before serializing or writing. Distinguish team membership, work assignment, ownership, and temporary exceptional grants rather than treating a role as blanket access.
 - Private asset access is time- and scope-sensitive. The current signed-link approach is an implementation baseline to evaluate, not proof of immediate revocation.
 - Audit log for sensitive actions (admin/moderation/publishing/billing/security).
 
@@ -1139,7 +1139,7 @@ Milestone dependencies determine when acceptance can be assessed. Preparation ca
 
 **First verification slice.** In staging, use two teams with releases under the same `Serie`. An authorized member of team A can open its private release and pages. A member of team B cannot see that release in lists, open it directly, retrieve its pages, or change it. Remove the member from team A and repeat the checks with the existing session and a previously issued media reference. Record the results alongside the [M2 acceptance evidence](#m2-acceptance-evidence).
 
-**Open for the later specification:** confirm endpoint and error contracts, invitation and membership transitions, and the private-media delivery approach. The provider must support the approved access-revocation behavior; issuing no new links alone is insufficient evidence if an earlier link still grants access. Reuse the existing [HTTP contract boundary](adr/ADR-007-shared-http-contracts.md). Billing and cross-team production grants must not create implicit access in this package.
+**Implementation references:** [M2 API access specification](specs/api/m2-team-access.md) uses the [HTTP contract boundary](adr/ADR-007-shared-http-contracts.md) and [shared CASL policy](adr/ADR-011-casl-authorization.md). Endpoint review, invitation transitions, and private-media delivery remain subject to specification approval. Issuing no new links alone is insufficient revocation evidence if an earlier link still grants access. Billing and cross-team production grants must not create implicit access in this package.
 
 ### M2 acceptance evidence
 

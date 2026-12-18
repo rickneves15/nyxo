@@ -6,6 +6,8 @@
 
 Keep this implementation queue deferred while the API delivery track comes first. Each Web issue also requires its named [API package](../api/README.md) to be implemented and verified. Review the affected Figma designs and states before Web implementation. Web consumes the approved shared HTTP contracts; business authorization, version and billing rules, and media access are decided by the API.
 
+Use the [shared CASL v7 policy](../../adr/ADR-011-casl-authorization.md) and an API-derived capability projection for controls, fields, and action affordances. Do not duplicate role checks in screens or infer that a visible button authorizes an API action. Refresh the projection after a scope or membership change and handle stale-action denials from the API.
+
 | Milestone | Web specifications | API prerequisite |
 |---|---|---|
 | M1 | Existing internal Web flow; manual operator acceptance deferred | Existing API regression |

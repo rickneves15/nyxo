@@ -5,6 +5,7 @@
 ## Common contract
 
 - Reuse the current JWT/session model and API error conventions. Validate and map HTTP at the adapter; keep resource authorization and mutations enforceable at the application seam, even for callers other than HTTP.
+- Apply the [shared CASL v7 policy](../../adr/ADR-011-casl-authorization.md). Supply trusted current facts, evaluate the actual subject and action, project allowed read fields, and reject unauthorized writes. A shared policy module does not move session or database logic into Web.
 - Proposed HTTP errors for the new surfaces: `400` for invalid input, `401` for invalid authentication, `404` for missing or concealed resources outside the caller's visible scope, `403` for insufficient authority within visible scope, and `409` for current-state conflicts. Existing route behavior remains compatible unless its change is separately reviewed.
 - Requests do not supply authoritative owner IDs, audit actors, or entitlements. Load the actual scoped records and derive actor identity from the session. DTOs expose only the fields necessary for the operation.
 - Preserve current UUIDs, active publications, and the internal [M1 regression path](../../prd.md#m1-planning-internal-validation-and-regression-baseline). Staging can use seeded users and test providers. The manual M1 runs and Web changes do not gate API implementation.
@@ -14,16 +15,18 @@
 
 **Context:** Existing production flows mix stored team membership with a fixed seeded-team assumption. A shared `Serie` does not imply a shared workspace. **Requirements:** `FR-TEAM-002`, `FR-TEAM-003`, `NFR-SEC-001`.
 
-**Contract:** Keep current production routes and shared response envelopes. For a list, validate the requested team context and scope the query before fetching or counting results. For a release, workflow, task, asset, QA record, or publication by ID, resolve ownership from its stored relationships and evaluate the requested action in that scope. If both parent and resource IDs are provided, they must refer to the same scope. Identity and resource visibility are separate from authority to update, review, publish, or manage grants.
+**Contract:** Introduce the shared `@nyxo/authorization` ability construction and production rule definitions. Keep current production routes and shared response envelopes. For a list, resolve the requested team context and enforce CASL-derived scope before paging or counting; verify any Drizzle adapter returns the same authorized set as the ability. For a release, workflow, task, asset, QA record, or publication by ID, resolve ownership and active relationships from storage and check the action on that concrete subject. When parent and resource IDs are supplied, require matching scope. Check operation grants and field grants separately from input validation and business transitions.
 
 | Given | When | Then |
 |---|---|---|
 | A and B work on the same `Serie` | B queries A's private production | Lists expose no A records; direct reads and writes do not disclose A's private resources. |
 | A Project Leader has authority on work X only | They attempt the corresponding operation on Y | No read or mutation is granted through the X assignment. |
 | An active member can read their team's privately published release and has no work grant | They request draft assets, QA records, or tasks | Private reader permission does not authorize those production records. |
+| A scoped member may update an ordinary production field but cannot change ownership, approval, or visibility | They submit a mixed payload containing a forbidden field | Reject the mutation without applying only the permitted part or producing publication or role side effects. |
+| A caller may read a release but not a restricted field on it | They request the release through a list or direct read | Both responses omit the restricted field and do not expose it through previews or derived result counts. |
 | A seeded internal account uses the existing flow | It starts production and publishes privately | Existing IDs, session and route contracts, and the ordinary one-team workflow still work. |
 
-**Acceptance and notes:** Cover list, direct read, nested scope mismatch, and mutation through HTTP/integration tests with two teams and representative grants. Exercise the effective permissions directly at the application seam. Media-reference revocation is tested by [M2-API-06](#m2-api-06--revocable-private-reader-and-media); this issue alone does not permit external rollout.
+**Acceptance and notes:** Test shared abilities for roles, resource state and ownership, active or removed relationships, and field reads and writes. Verify their API behavior for scoped lists/counts, direct reads, nested scope mismatch, and mutations with two teams. Preserve the seeded internal regression. Media-reference revocation is tested by [M2-API-06](#m2-api-06--revocable-private-reader-and-media); introducing CASL does not make an already issued storage URL revocable.
 
 ## M2-API-02 — Account enrollment and email verification
 
