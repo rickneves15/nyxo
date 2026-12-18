@@ -1335,6 +1335,7 @@ After reviewing the full planning baseline, create implementation specs and issu
 
 ## Work tracking
 
+- Implementation planning is split into [API](specs/api/README.md) and [Web](specs/web/README.md). The Web specs and issues may be prepared now; Web implementation follows the corresponding verified API work and approved designs.
 - Track work in [NYXO GitHub Issues](https://github.com/rickneves15/nyxo/issues). The [Wayfinder map](https://github.com/rickneves15/nyxo/issues/1) records earlier decisions and evidence.
 - Use the canonical triage labels as written: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. A work item is ready for implementation after its specification and acceptance criteria are approved. See [ADR-005](adr/ADR-005-sdd-workflow.md).
 - Link delivery issues to the relevant requirements, dependencies, and acceptance tests. Keep scope and domain decisions here; issues track execution and evidence.
