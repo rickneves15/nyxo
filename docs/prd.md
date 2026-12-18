@@ -670,6 +670,8 @@ Platform administration does not grant routine access to a team's private assets
 3. Prove on representative sanitized data that publication and release IDs, reader URLs, access rules, and associated history survive reconciliation. Rebuild and verify derived views with the same access constraints.
 4. Define compatibility during the transition, compare counts and mappings before opening writes on the revised identity, and record recovery steps for a partial or failed migration. A change that loses provenance or cannot recover a private publication is not ready.
 
+Rehearse schema and data migrations in staging and keep the existing representation compatible while supported callers still use it. Remove legacy structures only after their consumers have moved and the migration and recovery checks have passed.
+
 Retention periods, storage aliases or redirects, final edition representation, and the implementation of migration/recovery remain open.
 
 ## Testing strategy
@@ -859,7 +861,7 @@ Failures are evidence about the affected gate, not delivery progress. Preserve t
 7. E2E smoke (selected suites) / preview deploy checks
 8. Security scans (SAST/dependency/secret)
 
-Compare the generated OpenAPI contract against the supported baseline and block incompatible changes without an approved version or migration plan. The API serves the generated document at `/v1/openapi.json` and Scalar uses it at `/v1/docs`; the compatibility check runs on the document rather than the UI. See [ENG-API-04](specs/api/engineering-tooling.md#eng-api-04--openapi-compatibility-and-scalar).
+Compare the generated OpenAPI contract against the supported baseline and block incompatible changes without an approved version or migration plan. The current API serves the generated document at `/v1/openapi.json` and Scalar uses it at `/v1/docs`; the compatibility check runs on the document rather than the UI. `/v1` may be retired after supported consumers have migrated and the cutover is verified. The replacement route scheme is open. See [ENG-API-04](specs/api/engineering-tooling.md#eng-api-04--openapi-compatibility-and-scalar).
 
 #### CD (main/release)
 1. Build a traceable artifact and record the versions of the app, configuration, and migrations.
@@ -920,7 +922,7 @@ Compare the generated OpenAPI contract against the supported baseline and block 
 - Use database and object storage recovery controls that meet [NFR-REL-005](#64-reliability-and-observability). A daily backup alone does not meet the recovery point objective.
 - Backup retention policy documented.
 - Object storage versioning/lifecycle policies.
-- Run a restore exercise before broad external access and repeat it periodically. Verify database records and their corresponding files together. Confirm permissions and blocks still apply before treating access as restored.
+- Run a restore exercise before broad external access and repeat it periodically. Verify database records and their corresponding files together. Reconcile active blocks and revocations, including decisions made after the recovery point, before reopening affected access. If evidence is insufficient, the affected resources remain unavailable. See [ENG-API-06](specs/api/engineering-tooling.md#eng-api-06--safe-migrations-and-access-aware-recovery).
 - Runbooks for incident response and rollback.
 
 ### Operational runbooks (minimum)

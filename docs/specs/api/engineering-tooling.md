@@ -45,9 +45,11 @@ The API already uses NestJS with Fastify, PostgreSQL with Drizzle, S3-compatible
 
 **Decision:** The API already generates OpenAPI at `GET /v1/openapi.json` and displays it through Scalar at `GET /v1/docs`. Keep both as views of the same generated document, using [ADR-007](../../adr/ADR-007-shared-http-contracts.md) and the existing [OpenAPI setup](../../../apps/api/src/infra/http/openapi/setup-openapi.ts). Compare the generated candidate contract with the supported baseline in CI. Scalar remains the reference interface; an OpenAPI compatibility checker performs the comparison.
 
-**Contract:** Block backward-incompatible changes, such as removing a supported response field or making an optional request field required, unless there is an explicitly approved version or migration plan. Keep the baseline reproducible and reviewable; do not approve an intentional break by silently replacing the baseline. Generate artifacts in CI or a test environment; do not make CI depend on querying production or on the Scalar UI.
+**Contract:** Block backward-incompatible changes, such as removing a supported response field or making an optional request field required, unless there is an explicitly approved version or migration plan. `/v1` can be retired; compatibility is required while an active supported consumer still relies on it, not indefinitely. Before removal, identify and verify the migrated Web, integration, and CI clients, including the refresh-cookie path, health checks, and Scalar's OpenAPI source. Keep the reader's stable public URL separate from API routing. The replacement path is still open; examples using `/v1` describe the existing contract.
 
-**Acceptance:** A compatible addition passes. A removed response field and a newly required input fail without an approved migration. Check that Scalar references the exact generated document tested by CI. Select the checker, supported baseline, and exception workflow during implementation review.
+Keep the baseline reproducible and reviewable; do not approve an intentional break by silently replacing it. Generate artifacts in CI or a test environment; do not make CI depend on querying production or on the Scalar UI.
+
+**Acceptance:** A compatible addition passes. A removed response field and a newly required input fail without an approved migration. Check that Scalar references the exact generated document tested by CI. Rehearse any `/v1` retirement with the active consumers, verify that no supported flow still requires it, and record the cutover before retiring it. Select the checker, supported baseline, and exception workflow during implementation review.
 
 ## ENG-API-05 — Durable event delivery and audited replay
 
@@ -56,3 +58,11 @@ The API already uses NestJS with Fastify, PostgreSQL with Drizzle, S3-compatible
 **Contract:** A successful commit records the publication and its delivery intent together. Deliver the recorded event separately; retries keep the same event identity and deduplicate each consumer's side effects. A failed notification does not revert publication or repeat it. Record attempts and expose failed delivery for an authorized operator to inspect and replay; record who replayed it, the reason, and the result without exposing private event payloads.
 
 **Acceptance:** Simulate interruption after commit but before delivery and verify the pending notice is eventually sent once as an observable outcome. A rolled-back publication leaves no deliverable notice. Repeated, delayed, and manually replayed delivery cannot create another publication or duplicate notification. Publish delivery backlog and failure evidence through the approved observability stack. The worker/broker, retry limits, and retention remain open.
+
+## ENG-API-06 — Safe migrations and access-aware recovery
+
+**Decision:** Use compatible transitions while supported consumers are active. Rehearse data changes in staging, verify identifiers, reader links, and access on the migrated records, and remove legacy structures only after the dependent callers have moved. This applies to canonical chapter and part identity changes, including distinct `1.1` and `1.10` records.
+
+**Recovery contract:** Restore PostgreSQL and media to a compatible point. Reconcile active blocks and revoked access grants against verified evidence before reopening affected releases. If the recovered database predates a block or revocation, reapply the decision before granting access. Keep affected resources unavailable when current access cannot be verified. Search, cache, and issued media references must follow the reconciled state.
+
+**Acceptance:** Rehearse migration and recovery in staging using sanitized data. Confirm that a migrated release preserves its identity and reader URL, and a restore predating a block and a membership revocation does not reopen access through the API or media. Record the measured recovery point and time against the PRD targets. Confirm authoritative recovery sources, rollback or forward-fix procedures, and ownership before broad external access.
