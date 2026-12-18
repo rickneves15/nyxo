@@ -509,7 +509,7 @@ Plan for interrupted requests, late or repeated delivery, and out-of-order proce
 - Structured logs with request/correlation IDs.
 - Metrics: latency, error rates, queue lag, upload failures, publish failures.
 - Traces across API -> DB/queue/storage/providers.
-- Feature flags for risky rollouts (billing, AI, moderation automations).
+- API-side feature flags for risky rollouts and operational pauses. See [Branching and release strategy](#branching-and-release-strategy).
 
 ### Scalability considerations
 
@@ -866,15 +866,15 @@ Compare the generated OpenAPI contract against the supported baseline and block 
 #### CD (main/release)
 1. Build a traceable artifact and record the versions of the app, configuration, and migrations.
 2. Apply migrations in staging, deploy that artifact, and verify the affected flows, migration recovery, and feature controls.
-3. Record the approval and recovery plan for sensitive changes. Validate compatibility with any app version that will still be running during production rollout.
-4. Apply approved production migrations in the required order and progressively deploy the tested artifact. Keep risky jobs or capabilities disabled until their gate is satisfied.
+3. Promote compatible, low-risk changes automatically after CI and staging pass. Require explicit human approval for changes to authorization, private media, billing, or destructive migrations, backed by staging evidence for the affected workflows and a verified recovery plan. Validate compatibility with any app version that will still be running during production rollout.
+4. Apply approved production migrations in the required order and progressively deploy the same artifact tested in staging. Keep risky jobs or capabilities disabled until their gate is satisfied.
 5. Check public reading, scoped access, and integration health. Pause rollout on a failing gate. Recover affected data or external operations when an app rollback alone is insufficient.
 
 ### Branching and release strategy
 
 - Trunk-based or short-lived feature branches.
 - PR required for main; checks must pass.
-- Feature flags for risky/incomplete features.
+- Authorized operators can pause new operations for an affected capability, such as publication or AI job submission, through an API-side feature flag without rolling back the deployment. A pause preserves existing access checks, content blocks, and already-available reading under the current policy. Keep pending operations identifiable for review before resuming. See [ENG-API-07](specs/api/engineering-tooling.md#eng-api-07--progressive-deployment-and-operational-pauses).
 - Semantic versioning/changelog for releases (recommended).
 
 ### Infrastructure as code and configuration
