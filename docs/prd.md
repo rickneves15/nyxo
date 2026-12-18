@@ -896,7 +896,8 @@ Compare the generated OpenAPI contract against the supported baseline and block 
 #### Logs
 - Structured JSON logs.
 - Correlation/request IDs across web/API/workers.
-- Audit logs for sensitive domain actions (separate from debug logs).
+- Collect only what is necessary for diagnosis. Exclude credentials, signed media links, and individual reading history before recording or exporting operational telemetry.
+- Keep domain audit records separate from operational telemetry, with restricted access and an independently defined retention period. Record who published, applied a block, or accessed material under an exceptional grant, including the target and outcome. See [ENG-API-01](specs/api/engineering-tooling.md#eng-api-01--logs-metrics-traces-and-alerts).
 
 #### Metrics
 - Request rate/latency/error rate (per route/service).
@@ -949,6 +950,7 @@ Assign a response owner and escalation path before deploying each capability. Re
 
 - Enforce the approved per-team concurrency limits for uploads and processing. Validate isolation under concurrent workloads and preserve accepted work when another request must wait or retry. Choose numerical limits from the measured baseline.
 - Track storage, media egress, processing, queue activity, AI consumption, and observability costs separately so increases can be explained by workload.
+- Alert designated owners on storage, image delivery, and observability spend. Limit admission of new variable-cost work, such as AI jobs, without automatic overage charges. Reaching a cost limit does not discard accepted files or interrupt otherwise eligible published reading. Set thresholds and limits from measured use. See [ENG-API-08](specs/api/engineering-tooling.md#eng-api-08--cost-alerts-and-admission-limits).
 - Define temporary-file and orphan cleanup without removing assets still referenced by approved content, work in progress, or retained case evidence.
 - Use controlled staging resources and provider test modes. Confirm spend thresholds, AI and upload quotas, and ownership of payment and infrastructure alerts before production activation.
 
