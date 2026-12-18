@@ -1,7 +1,7 @@
 # NYXO — Product Documentation
 
 - **Status:** Active planning baseline
-- **Last updated:** 2026-12-17
+- **Last updated:** 2026-12-18
 - **Scope:** Complete NYXO product
 
 ## Purpose
@@ -34,6 +34,8 @@ NYXO is a web platform for manga/manhwa/webtoon scanlation operations and readin
 - Support both operational users (scanlation teams/admin/moderation) and readers.
 - Support monetization (team subscriptions and reader premium/early access) and legal/trust operations.
 - Provide a complete, design-ready UI scope for Figma before implementation.
+
+When delivery priorities conflict, address the bottleneck that prevents teams from reliably producing, reviewing, or publishing releases first. Reader capabilities remain part of the product scope.
 
 ### Non-goals (current planning baseline)
 
@@ -95,62 +97,80 @@ NYXO is a web platform for manga/manhwa/webtoon scanlation operations and readin
 - **FR-PUB-005:** The system shall provide a web reader supporting page mode (RTL/LTR) and long-strip/vertical mode.
 - **FR-PUB-006:** The system shall support reading position resume for authenticated users (and local fallback behavior defined in UI/spec).
 - **FR-PUB-007:** The system shall provide public institutional/legal/help pages (about, contact, terms, privacy, DMCA/copyright, content policy, transparency report, help/FAQ).
+- **FR-PUB-008:** Offer continuous reading through vertical scrolling and by advancing past the last page in paged layouts. Consider only the reader's selected languages for the next chapter or part, even after a direct link opened a release outside that selection. Within the selected languages, continue in the current language and team if possible. Otherwise, continue automatically only when there is exactly one eligible alternative in the current language. If there are multiple same-language alternatives, let the reader choose. If only other selected languages are available, offer them for explicit selection. Pause at a missing or inaccessible chapter or part; moving beyond the gap requires an explicit action.
+- **FR-PUB-009:** Let readers select multiple release languages independently of the interface language. Store the selection in the account for signed-in readers and in the browser for guests. Apply it wherever a reader-facing feature filters chapters or release updates, including chapter listings, discovery updates, following, and notification eligibility. Do not hide a work from a shared or thematic list merely because it has no release in the selected languages. When a reader opens the work, filter its release listing using that reader's language selection. A direct link to an otherwise accessible release works even if its language is not selected; opening it does not change the reader's preferences.
 
 #### 5.2 Auth / account / preferences
 - **FR-AUTH-001:** Users shall be able to sign up, sign in, sign out, and recover passwords.
 - **FR-AUTH-002:** The system shall support email verification and resend verification flows.
 - **FR-AUTH-003:** Authenticated users shall manage profile, preferences (language/theme/reader defaults), notifications, privacy, and security settings.
 - **FR-AUTH-004:** The system shall provide active session visibility and session revocation.
-- **FR-AUTH-005:** The system shall support account deletion/deactivation request flow with clear consequences.
+- **FR-AUTH-005:** The system shall support account deletion or deactivation requests with clear consequences. When deleting a contributor's account, remove or anonymize personal data according to applicable policy and remove the visible profile. Preserve releases, submitted files, and the minimum operational history that the team or platform must retain.
+- **FR-AUTH-006:** A reader can export their own account data, preferences, library, and reading history after identity verification. A personal export does not grant access to private team files, team records, or other users' data; team exports require separate authorization.
 
 #### 5.3 Reader personalization
-- **FR-READ-001:** The system shall provide reading history with remove/clear actions.
+- **FR-READ-001:** Provide opt-in account reading history with remove and clear actions. Turning history off stops recording new account reading activity without deleting existing records. Clearing existing history is a separate action.
 - **FR-READ-002:** The system shall provide following/subscriptions for series and updates feed.
 - **FR-READ-003:** The system shall provide library statuses and favorites according to the [domain model](#domain-and-data-model).
-- **FR-READ-004:** The system shall support custom lists/collections (create/edit/delete/add/remove/reorder as designed).
+- **FR-READ-004:** The system shall support custom lists and collections (create, edit, delete, add, remove, reorder, and share). Works remain visible in a shared or thematic list regardless of their available release languages; the reader's filter applies when entering a work and looking at its chapters.
 
 #### 5.4 Scanlation / team workspace
-- **FR-TEAM-001:** Users shall be able to apply to become scanlators.
-- **FR-TEAM-002:** Team admins shall manage teams, members, roles, and invites.
-- **FR-TEAM-003:** The system shall support series-scoped assignment (project leader/member assignments).
+- **FR-TEAM-001:** Users shall be able to apply to become scanlators. A user can receive a team invitation before approval, but production workspace access requires platform approval as a scanlator and that user's acceptance of the team invitation.
+- **FR-TEAM-002:** Team admins shall manage teams, members, roles, and invitations. When membership ends, revoke access granted through it immediately, preserve submitted work and contribution history, and make open tasks available for reassignment.
+- An active team must have at least one active Team Admin. The last administrator must transfer the role to another active member before voluntarily leaving an active team or stepping down. Platform-assisted recovery when the only administrator loses account access must be audited.
+- If the last administrator requests account deletion, transfer administration to another willing active member when possible. Otherwise, archive the team and record the decision so the request can proceed without leaving an active team without an administrator.
+- A team invitation expires seven days after issue and can be revoked. An invitation may await scanlator approval, but an expired or revoked invitation cannot grant membership. Issue a new invitation if the original expires.
+- **FR-TEAM-003:** The system shall support assignments scoped to a `Serie`. A Project Leader can manage releases and tasks for the assigned work. QA approval and publishing are separate permissions; leading a work grants neither automatically. A team may explicitly delegate publishing only for the assigned work.
+- Only a Team Admin can appoint a Project Leader or grant QA or publishing authority. Assigning a task does not grant a role; Project Leaders assign work to people already authorized for the relevant scope.
 - **FR-TEAM-004:** The system shall provide a team dashboard and operational views (active releases, pending actions).
+- **FR-TEAM-005:** An approved scanlator can request a new team. The team is created only after Platform Admin approval, and the requester becomes its first Team Admin.
+- **FR-TEAM-006:** Closing or archiving a team stops new production work and cancels scheduled publications that have not run. Preserve work in progress without publishing it. Existing public releases and their URLs remain available unless explicitly withdrawn or restricted under the normal moderation or access rules.
 
 #### 5.5 Catalog and metadata operations
-- **FR-CAT-001:** Authorized users shall create/edit series and chapter metadata.
+- **FR-CAT-001:** An authorized scanlation team can register a missing `Serie`, chapter, or part in the shared catalog without prior manual platform approval. Teams can propose changes to existing shared metadata for platform review and manage their own release metadata within their permissions.
 - **FR-CAT-002:** The system shall support genres/tags/themes/credits and metadata relations.
-- **FR-CAT-003:** The system shall support duplicate detection warnings and merge workflows (admin/catalog ops).
+- **FR-CAT-003:** The system shall support duplicate detection and reviewed merges. When a work, edition, chapter, and optional part match unambiguously, reuse the canonical chapter or part even if teams register it concurrently. Each team may create its own release. A similar title or matching number alone flags a possible duplicate for review without merging it. If reconciling canonical records would make two existing releases collide, route the case for catalog review. Do not automatically select a survivor or invalidate existing reader URLs.
 - **FR-CAT-004:** The system shall support cover/media management and public/private visibility controls.
+- **FR-CAT-005:** The catalog shall support numbered parts, such as `1.1` and `1.2`, as normal entries in the chapter sequence. Chapter and part numbers represent separate ordinals: `1.10` is distinct from `1.1` and follows `1.9`. Each part can be produced, reviewed, published, linked, and tracked independently. Reading one part does not mark another as read. The reader does not require a separate choice between a whole-chapter format and a parts format.
 
 #### 5.6 Production workflow
 - **FR-PROD-001:** Teams shall create chapter releases for a series/chapter/language context.
-- **FR-PROD-002:** The system shall support a configurable workflow-stage model for full product scope (fixed stages remain a valid baseline template).
+- **FR-PROD-002:** Teams shall be able to configure workflows around the mandatory QA stage. A workflow change applies to new releases by default. An in-progress release keeps the workflow it started with unless an authorized operator explicitly moves it to the revised workflow.
 - **FR-PROD-003:** Teams shall create/assign/update tasks by stage/release.
-- **FR-PROD-004:** The system shall support asset upload, preview, versioning, replacement, and metadata.
+- **FR-PROD-004:** The system shall support asset upload, preview, versioning, replacement, and metadata. For a partially failed batch, preserve successful files and allow failed files to be retried without duplicating the successful uploads. Block a workflow transition if a required page for that transition is still missing.
+- Each release defines its own ordered list of expected final pages; the canonical chapter's page count does not control release completeness. QA verifies that the release's expected pages are present and ordered correctly.
+- Concurrent uploads for the same page and asset type must not silently overwrite an accepted file. Keep the accepted file, report the conflict, and require an explicit replacement by an authorized actor. Retrying an already successful upload after a lost response must not replace or duplicate the file.
 - **FR-PROD-005:** The system shall track release/task/asset status transitions with auditability.
 
 #### 5.7 QA / review / correction
 - **FR-QA-001:** Authorized reviewers shall review releases/pages and annotate issues.
-- **FR-QA-002:** Reviewers shall approve or reject/request corrections.
+- **FR-QA-002:** Authorized reviewers shall record approval or rejection with any required correction. Teams can allow a contributor to review a release or require a separate reviewer. QA remains mandatory under both configurations.
 - **FR-QA-003:** Rejections shall route work back for correction with traceable reasons.
-- **FR-QA-004:** Corrections shall preserve release identity/URL continuity when republishing corrected content.
+- **FR-QA-004:** Corrections shall preserve the release ID and reader URL. A page-only correction requires re-review of the changed page while preserving approvals of unaffected pages. A page count or ordering change also requires review of the affected sequence. Continue serving the previously approved version during re-review unless a separate restriction applies.
 
 #### 5.8 Publishing and access control
-- **FR-PUBLSH-001:** Authorized users shall publish approved releases immediately or schedule publication.
+- **FR-PUBLSH-001:** Authorized users shall publish approved releases immediately or schedule publication. At the scheduled time, verify that the intended content still has valid QA approval and no applicable block. If either check fails, hold publication and notify the responsible team.
+- Scanlation teams may publish releases that meet QA, publishing-permission, and visibility requirements. NYXO does not pre-clear releases for copyright. Copyright notices and takedown requests are handled after publication.
 - **FR-PUBLSH-002:** The system shall support visibility/access states (private/unlisted/public as defined; including restricted access windows).
-- **FR-PUBLSH-003:** The system shall support unpublish/takedown/block states with reason and audit trail.
-- **FR-PUBLSH-004:** The reader/public pages shall reflect availability states (scheduled, unavailable, blocked, removed).
+- An authorized team can produce, review, and privately publish a release for a `Serie` that is not public. An eligible public release makes the `Serie` discoverable without a separate platform approval. Other releases remain private unless an authorized actor changes their visibility. If moderation later blocks all chapter content, the public `Serie` page stays available.
+- **FR-PUBLSH-003:** The system shall support unpublish/takedown/block states with reason and audit trail. A voluntary unpublish stops public reading at the same release URL, which continues to identify the release and report it as unavailable. Authorized team members retain workspace access to the work and its history subject to separate restrictions. Republishing uses the same URL and rechecks QA approval for the version being made live and any applicable blocks.
+- Unpublishing is separate from deleting files or records. Preserve production assets and their history when a release is unpublished; deletion is a separate action governed by the applicable retention policy.
+- **FR-PUBLSH-004:** The reader and public pages shall reflect availability states (scheduled, unavailable, blocked, removed). When a reader opens a blocked release directly, preserve its URL and offer an accessible alternative release if one exists. Do not redirect the reader to a different release from that URL.
 
 #### 5.9 Partnerships
 - **FR-PART-001:** Platform admins shall manage partnership requests and records.
 - **FR-PART-002:** The system shall support publisher/partner pages and claimed-series relations.
 - **FR-PART-003:** The system shall support rights-claim submission/handling workflows.
+- **FR-PART-004:** A jointly produced `ChapterRelease` can credit multiple contributing scanlation teams. For each release, the lead team identifies the teams that contributed; each team confirms its own credit before it is displayed publicly. Pending credits remain visible internally and do not block publication. The lead team can add a confirmed credit to a live release without reopening page QA. It submits content and corrections for QA, publishes, and republishes. Other credited teams can request a correction without changing the published release directly.
+- **FR-PART-005:** A scanlation team can invite one or more other teams to a partnership and acts as the lead team. Its scope can cover one or more works or a standalone canonical chapter. Each invitee accepts independently. The first acceptance activates the partnership, and pending invitees receive access only after accepting. An expansion requires each affected partner's acceptance before its access expands; the previously accepted scope remains in effect while the change is pending.
+- **FR-PART-006:** Members of an accepted partner team can receive tasks and submit production assets for assigned work within the partnership scope. This access does not extend to unrelated work in the lead team's workspace or grant publishing authority. A departing team loses access through the partnership and cannot receive new assignments. Preserve contribution history and existing public credits; credit corrections follow a separate process.
 
 #### 5.10 Moderation / trust & safety / legal ops
 - **FR-MOD-001:** Users/rights holders shall submit reports/claims (copyright/DMCA, TIDA, quality, inappropriate content).
-- **FR-MOD-002:** Staff shall triage cases in a unified queue with SLA/priority tracking.
-- **FR-MOD-003:** Staff shall apply moderation actions (dismiss, warn, request correction, block release, restore, strike/suspend actions as policy allows).
+- **FR-MOD-002:** Staff shall triage cases in a unified queue with SLA/priority tracking and review a report before blocking content. Intake alone does not apply a block.
+- **FR-MOD-003:** Staff shall apply moderation actions (dismiss, warn, request correction, block chapter content, restore, strike/suspend actions as policy allows). A block may target a specific `ChapterRelease` (one team's version in one language) or all releases of a canonical `Chapter`. A case may cover one, several, or all chapters of a `Serie`. The public `Serie` page remains available even when all of its chapters are blocked.
 - **FR-MOD-004:** The system shall track account/team standing and strike history with expiry rules.
-- **FR-MOD-005:** The system shall support counter-notice and legal-case communication timelines.
+- **FR-MOD-005:** The system shall support counter-notices and a case communication timeline. On a block or restoration, notify the affected team of the reason, affected content, and any available next step. Show the reporter only the progress and outcome they are allowed to see. Keep private data and internal case notes out of external updates.
 - **FR-MOD-006:** The system shall produce transparency-report data and publishable report records.
 
 #### 5.11 Platform admin
@@ -161,20 +181,27 @@ NYXO is a web platform for manga/manhwa/webtoon scanlation operations and readin
 
 #### 5.12 Billing / monetization
 - **FR-BILL-001:** The system shall present plans/pricing and support team subscription checkout/management.
-- **FR-BILL-002:** The system shall support seat/extra-member management and billing history/invoices/payment methods.
-- **FR-BILL-003:** The system shall support reader premium/early-access monetization flows (paywall, subscription management, access windows).
-- **FR-BILL-004:** The system shall handle payment failure/past-due states with recovery actions.
+- **FR-BILL-002:** The system shall support seat management, billing history, invoices, and payment methods. Count active direct memberships toward a team's seats. Pending invitations and contributors working through a partnership do not consume seats in the lead team's subscription unless they also hold active direct memberships there.
+- When no paid seat is available, accepting an invitation cannot activate the membership or create a charge. Keep the invitation pending while it remains valid. A Team Admin can free a seat or approve an additional seat after seeing the cost.
+- Reject a seat reduction below the number of active members. An authorized Team Admin must explicitly end enough memberships before confirming the reduction. Apply normal membership revocation, contribution preservation, and task reassignment rules.
+- **FR-BILL-003:** The system shall support reader premium/early-access monetization flows (paywall, subscription management, access windows). Reader cancellation stops renewal and preserves benefits through the paid term, subject to each content item's continued eligibility and any active access restriction.
+- At the configured end of a paid early-access window, make the release free only if the intended content still has valid QA approval, public distribution authorization, and no applicable block. If a check fails, keep public access restricted and notify the responsible team.
+- A failed Reader Premium renewal does not shorten the current paid term. Notify the reader and let them recover payment. Access for a new term starts only after the payment provider confirms that term's payment.
+- **FR-BILL-004:** On the first confirmed failure for an outstanding team payment, notify the billing contacts and start a seven-day grace period during which the workspace stays active. If the grace period expires without payment, make the production workspace read-only while preserving billing management and authorized data exports. Keep existing public releases available under their normal publication and moderation rules. Pause upcoming scheduled publications and require an authorized team member to reschedule after payment is resolved.
+- Voluntary team cancellation stops renewal and preserves production access through the end of the paid term. When the term ends, apply the same read-only, export, public-release, and scheduled-publication rules as a payment suspension.
 
 #### 5.13 Notifications
 - **FR-NOTIF-001:** The system shall provide an in-app notification inbox and notification context/deep links.
 - **FR-NOTIF-002:** Users shall manage personal notification preferences.
 - **FR-NOTIF-003:** Team admins shall manage team operational notification routing (role-based).
 - **FR-NOTIF-004:** The system shall support system announcements.
+- **FR-NOTIF-005:** Notify a reader who follows a work only when a release matches a selected language and notification preferences. Create one notification per reader and canonical chapter or separately published part on the first eligible release. Additional eligible translations update the available options without sending another chapter notification. A publication in an unselected language does not trigger a notification. Language changes update listings immediately and apply to future publications, with no retroactive notifications or deletion of existing inbox history. This filter does not apply to unrelated account, system, or team operational notices.
 
 #### 5.14 AI / OCR / translation assistance
 - **FR-AI-001:** The system shall provide AI assistance entry points in production workflows.
 - **FR-AI-002:** The system shall support OCR and translation-suggestion workflows with human review before apply.
-- **FR-AI-003:** The system shall provide AI usage history and admin/team controls (enablement/limits/policy).
+- **FR-AI-003:** OCR and AI translation are disabled by default. A Team Admin can enable them for all works in the team's workspace or for selected works after seeing what data is sent, how it is handled, and what usage limits apply. Enablement does not expand a member's access to any work. The system shall provide usage history and applicable controls and limits.
+- **FR-AI-004:** A work-specific setting takes precedence over the team's default, within platform policy. All AI operations performed for a team use its shared quota. Warn before the quota is exhausted and refuse new AI requests at the limit. Do not charge overages automatically; manual production remains available.
 
 ### 6. Non-functional requirements (NFR)
 
@@ -194,11 +221,15 @@ NYXO is a web platform for manga/manhwa/webtoon scanlation operations and readin
 - **NFR-SEC-002:** Sensitive actions shall be auditable (who/when/what/target/outcome).
 - **NFR-SEC-003:** PII and secrets shall be protected in transit and at rest.
 - **NFR-SEC-004:** File uploads shall be validated (type/size/malware scanning strategy) before trusted use.
+- **NFR-SEC-005:** Require two-factor authentication for Platform Admin accounts, operators with permission to block or restore content, and accounts with production infrastructure access.
 
 #### 6.4 Reliability and observability
 - **NFR-REL-001:** Critical workflows (auth, upload, publish, billing, moderation actions) shall emit structured logs and metrics.
 - **NFR-REL-002:** System shall provide error tracking and operational alerts.
 - **NFR-REL-003:** Backups and restore procedures shall be documented and tested.
+- **NFR-REL-004:** Target 99.9% monthly availability for public reading. Measure successful access to eligible chapter releases through the reader and the ability to load their published page images, so an image delivery failure counts against the target.
+- **NFR-REL-005:** For major incidents, target at most one hour of lost changes (recovery point objective) and restore critical workflows within four hours (recovery time objective). Verify both targets before opening access broadly.
+- **NFR-REL-006:** A provider outage must leave unrelated workflows usable. Expose dependent operations as pending or failed according to their outcome, retain delivery failures for operational follow-up, and never confirm a payment without payment-provider confirmation. Manual production remains available when AI assistance is unavailable.
 
 #### 6.5 Maintainability and scalability
 - **NFR-MAINT-001:** Codebase shall follow modular boundaries and documented ADRs.
@@ -208,7 +239,8 @@ NYXO is a web platform for manga/manhwa/webtoon scanlation operations and readin
 ### 7. Business requirements (BR)
 
 - **BR-001:** NYXO shall support a B2B team subscription model via Stripe. [A4](https://github.com/rickneves15/nyxo/issues/18) records the pricing hypothesis: USD 29 per month per team for up to 10 members, plus USD 5 per additional member. Validate pricing and tax treatment before charging.
-- **BR-002:** NYXO shall support reader premium/early-access monetization as a product capability.
+- **BR-002:** The team subscription pays for production tools and does not change reader access. Reader Premium and paid early access may include only releases with documented, express commercial authorization for that use.
+- The team subscription and Reader Premium have independent commercial readiness decisions. Team billing can open once its value and charging requirements are validated, while the reader offering remains gated on sufficient commercially authorized content and its own validation.
 - **BR-003:** NYXO shall support publisher/partnership workflows and claim handling.
 - **BR-004:** NYXO shall provide trust/safety operations to reduce legal/reputation risk.
 - **BR-005:** NYXO shall provide operational visibility (admin metrics/logs/health) for platform management.
@@ -220,11 +252,13 @@ Publisher revenue sharing (including the 70/30 proposal in A4) and the operating
 - **LR-001:** Provide DMCA/copyright and rights-holder reporting channels.
 - **LR-002:** Support TIDA and inappropriate-content/quality reporting categories (policy scope as approved/validated).
 - **LR-003:** Support case SLA tracking, notices, counter-notice flow, and auditable outcomes.
-- **LR-004:** Support release-level blocking/removal and restoration flows.
+- **LR-004:** Support blocking, removal, and restoration of affected chapter content after case review. Copyright blocks and restorations require an explicit rights-enforcement permission. Record the decision-maker, reason, and affected `ChapterRelease` or canonical `Chapter` scope for each action.
 - **LR-005:** Publish transparency reports on a defined cadence (A5 baseline: semiannual).
 - **LR-006:** Legal deadlines/automation and jurisdiction-specific behavior require legal validation before enforcement automation.
 
-The [content policy decision](https://github.com/rickneves15/nyxo/issues/19) sets operational triage targets of 24 hours for copyright/TIDA and 72 hours for other reports. A 48-hour correction window applies to quality and inappropriate-content cases, excluding copyright and TIDA. Standing expires after 90 days by default, 180 days for copyright/TIDA and 30 days for quality. Release-level blocks preserve the canonical `Serie` and `Chapter` metadata. Validate the proposed 10-business-day restoration rule, applicable notice deadlines, and invalidation of cached asset access before automating legal actions.
+Record whether a chapter-wide or work-wide decision covers only existing content or explicitly extends to future releases or chapters. A new publication follows the normal publishing rules unless it falls within an active block. Cases retain independent decisions: lifting one block never overrides a separate applicable block. Access resumes only when all applicable blocks are lifted or no longer apply and the ordinary publication conditions are met.
+
+The [content policy decision](https://github.com/rickneves15/nyxo/issues/19) sets operational triage targets of 24 hours for copyright/TIDA and 72 hours for other reports. A 48-hour correction window applies to quality and inappropriate-content cases, excluding copyright and TIDA. Standing expires after 90 days by default, 180 days for copyright/TIDA and 30 days for quality. A block denies access to the affected chapter content and preserves its catalog metadata. Validate the proposed 10-business-day restoration rule, applicable notice deadlines, and invalidation of cached asset access before automating legal actions.
 
 ### 9. Core business rules (selected)
 
@@ -413,8 +447,8 @@ Recommended modular monolith (initial) with clear domain boundaries:
 #### 3. Moderation/legal case
 1. Report/claim submitted.
 2. Case triaged in queue (SLA/priority).
-3. Action taken (request correction/block/remove/dismiss/etc.).
-4. Affected release visibility/access updated.
+3. Authorized staff review the case and record the action and its scope.
+4. If the decision blocks chapter content, access changes for the affected chapters. The public `Serie` page stays available.
 5. Notifications/audit/timers updated; transparency stats aggregated.
 
 #### 4. Billing/entitlements
@@ -494,8 +528,11 @@ Define the domain model, key entities, relationships, and state rules for the co
 | ScanlatorApplication | Request to become scanlator | belongs to user; reviewed by admin |
 | Team | Scanlation group/workspace | members, releases, subscriptions, settings |
 | TeamMembership | User membership in team | user + team + role |
+| TeamCreationRequest | An approved scanlator's request to start a team, decided by a Platform Admin | requester, decision, resulting team when approved |
+| TeamInvitation | Time-limited invitation for a user to join a team. Membership requires an approved scanlator accepting a valid invitation. | team, invitee, expiration |
+| ProjectLeaderAssignment | Project leadership granted within one team's work on one `Serie` | team, active member, `Serie` |
 | `Serie` | Platform-owned canonical work record | chapters, metadata, followers, team associations |
-| Chapter | Canonical chapter in series | series; chapter releases |
+| Chapter | One canonical chapter of a work and edition, shared across translations of that same chapter. Translation language is not part of its identity. | `Serie`, chapter releases |
 | ChapterRelease | Team/language release for a chapter | chapter + team + language; tasks/assets/publication |
 | WorkflowDefinition | Team-owned, ordered sequence of production stages with mandatory QA | team, stages |
 | WorkflowStage | Individual step in a workflow definition | workflow definition, releases, tasks |
@@ -506,7 +543,7 @@ Define the domain model, key entities, relationships, and state rules for the co
 | ReportCase | Moderation/legal report case | target (release/series/user/team), reporter |
 | ModerationAction | Action taken on case/target | case + actor + target |
 | AccountStanding | Standing/strikes state | user/team; actions history |
-| Partnership | Serie-specific agreement between teams granting read-only access to eligible in-progress work from acceptance onward | participating teams, `Serie` |
+| Partnership | Collaboration led by the scanlation team that invites one or more other teams. Its scope covers one or more `Serie` records or a standalone `Chapter`. The lead team owns the jointly produced releases; accepted teams can contribute within scope. | lead team, independently accepted invitations, scoped works or chapter |
 | Subscription | Team or reader subscription | owner (team/user) + plan |
 | Invoice/Payment | Billing records | subscription |
 | Notification | In-app notification | recipient + event target |
@@ -516,16 +553,16 @@ Define the domain model, key entities, relationships, and state rules for the co
 
 ### Important relationships and invariants
 
-- A **Serie** has many **Chapters**. Only a Platform Admin can make a `Serie` public.
-- A **Chapter** may have many **ChapterReleases** (different teams/languages).
-- At most one release per `(teamId, chapterId, language)`.
+- A **Serie** has many **Chapters**. It enters the public catalog when it has its first eligible public release; private work alone does not expose it.
+- A **Chapter** may have many **ChapterReleases**, including several releases in the same language from different teams. Translations of the same chapter in the same edition reference one canonical `Chapter`; each `ChapterRelease` records its translation language.
+- For a given chapter or part and release language, each team has at most one `ChapterRelease` ([ADR-004](adr/ADR-004-serie-release-model.md)). A revision by that team follows the correction flow and preserves the existing release ID and URL.
 - A **ChapterRelease** has tasks, assets, QA reviews, and publication state/history.
 - A correction updates the same `ChapterRelease` and preserves its reader URL. Keep the approved pages live during re-review unless a separate access restriction applies.
 - The default production workflow is Draft → Translation → Cleaning → Typesetting → QA → Approved → Published. Keep the current workflow stage separate from release and publication status. Configurable workflows must keep a mandatory QA stage.
 - Production images accept JPEG, PNG, or WebP up to 50 MiB with at least 800 pixels on the short side. The non-image `translated_text` contract remains open.
 - A `Serie` supplies the reading layout unless a `ChapterRelease` overrides it. Layout and source art color are independent.
 - A `LibraryEntry` supports `reading`, `on_hold`, `plan_to_read`, `dropped`, `completed`, and `re_reading`. A read marker applies across releases of the same canonical `Chapter`; resumption still uses the last release read.
-- Publisher relationships and rights claims are separate concepts from a team `Partnership`. Teams cannot see each other's in-progress work by default.
+- Publisher relationships and rights claims are separate concepts from a team `Partnership`. Teams cannot see each other's in-progress work by default. Public attribution identifies contributors; it does not itself grant control of the release.
 - Visibility/access checks must consider publication state, moderation blocks, and entitlements.
 
 ### State models (high-level)
@@ -557,11 +594,19 @@ Define the domain model, key entities, relationships, and state rules for the co
 - Series-scoped assignment (project leader/member)
 - Resource ownership (own profile/history/library)
 
-#### Examples
-- Team Admin can manage team settings/members/invites and team releases.
-- Project Leader can manage assigned series releases/tasks but not all team admin settings.
-- Moderator can act on cases but not platform settings.
-- Platform Admin can override/manage global configuration.
+#### Confirmed permissions
+
+| Actor | Can act on | Scope and conditions |
+|---|---|---|
+| Approved scanlator | Request a new team and accept a valid team invitation | Scanlator approval alone does not grant access to a team's workspace. |
+| Team Admin | Manage team settings, members, and invitations; appoint Project Leaders and grant QA or publishing permissions; manage team releases | Limited to the admin's team. The team must retain an active administrator. |
+| Project Leader | Manage releases and assign tasks to eligible participants for an assigned `Serie` | Task assignment does not grant roles. QA and publishing are separate permissions. A publishing delegation for one work does not apply to another. |
+| Accepted partner contributor | Complete assigned tasks and submit production assets | Requires accepted scope and assigned work. Publication and correction transitions stay with the lead team. |
+| Community Moderator | Receive, classify, and route copyright cases | Blocking and restoring on copyright grounds require separate rights-enforcement permission. |
+| Operator with rights-enforcement permission | Decide copyright blocks or restorations | Requires case review and an auditable reason and scope. |
+| Platform Admin | Approve team creation, recover team administration, manage global settings | Record administrative recovery actions. |
+
+Platform administration does not grant routine access to a team's private assets. Exceptional access requires a support or moderation case, explicit authorization, limited content scope, and expiry. Record the case, reason, scope, and actor who accessed the material. Team membership and partnership revocation rules continue to apply to ordinary access.
 
 ### Data and audit requirements
 
@@ -580,6 +625,7 @@ Define the domain model, key entities, relationships, and state rules for the co
 ### Open data/spec items to detail before implementation
 
 - Final permission matrix (role x action x resource)
+- Catalog migration for shared chapter identity. Current catalog lookup and uniqueness include `(serieId, chapterNumber, language)`. Before changing that contract, define edition and numbering rules, review existing records, and preserve release IDs, reader URLs, and associated history when reconciling language-specific chapter records.
 - Canonical state machines and allowed transitions (per module)
 - Retention policies (logs, cases, deleted accounts, assets)
 - Search indexing model and denormalization strategy
@@ -617,7 +663,7 @@ Define the testing and quality strategy for the complete NYXO product across web
 - Catalog/release/task/asset/publishing workflows.
 - Moderation case actions and audit log writes.
 - Billing webhook handling (idempotency, state sync).
-- Notification generation and preference filtering.
+- Notification generation, language preference filtering, and deduplication across releases of the same chapter or part. Verify that an unselected-language release sends nothing, the first matching release sends one notice, and additional matching releases add options without another delivery. Changing preferences must not backfill past notifications or delete existing inbox entries.
 
 #### 4. End-to-end tests (web)
 Critical user journeys (smoke + regression suites):
@@ -692,15 +738,27 @@ A release candidate must pass:
 - No open critical/high severity security or data-loss bugs
 - Accessibility smoke checks for changed critical flows
 - Migration/rollback plan verified for schema changes
+- Changes affecting private access, QA, publishing, content blocks, or billing must pass the affected end-to-end flows in staging and have a verified rollback or recovery plan. The plan must cover persisted data and external effects where applicable.
 
 ### Special test focus by domain
 
-- **Reader:** layout modes (RTL/LTR/vertical), progress resume, blocked/unavailable states.
+- **Reader:** layout modes (RTL/LTR/vertical), progress resume, language filtering across the catalog, same-language continuous transitions, explicit language choices, missing parts, and blocked/unavailable states.
 - **Workflow:** state transitions, rejection/reopen loops, audit trail integrity.
 - **Publishing:** visibility/entitlements enforcement, scheduled publish accuracy.
-- **Moderation:** case permissions, SLA timers, action side effects, auditability.
+- **Moderation:** triage and enforcement permissions; single-release, chapter-wide, and multi-chapter scope; decisions covering future content; overlapping blocks and restoration; recipient-specific notices; unaffected releases and catalog pages remain accessible; SLA timers and audit trail.
 - **Billing:** webhook idempotency, plan/seat changes, dunning/payment failure states.
 - **AI:** human-review gate (no auto-apply), quota/limit handling, failure fallbacks.
+
+### End-to-end acceptance scenarios
+
+| Scenario | Expected result | Requirements |
+|---|---|---|
+| The last administrator requests account deletion with no willing active successor. A draft is scheduled, and another release is already public. | Account deletion can proceed after the team is archived and the decision is recorded. The schedule is canceled and the draft is retained. The public release remains readable under its existing URL. | `FR-AUTH-005`, `FR-TEAM-002`, `FR-TEAM-006` |
+| Two scans register part `1.10` concurrently, then publish in the same language. | One catalog entry is reused, distinct from `1.1` and ordered after `1.9`. Each scan has its own release and reader URL. | `FR-CAT-003`, `FR-CAT-005`, `FR-PROD-001` |
+| A reader selects PT and EN. The current scan has no next chapter; one other scan publishes it in PT, then a third scan adds PT. | In separate runs, one matching PT alternative continues automatically; two matching PT alternatives require a choice. An EN-only next chapter requires an explicit language change. A missing part is not skipped automatically. | `FR-PUB-008`, `FR-PUB-009` |
+| A followed chapter is released first in ES, then in PT and EN for a reader who selected PT and EN. | ES does not trigger a notice. PT generates one notice. EN adds an option without another notice. Changing languages does not backfill or delete notifications. | `FR-PUB-009`, `FR-NOTIF-005` |
+| A release receives a page-only correction, then a block before its scheduled republication. | Unaffected page approvals are retained, the changed page needs review, and the block prevents republication even if QA passes. The original release URL is retained. | `FR-QA-004`, `FR-PUBLSH-001`, `LR-004` |
+| A team tries to accept an invitation with no seats left, then has a confirmed payment failure. | No membership or added charge is created by acceptance. When the grace period ends unpaid, the workspace becomes read-only, pending schedules pause, and already-public releases remain available. | `FR-BILL-002`, `FR-BILL-004` |
 
 ### Ownership and cadence
 
@@ -805,10 +863,10 @@ Define the infrastructure, deployment, CI/CD, observability, and operational pra
 
 ### Backups and disaster recovery
 
-- Automated daily DB backups + PITR (if supported).
+- Use database and object storage recovery controls that meet [NFR-REL-005](#64-reliability-and-observability). A daily backup alone does not meet the recovery point objective.
 - Backup retention policy documented.
 - Object storage versioning/lifecycle policies.
-- Regular restore drills (staging).
+- Run a restore exercise before broad external access and repeat it periodically. Verify database records and their corresponding files together. Confirm permissions and blocks still apply before treating access as restored.
 - Runbooks for incident response and rollback.
 
 ### Operational runbooks (minimum)
@@ -929,7 +987,7 @@ Define security, privacy, abuse-prevention, and legal/compliance controls for th
 
 - Report/claim intake for DMCA/copyright, TIDA, quality, inappropriate content (`PUB-027`, `PUB-029`, `MOD-*`).
 - Unified case queue with SLA timers and priority handling.
-- Release-level blocking/takedown/restoration flows with audit trail.
+- Audited blocking and restoration for individual releases, entire chapters, or sets of chapters. Keep catalog metadata available.
 - Counter-notice workflow support (legal validation required before automation).
 - Account/team standing, strikes, expiries, and appeals/counter-notice history.
 - Transparency report publication support (`MOD-009`, `PUB-028`).
@@ -978,14 +1036,57 @@ Define security, privacy, abuse-prevention, and legal/compliance controls for th
 
 The product has one scope. Delivery milestones establish implementation order and operating gates determine when a capability can be used. A capability can remain in scope while its rollout gate is open.
 
+### Delivery sequence
+
+Milestone dependencies determine when acceptance can be assessed. Preparation can run in parallel wherever its dependencies are available. Use the requirement groups in the [traceability matrix](#matrix) to break each milestone into work items.
+
+| Milestone | Depends on | Deliverables and acceptance evidence |
+|---|---|---|
+| **M1 — Verify the internal production workflow** | Existing identity, catalog, storage, and private production workflow | Rick completes and records two independent releases with authorized material. Exercise assignment, assets, rejection and rework, approval, private publication, reading, and a corrected page at the same URL. Record blockers and their resolution. Automated checks support this evidence. |
+| **M2 — Validate collaboration with invited teams** | M1 acceptance before invitations; tested team isolation and restricted access | Deliver identity and account flows, scanlator applications and invitations, team roles, catalog operations, configurable workflows and QA, restricted publication, in-app operational notifications, and scoped partnerships. Each of two independent teams completes two chapters with separate producers and reviewers and without Rick operating the workflow. Verify cross-team isolation, a scoped co-production, and access revocation on departure. |
+| **M3 — Establish trust and platform operations** | Scoped identity and the publishing model from M2; can be built while invited teams validate | Deliver report intake and tracking, staff triage and rights enforcement, review and restoration, audit and notices, standing and transparency reports, and administrative controls. Exercise a case from intake to a reviewed block and restoration, including multiple scopes, overlapping blocks, and notices. Demonstrate privileged 2FA, access revocation, and recovery of both data and media. |
+| **M4 — Open discovery and public reading** | M2 and M3 acceptance; external-access gate | Deliver public catalog, discovery/search and ranking, public information and policy pages, reader layouts and availability states, library, following, history, and release selection. Verify publication scheduling and block rechecks, reader access, acceptable accessibility, media uptime measurement, and recovery targets. Rick approves opening public access based on that evidence. |
+| **M5 — Launch the team subscription** | Validated team workflows from M2; team commercial gate | Deliver plan selection, seats, checkout, invoices, payment methods, recovery from failure, and team entitlements. Verify successful, delayed, and failed provider events, including retries and reconciliation without duplicate charges. Record demand, price, tax, and operating approval before charging. Public reader monetization is a separate dependency path. |
+| **M6 — Launch Reader Premium and paid early access** | M4 reader access, tested subscription infrastructure, and reader commercial gate | Verify a sufficient catalog with documented commercial authorization. Exercise checkout, access windows, term-end cancellation, and removal of access when a release is blocked or loses eligibility. The launch of the paid team subscription is not a prerequisite and a team subscription does not grant reader access. |
+| **M7 — Enable AI assistance in production** | M2 production workflow and approved provider, data handling, and cost limits | Deliver OCR, translation drafts, per-work controls, usage history, and quota enforcement. Show that teams can work manually when AI is disabled or unavailable, quota exhaustion cannot create an automatic charge, and no AI output changes release content without human review. |
+| **M8 — Complete integrations and operational reach** | The relevant operational systems in M2–M7; legal automation gate for automated legal actions | Deliver publisher partnership and claim operations, outbound integrations and webhooks, notification routing and announcements, and any approved legal automation. Verify separation of publisher claims from team partnerships, authenticated and retried deliveries, and auditable manual intervention for automated legal actions. Manual report handling belongs to M3 and can operate independently of legal automation. |
+
+### M2 acceptance evidence
+
+- Before invitations, record M1 operator acceptance and verify in staging that an unapproved invitee, a user from an unrelated team, and a departed member cannot access protected work or assets. Verify a scoped partner has access only to assigned work.
+- Record the two teams and the four completed releases. For each release, use NYXO's activity history to identify production, QA, and publication actors; verify that the producer and reviewer were different people. Record elapsed time, rework, and requests for help.
+- Guidance and reported problems are compatible with independent operation. A release does not count as independent if Rick had to perform a production, QA, or publishing action for the team. Record the blocker before retrying.
+- Verify that a Project Leader cannot grant permissions or publish without the appropriate delegation, and that any exceptional administrator access is case-linked, scoped, time-limited, and audited.
+
+### Operating gates
+
 | Gate | Evidence required | Status |
 |---|---|---|
 | Controlled internal validation | Rick completes two independent releases using public-domain or otherwise authorized material in a private workspace, with no charging and no technical blocker. Exercise production, QA, private publication, reading, and correction at the same URL. Record provenance, outcomes, and blockers. | Automated technical verification is [recorded](archive/operations/pilot-validation.md); it does not satisfy the operator acceptance criterion, which remains open in that record. |
-| External access | Verify permissions and team isolation in the intended operating environment, confirm publication rights and report intake, and review critical accessibility, reliability, and support readiness. Define external audience and measurable acceptance thresholds before opening access. | Criteria and approval owner to be agreed. Internal technical verification is not evidence of team adoption or reader retention. |
-| Commercial operation | Validate demand and pricing; confirm entity, jurisdictions, tax and invoicing treatment, applicable rights, and subscription/payment operations before collecting money. | Separate validation track; accountable owner and acceptance evidence to be assigned. |
-| Legal automation | Validate jurisdiction, notice eligibility, deadlines, counter-notices, and restoration rules; verify audit trails, manual intervention, and revocation of access to affected media. | Separate validation track; legal approval owner and acceptance evidence to be assigned. |
+| External access | After controlled internal validation, invite real scanlation teams to isolated workspaces, with publication and reading limited to authorized participants. Before opening team registration broadly, at least two independent teams must each complete two chapters, with production and QA performed by different people and without relying on Rick to operate the workflow. Before opening the public catalog, verify team isolation, report intake, and blocking, and review critical accessibility, reliability, and support readiness. | Rick approves access based on technical evidence. Team selection and metric thresholds remain open. Track time to publication, rework, and requests for help. |
+| Team subscription | Validate team demand and pricing, entity and tax/invoicing treatment, payment operations, and team entitlements before charging for production tools. | Rick approves charging after technical, legal, and tax validation. Qualified reviewers and evidence owners are still to be assigned. |
+| Reader Premium and paid early access | Validate reader demand, price, payment and access operations, and sufficient commercially authorized content before charging readers. | Rick approves separately from the team subscription. Qualified reviewers and evidence owners are still to be assigned. |
+| Legal automation | Validate jurisdiction, notice eligibility, deadlines, counter-notices, and restoration rules; verify audit trails, manual intervention, and revocation of access to affected media. | Rick approves product rollout after qualified legal validation and technical verification. The legal reviewer and specific acceptance evidence are still to be assigned. |
 
-Business and legal validation can run alongside planning and development. The commercial and legal automation gates apply independently. Product/engineering owns the documentation of each gate; assignment of checking and approval responsibilities remains an open decision.
+Business and legal validation can run alongside planning and development. The team subscription, Reader Premium, and legal automation gates apply independently. Record the approver, supporting evidence, and decision for each gate here.
+
+### Open decisions and evidence
+
+| Decision | What must be settled | Needed before |
+|---|---|---|
+| Invited teams and evidence | Select the participating teams and test material. The two-team, two-chapter acceptance minimum and the evidence to record are set. | Inviting teams for M2 |
+| Permissions and state transitions | Approve allowed actions and state transitions per domain, including delegated partner roles, moderation permissions, and entitlement changes. | Implementation of each affected feature |
+| Service limits and recovery | Establish workload and performance budgets, media capacity, backup retention, and recovery verification. Public-reader availability and recovery objectives are already set. | External-access gate |
+| Providers and integration contracts | Compare queue/worker, search, real-time updates, email, AI, and media delivery options against workload, reliability, data handling, and cost. Retain approved architecture choices unless a new decision supersedes them. | The affected integration or rollout |
+| Commercial terms and operations | Validate team pricing and seat accounting, reader pricing, catalog sufficiency and rights, entity and tax treatment, invoice/refund rules, and any publisher revenue share. | The affected commercial gate |
+| Content policy and data handling | Validate jurisdiction-specific notice/counter-notice/restoration rules, data retention and deletion, restrictions, and the ability to revoke issued media access. Assign qualified reviewers for the relevant decisions. | The affected public, commercial, or legal automation gate |
+
+### Readiness for implementation
+
+- An implementation item links to its milestone and requirement IDs, states its dependencies, and has an approved spec with acceptance cases for success, permission denial, and failure or recovery where applicable.
+- Review affected Figma designs and their required states before implementing UI changes under the approved design-first workflow.
+- Approve the relevant permissions, state transitions, contracts, and migration or recovery strategy before work on the affected item starts.
+- A milestone is accepted when its evidence is recorded and the relevant operating gate is approved. Planning status is separate from completed implementation or operational approval.
 
 ## Improvements and evolution backlog
 
@@ -1016,7 +1117,7 @@ Track architecture/product/operational improvements and evolution items for the 
 - Add bulk operations UX for moderation/admin/catalog where safe.
 
 #### Performance / scalability
-- Define SLOs (availability, latency, error budgets) for public and workspace APIs.
+- Instrument the public-reader availability target and define latency and workspace availability targets using measured production-like workloads.
 - Add CDN/image optimization pipeline (responsive sizes, AVIF/WebP, cache policies).
 - Add search indexing pipeline and relevance tuning.
 - Add background job observability and dead-letter handling.
@@ -1047,22 +1148,6 @@ Track architecture/product/operational improvements and evolution items for the 
 - Add feature-flag rollout playbooks and kill switches.
 - Add incident severity matrix and on-call/escalation policy.
 
-### Suggested implementation sequencing (technical)
-
-1. **Foundations:** auth/RBAC, design system, catalog, storage, audit/logging.
-2. **Core workflow:** releases/tasks/assets/QA/publish/reader.
-3. **Operations:** moderation/admin/settings/notifications.
-4. **Monetization:** billing/entitlements/paywalls.
-5. **Assistive/scale features:** AI/OCR/translation, advanced search/ranking, automation.
-
-### Exit criteria for “implementation-ready” planning
-
-- Figma review completed for the interfaces affected by each implementation item, including required states and variants.
-- Permission matrix approved.
-- State machines approved for release/publication/moderation/billing.
-- Open legal/tax validations tracked with owners.
-- Critical-path specs/issues created and linked to docs/UI IDs.
-
 ## UI traceability
 
 ### Purpose
@@ -1073,20 +1158,20 @@ Map major requirements to feature domains, UI interfaces, and implementation/tes
 
 | Requirement group | Feature/domain | UI IDs | Primary implementation areas | Test focus |
 |---|---|---|---|---|
-| FR-PUB-001..007 | Public discovery + legal/help pages | `PUB-001..PUB-030`, `GLOB-002..004`, `GLOB-010..016` | catalog/search/public pages/CMS/SEO | E2E discovery, SEO/render, accessibility, empty/error states |
-| FR-AUTH-001..005 | Auth/account/security | `AUTH-001..AUTH-017`, `GLOB-009` | auth service, sessions, email, profile prefs | auth integration/E2E, session/security tests |
-| FR-READ-001..004 | Library/following/history | `LIB-001..LIB-010`, `READ-001..READ-012` | reader/user data services | personalization E2E, privacy/authorization |
-| FR-TEAM-001..004 | Scanlator/team workspace | `SCAN-001..SCAN-006`, `TEAM-001..TEAM-010` | teams/memberships/invites/RBAC | role-based integration tests, invite flows |
-| FR-CAT-001..004 | Catalog operations | `CAT-001..CAT-010` | catalog/media/search indexing | CRUD integration, validation, duplicate/merge tests |
-| FR-PROD-001..005 | Production workflow | `PROD-001..PROD-015`, `GLOB-017..018` | workflow/tasks/assets/uploads | workflow state tests, upload resilience |
-| FR-QA-001..004 | QA/review/correction | `QA-001..QA-010` | QA annotations/decisions/versioning | rejection/reopen loops, audit trail |
-| FR-PUBLSH-001..004 | Publishing/access | `PUBL-001..PUBL-008`, `PUB-017..PUB-018`, `READ-012` | publish scheduler/visibility/entitlements | access control, schedule jobs, unpublish/block |
-| FR-PART-001..003 | Partnerships/claims | `PART-001..PART-006`, `PUB-029..PUB-030` | partnerships admin + claim linkage | admin workflows, claim routing |
+| FR-PUB-001..009 | Public discovery, reading, and legal/help pages | `PUB-001..PUB-030`, `READ-001..READ-012`, `GLOB-002..004`, `GLOB-010..016` | catalog/search/public pages/reader | E2E discovery, multi-language filtering, continuous chapter transitions, accessibility, SEO/render, empty/error states |
+| FR-AUTH-001..006 | Auth/account/security | `AUTH-001..AUTH-017`, `GLOB-009` | auth service, sessions, email, profile prefs | auth and session tests, account deletion with preserved production history, personal export isolation |
+| FR-READ-001..004 | Library/following/history | `LIB-001..LIB-010`, `READ-001..READ-012` | reader/user data services | personalization E2E, stop recording versus clear history, privacy and authorization |
+| FR-TEAM-001..006 | Scanlator/team workspace | `SCAN-001..SCAN-006`, `TEAM-001..TEAM-010` | teams/memberships/invites/RBAC | team creation, invitation expiry, scoped delegation, access revocation and task reassignment, last-admin recovery, closure without implicit release withdrawal |
+| FR-CAT-001..005 | Catalog operations | `CAT-001..CAT-010` | catalog/media/search indexing | chapter and part registration without prior approval, concurrent registrations reusing one canonical record, numbered part identity and ordering, same-language releases across teams, reviewed merge collisions |
+| FR-PROD-001..005 | Production workflow | `PROD-001..PROD-015`, `GLOB-017..018` | workflow/tasks/assets/uploads | workflow state tests, in-progress workflow changes, partial batch retry, ordered per-release page checks, upload conflicts and explicit replacement |
+| FR-QA-001..004 | QA/review/correction | `QA-001..QA-010` | QA annotations/decisions/versioning | reviewer eligibility, rejection/reopen loops, partial page and sequence re-review, preservation of approved content and links |
+| FR-PUBLSH-001..004 | Publishing/access | `PUBL-001..PUBL-008`, `PUB-017..PUB-018`, `READ-012` | publish scheduler/visibility/entitlements | private publishing under a non-public `Serie`, scheduled and manual QA/block rechecks, voluntary unpublish with stable URL and retained work history, accessible alternatives for blocked releases |
+| FR-PART-001..006 | Partnerships/claims/co-production credits | `PART-001..PART-006`, `PUB-017..PUB-018`, `PUB-029..PUB-030` | partnership records, release credits, claim linkage | independent invitation and expansion acceptance, scoped access and removal, lead-only publication, per-release credit confirmation, claim routing |
 | FR-MOD-001..006 | Moderation/legal ops | `MOD-001..MOD-010`, `PUB-027..PUB-030` | case management/SLA/actions/audit | permission/audit/SLA/timer tests |
 | FR-ADM-001..004 | Platform admin | `ADM-001..ADM-012`, `GLOB-019..020` | admin services/settings/flags/logs | admin RBAC, audit logs, ops dashboards |
-| FR-BILL-001..004 | Billing/monetization | `BILL-001..BILL-010`, `PUB-022` | Stripe integration/entitlements | webhook idempotency, billing E2E (test mode) |
-| FR-NOTIF-001..004 | Notifications | `NOTIF-001..NOTIF-005`, `GLOB-005..007` | event bus/notification service | preference filtering, deep-link fallback |
-| FR-AI-001..003 | AI/OCR/translation | `AI-001..AI-005` | AI orchestration/quotas/logging | human-review gate, failure/limit handling |
+| FR-BILL-001..004 | Billing/monetization | `BILL-001..BILL-010`, `PUB-022` | Stripe integration/entitlements | seat changes, team grace and read-only recovery, webhook idempotency, failed reader renewal without cutting the paid term, authorization and block rechecks at early-access expiry |
+| FR-NOTIF-001..005 | Notifications | `NOTIF-001..NOTIF-005`, `GLOB-005..007` | event bus/notification service | preference filtering, deduplication by reader and chapter or part, deep-link fallback |
+| FR-AI-001..004 | AI/OCR/translation | `AI-001..AI-005` | AI orchestration/quotas/logging | disabled default, per-work precedence, shared quota and warning, no automatic overages, human-review gate, failure handling |
 | NFR-UX/SEC/PERF/REL/MAINT | Cross-cutting | all | platform-wide | a11y, perf, security, observability, backups |
 
 ### UI coverage status
