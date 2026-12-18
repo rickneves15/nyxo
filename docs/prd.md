@@ -505,6 +505,7 @@ Plan for interrupted requests, late or repeated delivery, and out-of-order proce
 
 ### Observability and operations
 
+- The [API engineering-tooling spec](specs/api/engineering-tooling.md) proposes the first observability, performance, and security tools. The [Web tooling spec](specs/web/engineering-tooling.md) builds on the same conventions later. Review providers, retention, budgets, and alert ownership before activation.
 - Structured logs with request/correlation IDs.
 - Metrics: latency, error rates, queue lag, upload failures, publish failures.
 - Traces across API -> DB/queue/storage/providers.

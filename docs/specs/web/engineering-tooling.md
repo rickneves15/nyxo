@@ -1,0 +1,11 @@
+# Web engineering — Observability, performance, and security
+
+**Status:** Proposed tools for later Web implementation. **Requirements:** `NFR-UX-003`, `NFR-PERF-001`, `NFR-SEC-001`, `NFR-SEC-003`, `NFR-REL-001`, `NFR-REL-004`. The [API engineering foundation](../api/engineering-tooling.md) comes first; Web consumes the same safe correlation and authorization conventions.
+
+| Area | Proposed tools and evidence |
+|---|---|
+| Observability | Reuse OpenTelemetry for Next.js server traces where supported and correlate Web requests with API traces. Evaluate [Sentry for Next.js](https://docs.sentry.io/platforms/javascript/guides/nextjs/) for grouped server and browser errors. Record availability, failed page-image loads, and experience by bounded page category. Do not report private reader images, signed links, cookies, or raw browsing/history data; session replay is outside this package. |
+| Performance | Use [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci), [Next.js Bundle Analyzer](https://nextjs.org/docs/15/app/guides/package-bundling), and Web Vitals (LCP, INP, CLS). Establish a lab baseline for discovery, the reader, and the authenticated workspace. Review images, payloads, and client bundles against that baseline. Add sampled field telemetry only after privacy review; keep lab and real-user measurements separate. |
+| Security and accessibility | Reuse the repository's Playwright and axe-core. Verify authentication, private browser/storage state, safe rendering of user content, CSP and other approved headers, and handling of stale permissions. Consume CASL projections from the API instead of defining a separate policy. Automated checks complement manual keyboard and screen-reader evidence. |
+
+**Acceptance:** The same diagnostic reference leads from a Web error to the relevant API trace when available. A reader image failure is distinguishable from a shell failure. Compare changes against a recorded performance baseline without measuring private content. Validate unauthorized navigation, a scope switch, and a sensitive response using the approved API behavior. Confirm budgets, privacy, and alert ownership before enabling required gates or production telemetry.
