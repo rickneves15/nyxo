@@ -861,7 +861,7 @@ Failures are evidence about the affected gate, not delivery progress. Preserve t
 7. E2E smoke (selected suites) / preview deploy checks
 8. Security scans (SAST/dependency/secret)
 
-Compare the generated OpenAPI contract against the supported baseline and block incompatible changes without an approved version or migration plan. The current API serves the generated document at `/v1/openapi.json` and Scalar uses it at `/v1/docs`; the compatibility check runs on the document rather than the UI. `/v1` may be retired after supported consumers have migrated and the cutover is verified. The replacement route scheme is open. See [ENG-API-04](specs/api/engineering-tooling.md#eng-api-04--openapi-compatibility-and-scalar).
+Compare the generated OpenAPI contract against the supported baseline and block incompatible changes without an approved version or migration plan. New HTTP routes use `/api` without a version number. The generated contract moves to `/api/openapi.json`, and Scalar reads it at `/api/docs`; the compatibility check runs on the document. Retire the existing `/v1` prefix after supported consumers have migrated and the cutover is verified. Stable reader URLs do not change. See [ENG-API-04](specs/api/engineering-tooling.md#eng-api-04--openapi-compatibility-and-scalar).
 
 #### CD (main/release)
 1. Build a traceable artifact and record the versions of the app, configuration, and migrations.

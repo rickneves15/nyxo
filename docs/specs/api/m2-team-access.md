@@ -6,6 +6,7 @@
 
 - Reuse the current JWT/session model and API error conventions. Validate and map HTTP at the adapter; keep resource authorization and mutations enforceable at the application seam, even for callers other than HTTP.
 - Apply the [shared CASL v7 policy](../../adr/ADR-011-casl-authorization.md). Supply trusted current facts, evaluate the actual subject and action, project allowed read fields, and reject unauthorized writes. A shared policy module does not move session or database logic into Web.
+- New routes below use `/api` without a version number. Existing `/v1` callers stay supported until the [verified cutover](engineering-tooling.md#eng-api-04--openapi-compatibility-and-scalar) is complete.
 - Proposed HTTP errors for the new surfaces: `400` for invalid input, `401` for invalid authentication, `404` for missing or concealed resources outside the caller's visible scope, `403` for insufficient authority within visible scope, and `409` for current-state conflicts. Existing route behavior remains compatible unless its change is separately reviewed.
 - Requests do not supply authoritative owner IDs, audit actors, or entitlements. Load the actual scoped records and derive actor identity from the session. DTOs expose only the fields necessary for the operation.
 - Preserve current UUIDs, active publications, and the internal [M1 regression path](../../prd.md#m1-planning-internal-validation-and-regression-baseline). Staging can use seeded users and test providers. The manual M1 runs and Web changes do not gate API implementation.
@@ -36,9 +37,9 @@
 
 | Operation | Input and successful response |
 |---|---|
-| `POST /v1/auth/register` | Account email and password under the identity policy; `202` with a generic outcome. A successful request gives the account reader eligibility only, subject to verification. |
-| `POST /v1/auth/email-verification/resend` | Email; `202` with the same generic outcome for eligible and ineligible requests. |
-| `POST /v1/auth/email-verification/confirm` | Verification credential; `204` after success. Invalid, consumed, or expired credentials return the same safe failure class with no account details. |
+| `POST /api/auth/register` | Account email and password under the identity policy; `202` with a generic outcome. A successful request gives the account reader eligibility only, subject to verification. |
+| `POST /api/auth/email-verification/resend` | Email; `202` with the same generic outcome for eligible and ineligible requests. |
+| `POST /api/auth/email-verification/confirm` | Verification credential; `204` after success. Invalid, consumed, or expired credentials return the same safe failure class with no account details. |
 
 | Given | When | Then |
 |---|---|---|
@@ -70,12 +71,12 @@
 
 | Operation | Actor and outcome |
 |---|---|
-| `POST /v1/scanlator-applications`; `GET /v1/me/scanlator-applications` | Signed-in applicant submits and views their own applications. Creation returns `201`; statuses are reviewable independently of membership. |
-| `POST /v1/admin/scanlator-applications/:id/decision` | Platform Admin with valid factor proof records approval or rejection, with a reason for rejection. Returns `200` with the outcome. |
-| `POST /v1/team-creation-requests`; `GET /v1/me/team-creation-requests` | Approved scanlator submits a request and views their own. Creation returns `201`. |
-| `POST /v1/admin/team-creation-requests/:id/decision` | Authorized Platform Admin decides the request. `200` includes the resulting team ID after approval. |
-| `POST /v1/teams/:teamId/invitations`; `DELETE /v1/teams/:teamId/invitations/:id` | Own Team Admin creates (`201`) or revokes (`204`) a pending invitation. |
-| `POST /v1/team-invitations/accept` | Signed-in invitee presents the invitation credential. `200` returns the membership after acceptance; unavailable or mismatched invitations are concealed. |
+| `POST /api/scanlator-applications`; `GET /api/me/scanlator-applications` | Signed-in applicant submits and views their own applications. Creation returns `201`; statuses are reviewable independently of membership. |
+| `POST /api/admin/scanlator-applications/:id/decision` | Platform Admin with valid factor proof records approval or rejection, with a reason for rejection. Returns `200` with the outcome. |
+| `POST /api/team-creation-requests`; `GET /api/me/team-creation-requests` | Approved scanlator submits a request and views their own. Creation returns `201`. |
+| `POST /api/admin/team-creation-requests/:id/decision` | Authorized Platform Admin decides the request. `200` includes the resulting team ID after approval. |
+| `POST /api/teams/:teamId/invitations`; `DELETE /api/teams/:teamId/invitations/:id` | Own Team Admin creates (`201`) or revokes (`204`) a pending invitation. |
+| `POST /api/team-invitations/accept` | Signed-in invitee presents the invitation credential. `200` returns the membership after acceptance; unavailable or mismatched invitations are concealed. |
 
 | Given | When | Then |
 |---|---|---|
@@ -90,7 +91,7 @@
 
 **Context:** Team membership and authority over a given `Serie` can change without ending the account's sessions or other valid memberships. **Requirements:** `FR-TEAM-002`, `FR-TEAM-003`, `FR-TEAM-006`, `NFR-SEC-001`, `NFR-SEC-002`.
 
-**Proposed contract:** `GET /v1/teams/:teamId/memberships` returns scoped membership data; `PATCH /v1/teams/:teamId/memberships/:id` records a permitted role change; `DELETE /v1/teams/:teamId/memberships/:id` ends membership. `PUT /v1/teams/:teamId/series/:serieId/grants/:userId` sets explicit work grants for an eligible direct member; it does not confer grants outside the route scope. Administration is restricted to the relevant Team Admin; keep QA, project leadership, and publishing authority separate. Return `409` when a change would leave an active team without an active Team Admin.
+**Proposed contract:** `GET /api/teams/:teamId/memberships` returns scoped membership data; `PATCH /api/teams/:teamId/memberships/:id` records a permitted role change; `DELETE /api/teams/:teamId/memberships/:id` ends membership. `PUT /api/teams/:teamId/series/:serieId/grants/:userId` sets explicit work grants for an eligible direct member; it does not confer grants outside the route scope. Administration is restricted to the relevant Team Admin; keep QA, project leadership, and publishing authority separate. Return `409` when a change would leave an active team without an active Team Admin.
 
 | Given | When | Then |
 |---|---|---|
@@ -104,7 +105,7 @@
 
 **Context:** The private reader currently exposes storage-signed previews for the seeded workflow. Ceasing to issue new links does not by itself revoke a previously issued link. **Requirements:** `FR-PUBLSH-002`, `FR-TEAM-002`, `NFR-SEC-001`.
 
-**Proposed contract:** Add `GET /v1/chapter/:chapterReleaseId/pages/:pageNumber/content` for private reader media and `GET /v1/assets/:id/content` for authorized production asset retrieval. Authenticate and recheck the actual publication or production grant before delivery. Return the approved bytes and content type on success; conceal unavailable private content with `404` for callers without visibility. A revocable API-controlled reference is the baseline to evaluate; do not issue reusable direct storage links for newly enabled multi-team private routes. Responses, caches, and logs must not expose storage credentials or reusable media access.
+**Proposed contract:** Add `GET /api/chapter/:chapterReleaseId/pages/:pageNumber/content` for private reader media and `GET /api/assets/:id/content` for authorized production asset retrieval. Authenticate and recheck the actual publication or production grant before delivery. Return the approved bytes and content type on success; conceal unavailable private content with `404` for callers without visibility. A revocable API-controlled reference is the baseline to evaluate; do not issue reusable direct storage links for newly enabled multi-team private routes. Responses, caches, and logs must not expose storage credentials or reusable media access.
 
 | Given | When | Then |
 |---|---|---|
