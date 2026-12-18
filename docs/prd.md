@@ -220,7 +220,7 @@ When delivery priorities conflict, address the bottleneck that prevents teams fr
 #### 6.2 Performance
 - **NFR-PERF-001:** Public pages and reader shall be optimized for fast perceived loading (skeletons/SSR/streaming where applicable).
 - **NFR-PERF-002:** Search/filter interactions shall provide immediate UI feedback. Validate response-time budgets against representative devices and traffic before setting SLOs.
-- **NFR-PERF-003:** Uploads shall show progress and support retry for recoverable failures.
+- **NFR-PERF-003:** Uploads shall show progress and support retry for recoverable failures. Bound upload and processing concurrency per team to preserve shared capacity. Reaching a limit does not discard accepted files; a team can resume work that is still pending.
 
 #### 6.3 Security and privacy
 - **NFR-SEC-001:** Enforce authentication and resource- and field-level authorization on protected actions. Use one shared CASL v7 policy for role, attribute, relationship, and field grants, as defined by [ADR-011](adr/ADR-011-casl-authorization.md).
@@ -940,12 +940,14 @@ Assign a response owner and escalation path before deploying each capability. Re
 
 ### Performance and scaling
 
+- Establish the first staging baseline with k6 for release listing, opening the reader, loading page media, and concurrent uploads. Set per-workflow latency and error budgets after measuring representative workloads. See [ENG-API-02](specs/api/engineering-tooling.md#eng-api-02--performance-baselines-and-safe-optimization).
 - Establish workload assumptions for catalog/search, page delivery, concurrent uploads, queue bursts, and authenticated workspace mutations before choosing scale limits. Media traffic and API traffic require separate measurement.
 - Use public caching and background processing only where consistent with authorization and freshness requirements. Watch for stale visibility, slow restriction propagation, and one team exhausting shared work capacity.
 - Evaluate load and failure recovery with realistic chapter sizes, multiple teams, and provider delays. Use the result to set alerting thresholds, latency budgets, and concurrency limits; these numbers are not yet approved.
 
 ### Cost and capacity controls
 
+- Enforce the approved per-team concurrency limits for uploads and processing. Validate isolation under concurrent workloads and preserve accepted work when another request must wait or retry. Choose numerical limits from the measured baseline.
 - Track storage, media egress, processing, queue activity, AI consumption, and observability costs separately so increases can be explained by workload.
 - Define temporary-file and orphan cleanup without removing assets still referenced by approved content, work in progress, or retained case evidence.
 - Use controlled staging resources and provider test modes. Confirm spend thresholds, AI and upload quotas, and ownership of payment and infrastructure alerts before production activation.

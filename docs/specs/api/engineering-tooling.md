@@ -1,6 +1,6 @@
 # API engineering — Observability, performance, and security
 
-**Status:** Initial observability, CI security, OpenAPI compatibility, and durable event delivery requirements approved. Tool details and operating thresholds remain under review. **Requirements:** `NFR-PERF-001`–`NFR-PERF-003`, `NFR-SEC-001`–`NFR-SEC-005`, `NFR-REL-001`–`NFR-REL-006`, `NFR-MAINT-002`. The [PRD](../../prd.md#infrastructure-and-devops) owns operating objectives. This is an API-first workstream; [Web tooling](../web/engineering-tooling.md) is planned separately.
+**Status:** Initial observability, CI security, OpenAPI compatibility, durable events, recovery behavior, and performance/fairness requirements approved. Tool details and operating thresholds remain under review. **Requirements:** `NFR-PERF-001`–`NFR-PERF-003`, `NFR-SEC-001`–`NFR-SEC-005`, `NFR-REL-001`–`NFR-REL-006`, `NFR-MAINT-002`. The [PRD](../../prd.md#infrastructure-and-devops) owns operating objectives. This is an API-first workstream; [Web tooling](../web/engineering-tooling.md) is planned separately.
 
 The API already uses NestJS with Fastify, PostgreSQL with Drizzle, S3-compatible storage, Vitest, and GitHub Actions. Reuse these for tests and runtime integration. The following packages can advance alongside M2; a telemetry account or a load-test budget does not block implementing the first authorization slice. Evidence is required before the applicable external or production gate.
 
@@ -23,13 +23,14 @@ The API already uses NestJS with Fastify, PostgreSQL with Drizzle, S3-compatible
 
 ## ENG-API-02 — Performance baselines and safe optimization
 
-**Proposed tools:** [k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/) for reproducible load tests and regression thresholds; [PostgreSQL query plans](https://www.postgresql.org/docs/current/using-explain.html) and `pg_stat_statements` where permitted for query diagnosis; existing Vitest/HTTP integration tests for authorization and business correctness.
+**Tools:** [k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/) for the approved staging baseline and eventual regression thresholds. Review [PostgreSQL query plans](https://www.postgresql.org/docs/current/using-explain.html) and `pg_stat_statements` where permitted for query diagnosis. Reuse Vitest and HTTP integration tests for authorization and business correctness.
 
-- Establish a baseline on isolated local or staging data: team-scoped lists, reader metadata and private media, concurrent uploads, QA/publication, then search and queue workloads when available. Record data size, test concurrency, environment, latency percentiles, error rate, and saturation. Run no load suite against live customer workspaces.
+- Establish the first staging baseline on isolated, representative data: list releases, open the reader, load page media, and submit concurrent uploads. Record data size, test concurrency, environment, latency percentiles, error rate, and saturation by workflow. Extend to QA/publication, search, and queues as those paths become available. Run no load suite against live customer workspaces.
+- Bound upload and processing concurrency by the owning team. Verify that a saturated team does not prevent another team from reading or submitting work. Excess work needs an explicit waiting or retryable outcome; files already accepted are preserved and only unfinished work needs to resume. The admission mechanism and numerical limits follow workload evidence.
 - Use evidence to select optimizations: query shape and indexes, pagination, pressure on storage and database connections, and media or cache policy. Measure the same workload before and after. Apply authorization before pagination and counting, and prove that caching or a query change does not preserve expired grants or serve blocked content.
 - Adopt regression thresholds only after representative workloads and budgets are approved. Keep a small API smoke run in CI; run sustained workloads only in the designated environment with explicit limits.
 
-**Acceptance:** Produce a repeatable comparison for at least one measured bottleneck. Verify status/error semantics and cross-team isolation under that workload. Identify who owns each budget and how the test outcome is recorded before restricting merges based on it.
+**Acceptance:** Produce the four-workflow baseline and a repeatable comparison for at least one measured bottleneck. Exercise two teams under concurrent load, including a limit outcome and resumed work without loss or duplication. Verify status/error semantics and authorization isolation. Identify who owns each budget and how the test outcome is recorded before restricting merges based on it.
 
 ## ENG-API-03 — Security controls and CI checks
 
