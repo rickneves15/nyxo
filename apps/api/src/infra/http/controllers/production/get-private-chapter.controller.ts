@@ -14,7 +14,7 @@ import {
   privateChapterParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotPublicationService } from '@/domains/production/application/services/pilot-publication.service'
+import { PublicationService } from '@/domains/production/application/services/publication.service'
 import { AssetStorageUnavailableError } from '@/domains/production/application/storage/asset-storage'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { GetPrivateChapterOpenApi } from '@/infra/http/openapi/production.openapi'
@@ -24,9 +24,7 @@ import { CHAPTER_ROUTE } from '@/infra/http/routes'
 
 @Controller(CHAPTER_ROUTE)
 export class GetPrivateChapterController {
-  constructor(
-    @Inject(PilotPublicationService) private readonly publications: PilotPublicationService
-  ) {}
+  constructor(@Inject(PublicationService) private readonly publications: PublicationService) {}
 
   @Get(':chapterReleaseId')
   @Header('Cache-Control', 'no-store')

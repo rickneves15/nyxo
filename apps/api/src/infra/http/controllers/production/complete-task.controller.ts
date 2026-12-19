@@ -5,9 +5,9 @@ import {
   taskIdParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotProgressService } from '@/domains/production/application/services/pilot-progress.service'
+import { ProgressService } from '@/domains/production/application/services/progress.service'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
-import { toPilotProgressException } from '@/infra/http/errors/pilot-progress-error'
+import { toProgressException } from '@/infra/http/errors/progress-error'
 import { CompleteTaskOpenApi } from '@/infra/http/openapi/production.openapi'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
 import { toTaskProgressResponse } from '@/infra/http/presenters/production/task.presenter'
@@ -15,7 +15,7 @@ import { TASKS_ROUTE } from '@/infra/http/routes'
 
 @Controller(TASKS_ROUTE)
 export class CompleteTaskController {
-  constructor(@Inject(PilotProgressService) private readonly progress: PilotProgressService) {}
+  constructor(@Inject(ProgressService) private readonly progress: ProgressService) {}
 
   @Patch(':id/complete')
   @CompleteTaskOpenApi()
@@ -28,7 +28,7 @@ export class CompleteTaskController {
       UniqueEntityID.createFromString(id),
       'complete'
     )
-    if (result.isLeft()) throw toPilotProgressException(result.value, 'Task')
+    if (result.isLeft()) throw toProgressException(result.value, 'Task')
     return toTaskProgressResponse(result.value)
   }
 }

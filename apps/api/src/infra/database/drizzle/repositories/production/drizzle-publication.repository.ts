@@ -6,12 +6,10 @@ import type {
   PublicationRepository,
 } from '@/domains/production/application/repositories/publication.repository'
 import { Publication } from '@/domains/production/enterprise/entities/publication.entity'
-import {
-  PILOT_QA_STAGE_ORDER,
-  PILOT_TEAM_ID,
-  PILOT_WORKFLOW_ID,
-} from '@/domains/production/enterprise/pilot-workflow-ids'
 import type { DB } from '@/infra/database/drizzle/client'
+
+const QA_STAGE_ORDER = 4
+
 import {
   toDomainPublication,
   toDrizzlePublication,
@@ -23,20 +21,23 @@ import {
   publications,
   workflowStages,
 } from '@/infra/database/drizzle/schema/production'
-import { lockPilotRelease, recordPilotReleaseTransition } from './drizzle-pilot-release-transitions'
+import { lockRelease, recordReleaseTransition } from './drizzle-release-transitions'
 
 export class DrizzlePublicationRepository implements PublicationRepository {
   constructor(private readonly database: Pick<DB, 'select' | 'transaction'>) {}
 
   publish(
+    teamId: UniqueEntityID,
     releaseId: UniqueEntityID,
     actorId: UniqueEntityID
   ): ReturnType<PublicationRepository['publish']> {
     return this.database.transaction(async (transaction) => {
-      const release = await lockPilotRelease(transaction, eq(chapterReleases.id, releaseId.value))
+      const release = await lockRelease(
+        transaction,
+        teamId,
+        eq(chapterReleases.id, releaseId.value)
+      )
       if (!release) return left('not-found')
-      if (release.workflowDefinitionId !== PILOT_WORKFLOW_ID.value)
-        return left('invalid-transition')
 
       if (release.status === 'published') {
         const [existing] = await transaction
@@ -56,7 +57,7 @@ export class DrizzlePublicationRepository implements PublicationRepository {
         .where(
           and(
             eq(workflowStages.workflowDefinitionId, release.workflowDefinitionId),
-            inArray(workflowStages.order, [PILOT_QA_STAGE_ORDER + 1, PILOT_QA_STAGE_ORDER + 2])
+            inArray(workflowStages.order, [QA_STAGE_ORDER + 1, QA_STAGE_ORDER + 2])
           )
         )
         .orderBy(asc(workflowStages.order))
@@ -76,7 +77,7 @@ export class DrizzlePublicationRepository implements PublicationRepository {
         .returning({ id: publications.id })
       if (!inserted) return left('invalid-transition')
 
-      await recordPilotReleaseTransition(
+      await recordReleaseTransition(
         transaction,
         release,
         { fromStageId: approved.id, toStageId: published.id, status: 'published' },
@@ -88,8 +89,8 @@ export class DrizzlePublicationRepository implements PublicationRepository {
   }
 
   async findReadable(
-    releaseId: UniqueEntityID,
-    actorId: UniqueEntityID
+    teamId: UniqueEntityID,
+    releaseId: UniqueEntityID
   ): Promise<PrivatePublicationContent | null> {
     const rows = await this.database
       .select({
@@ -126,11 +127,9 @@ export class DrizzlePublicationRepository implements PublicationRepository {
       .where(
         and(
           eq(publications.chapterReleaseId, releaseId.value),
-          eq(publications.publishedBy, actorId.value),
           eq(publications.status, 'live'),
           eq(publications.visibility, 'private'),
-          eq(chapterReleases.teamId, PILOT_TEAM_ID.value),
-          eq(chapterReleases.workflowDefinitionId, PILOT_WORKFLOW_ID.value)
+          eq(chapterReleases.teamId, teamId.value)
         )
       )
       .orderBy(asc(assets.pageNumber))

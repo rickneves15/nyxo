@@ -18,7 +18,7 @@ import {
   assetUploadParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
+import { AssetService } from '@/domains/production/application/services/asset.service'
 import { AssetStorageUnavailableError } from '@/domains/production/application/storage/asset-storage'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { UploadAssetOpenApi } from '@/infra/http/openapi/production.openapi'
@@ -29,7 +29,7 @@ import { readImageUpload } from '@/infra/http/uploads/read-image-upload'
 
 @Controller(RELEASES_ROUTE)
 export class UploadAssetController {
-  constructor(@Inject(PilotAssetService) private readonly assets: PilotAssetService) {}
+  constructor(@Inject(AssetService) private readonly assets: AssetService) {}
 
   @Post(`:releaseId/${ASSETS_ROUTE}`)
   @HttpCode(HttpStatus.CREATED)

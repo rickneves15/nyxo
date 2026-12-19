@@ -3,6 +3,7 @@ import fastifyMultipart from '@fastify/multipart'
 import type { NestApplicationOptions } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { AppModule } from './app.module'
 import { readServerEnv } from './env/env'
 import { LoginBadRequestFilter } from './http/filters/login-bad-request.filter'
@@ -23,8 +24,8 @@ export async function createApp(options?: NestApplicationOptions): Promise<NestF
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   })
-  await app.register(fastifyCookie)
-  await app.register(fastifyMultipart)
+  await app.register(fastifyCookie as unknown as FastifyPluginAsync)
+  await app.register(fastifyMultipart as unknown as FastifyPluginAsync)
   setupOpenApi(app, API_PREFIX)
 
   return app

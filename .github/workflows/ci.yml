@@ -85,8 +85,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/pnpm-setup
-      - name: Build types package
-        run: pnpm --filter @nyxo/types run build
+      - name: Build API workspace dependencies
+        run: pnpm --filter '@nyxo/api^...' --if-present run build
       - uses: ./.github/actions/postgres-setup
       - name: Apply database migrations
         run: pnpm db:migrate

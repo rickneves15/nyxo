@@ -8,12 +8,10 @@ import type {
   NewImageAsset,
 } from '@/domains/production/application/repositories/asset.repository'
 import { canEditReleaseAssets } from '@/domains/production/enterprise/can-edit-release-assets'
-import {
-  PILOT_QA_STAGE_ORDER,
-  PILOT_TEAM_ID,
-  PILOT_WORKFLOW_ID,
-} from '@/domains/production/enterprise/pilot-workflow-ids'
 import type { DB } from '@/infra/database/drizzle/client'
+
+const QA_STAGE_ORDER = 4
+
 import {
   toAssetSummary,
   toDrizzleAsset,
@@ -24,7 +22,11 @@ import {
   publications,
   workflowStages,
 } from '@/infra/database/drizzle/schema/production'
-import { recordPilotReleaseTransition, type Transaction } from './drizzle-pilot-release-transitions'
+import {
+  lockRelease,
+  recordReleaseTransition,
+  type Transaction,
+} from './drizzle-release-transitions'
 
 const activeAsset = and(isNull(assets.deletedAt), isNull(assets.pendingCorrectionAt))
 
@@ -46,16 +48,11 @@ export class DrizzleAssetRepository implements AssetRepository {
     correctionOf?: string
   ): ReturnType<AssetRepository['insert']> {
     return this.database.transaction(async (transaction) => {
-      const [release] = await transaction
-        .select()
-        .from(chapterReleases)
-        .where(
-          and(
-            eq(chapterReleases.id, asset.chapterReleaseId.value),
-            eq(chapterReleases.teamId, teamId.value)
-          )
-        )
-        .for('no key update')
+      const release = await lockRelease(
+        transaction,
+        teamId,
+        eq(chapterReleases.id, asset.chapterReleaseId.value)
+      )
       if (!release) return 'not-found'
       const publisherId = await this.findPublisher(transaction, release.id)
       if (correctionOf) {
@@ -82,7 +79,6 @@ export class DrizzleAssetRepository implements AssetRepository {
     asset: NewImageAsset,
     correctsAssetId: string
   ): Promise<AssetInsertOutcome> {
-    if (release.workflowDefinitionId !== PILOT_WORKFLOW_ID.value) return 'invalid-correction'
     const [qa, published] = await transaction
       .select({
         id: workflowStages.id,
@@ -93,7 +89,7 @@ export class DrizzleAssetRepository implements AssetRepository {
       .where(
         and(
           eq(workflowStages.workflowDefinitionId, release.workflowDefinitionId),
-          inArray(workflowStages.order, [PILOT_QA_STAGE_ORDER, PILOT_QA_STAGE_ORDER + 2])
+          inArray(workflowStages.order, [QA_STAGE_ORDER, QA_STAGE_ORDER + 2])
         )
       )
       .orderBy(workflowStages.order)
@@ -131,7 +127,7 @@ export class DrizzleAssetRepository implements AssetRepository {
       .returning({ id: assets.id })
     if (!inserted) return 'correction-pending'
 
-    await recordPilotReleaseTransition(
+    await recordReleaseTransition(
       transaction,
       release,
       { fromStageId: fromPublished ? published.id : qa.id, toStageId: qa.id, status: 'in_review' },
@@ -141,7 +137,11 @@ export class DrizzleAssetRepository implements AssetRepository {
     return 'inserted'
   }
 
-  async findPendingCorrection(releaseId: UniqueEntityID, actorId: UniqueEntityID) {
+  async findPendingCorrection(
+    teamId: UniqueEntityID,
+    releaseId: UniqueEntityID,
+    actorId: UniqueEntityID
+  ) {
     const [result] = await this.database
       .select({ candidate: assets })
       .from(publications)
@@ -153,8 +153,7 @@ export class DrizzleAssetRepository implements AssetRepository {
       .where(
         and(
           eq(chapterReleases.id, releaseId.value),
-          eq(chapterReleases.teamId, PILOT_TEAM_ID.value),
-          eq(chapterReleases.workflowDefinitionId, PILOT_WORKFLOW_ID.value),
+          eq(chapterReleases.teamId, teamId.value),
           inArray(chapterReleases.status, ['published', 'in_review']),
           eq(publications.publishedBy, actorId.value)
         )

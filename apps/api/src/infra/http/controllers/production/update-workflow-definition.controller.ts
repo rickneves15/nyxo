@@ -20,7 +20,7 @@ import {
   workflowDefinitionParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { FixedPilotWorkflowError } from '@/domains/production/application/errors/fixed-pilot-workflow.error'
+import { FixedWorkflowError } from '@/domains/production/application/errors/fixed-workflow.error'
 import { WorkflowNotFoundError } from '@/domains/production/application/errors/workflow-not-found.error'
 import { WorkflowValidationError } from '@/domains/production/application/errors/workflow-validation.error'
 import type { WorkflowStageInput } from '@/domains/production/application/services/workflow-definition.service'
@@ -75,7 +75,7 @@ export class UpdateWorkflowDefinitionController {
 
     if (result.isLeft()) {
       const error = result.value
-      if (error instanceof FixedPilotWorkflowError) {
+      if (error instanceof FixedWorkflowError) {
         throw new ConflictException(error.message)
       }
       if (error instanceof WorkflowNotFoundError) {

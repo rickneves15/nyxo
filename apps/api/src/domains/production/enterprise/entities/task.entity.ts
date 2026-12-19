@@ -7,6 +7,7 @@ export interface NewTaskProps {
   chapterReleaseId: UniqueEntityID
   workflowStageId: UniqueEntityID
   assigneeId: UniqueEntityID
+  actorId: UniqueEntityID
   priority: TaskPriority
   pageRange: { start: number; end: number } | null
 }
@@ -37,6 +38,10 @@ export class Task extends Entity<TaskProps> {
 
   get assigneeId() {
     return this.props.assigneeId
+  }
+
+  get actorId() {
+    return this.props.actorId
   }
 
   get priority() {

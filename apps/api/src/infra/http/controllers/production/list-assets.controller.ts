@@ -16,7 +16,7 @@ import {
   listAssetsQuerySchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
+import { AssetService } from '@/domains/production/application/services/asset.service'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { ListAssetsOpenApi } from '@/infra/http/openapi/production.openapi'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
@@ -25,7 +25,7 @@ import { ASSETS_ROUTE, RELEASES_ROUTE } from '@/infra/http/routes'
 
 @Controller(RELEASES_ROUTE)
 export class ListAssetsController {
-  constructor(@Inject(PilotAssetService) private readonly assets: PilotAssetService) {}
+  constructor(@Inject(AssetService) private readonly assets: AssetService) {}
 
   @Get(`:releaseId/${ASSETS_ROUTE}`)
   @ListAssetsOpenApi()
@@ -41,7 +41,7 @@ export class ListAssetsController {
     )
     if (result.isLeft()) {
       if (result.value === 'forbidden') {
-        throw new ForbiddenException('Only administrators of the pilot team can list assets')
+        throw new ForbiddenException('Only administrators of the team can list assets')
       }
       throw new NotFoundException('Release not found')
     }

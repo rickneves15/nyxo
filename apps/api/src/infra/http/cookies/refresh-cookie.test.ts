@@ -1,4 +1,5 @@
 import fastifyCookie from '@fastify/cookie'
+import type { FastifyPluginAsync } from 'fastify'
 import Fastify from 'fastify'
 import { expect, it, onTestFinished, vi } from 'vitest'
 
@@ -13,7 +14,7 @@ it('sets, reads, and clears a __Secure- refresh cookie on the auth path', async 
   )
   const app = Fastify()
   onTestFinished(() => app.close())
-  await app.register(fastifyCookie)
+  await app.register(fastifyCookie as unknown as FastifyPluginAsync)
   app.post('/v1/auth/login', (_request, reply) => {
     setRefreshCookie(reply, 'fixture', new Date(Date.now() + 60_000))
     return reply.code(204).send()

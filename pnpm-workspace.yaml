@@ -3,3 +3,5 @@ packages:
   - packages/*
 patchedDependencies:
   '@changesets/format': patches/changesets-format-biome-binary.patch
+hoistPattern:
+  - '@nestjs/*'

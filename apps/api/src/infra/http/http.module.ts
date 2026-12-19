@@ -10,16 +10,17 @@ import { RefreshUseCase } from '@/domains/identity/application/use-cases/refresh
 import { RevokeSessionUseCase } from '@/domains/identity/application/use-cases/revoke-session.use-case'
 import { AssetRepository } from '@/domains/production/application/repositories/asset.repository'
 import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
-import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
+import { ProductionAccessRepository } from '@/domains/production/application/repositories/production-access.repository'
+import { ProgressRepository } from '@/domains/production/application/repositories/progress.repository'
 import { PublicationRepository } from '@/domains/production/application/repositories/publication.repository'
 import { ReleaseQueries } from '@/domains/production/application/repositories/release-queries'
 import { TaskRepository } from '@/domains/production/application/repositories/task.repository'
-import { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
 import { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
-import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
-import { PilotProgressService } from '@/domains/production/application/services/pilot-progress.service'
-import { PilotPublicationService } from '@/domains/production/application/services/pilot-publication.service'
-import { PilotReleaseQueryService } from '@/domains/production/application/services/pilot-release-query.service'
+import { AssetService } from '@/domains/production/application/services/asset.service'
+import { ProductionAccess } from '@/domains/production/application/services/production-access'
+import { ProgressService } from '@/domains/production/application/services/progress.service'
+import { PublicationService } from '@/domains/production/application/services/publication.service'
+import { ReleaseQueryService } from '@/domains/production/application/services/release-query.service'
 import { WorkflowDefinitionService } from '@/domains/production/application/services/workflow-definition.service'
 import { AssetStorage } from '@/domains/production/application/storage/asset-storage'
 import { CreateReleaseUseCase } from '@/domains/production/application/use-cases/create-release.use-case'
@@ -60,7 +61,6 @@ import { DeleteAssetController } from './controllers/production/delete-asset.con
 import { DeleteWorkflowDefinitionController } from './controllers/production/delete-workflow-definition.controller'
 import { GetAssetPreviewController } from './controllers/production/get-asset-preview.controller'
 import { GetPendingCorrectionController } from './controllers/production/get-pending-correction.controller'
-import { GetPilotBoardController } from './controllers/production/get-pilot-board.controller'
 import { GetPrivateChapterController } from './controllers/production/get-private-chapter.controller'
 import { GetPublicationController } from './controllers/production/get-publication.controller'
 import { GetReleaseController } from './controllers/production/get-release.controller'
@@ -91,7 +91,6 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
     CreateReleaseController,
     ListReleasesController,
     GetReleaseController,
-    GetPilotBoardController,
     UploadAssetController,
     GetAssetPreviewController,
     ListAssetsController,
@@ -108,17 +107,22 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
     GetPendingCorrectionController,
   ],
   providers: [
+    {
+      provide: ProductionAccess,
+      inject: [ProductionAccessRepository],
+      useFactory: (records: ProductionAccessRepository) => new ProductionAccess(records),
+    },
     { provide: AssetStorage, useFactory: () => new S3AssetStorage() },
     {
-      provide: PilotPublicationService,
-      inject: [PublicationRepository, TeamMembershipRepository, AssetStorage],
+      provide: PublicationService,
+      inject: [PublicationRepository, ProductionAccess, AssetStorage],
       useFactory: (
         publications: PublicationRepository,
-        memberships: TeamMembershipRepository,
+        access: ProductionAccess,
         storage: AssetStorage
       ) => {
-        const logger = new Logger(PilotPublicationService.name)
-        return new PilotPublicationService(publications, memberships, storage, (event) => {
+        const logger = new Logger(PublicationService.name)
+        return new PublicationService(publications, access, storage, (event) => {
           try {
             logger.log(event)
           } catch (error) {
@@ -128,15 +132,11 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
       },
     },
     {
-      provide: PilotAssetService,
-      inject: [AssetRepository, TeamMembershipRepository, AssetStorage],
-      useFactory: (
-        assets: AssetRepository,
-        memberships: TeamMembershipRepository,
-        storage: AssetStorage
-      ) => {
-        const logger = new Logger(PilotAssetService.name)
-        return new PilotAssetService(assets, memberships, storage, (event) => {
+      provide: AssetService,
+      inject: [AssetRepository, ProductionAccess, AssetStorage],
+      useFactory: (assets: AssetRepository, access: ProductionAccess, storage: AssetStorage) => {
+        const logger = new Logger(AssetService.name)
+        return new AssetService(assets, access, storage, (event) => {
           try {
             logger.log(event)
           } catch (error) {
@@ -219,14 +219,14 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
     },
     {
       provide: CreateReleaseUseCase,
-      inject: [ChapterReleaseRepository, TeamMembershipRepository, WorkflowDefinitionRepository],
+      inject: [ChapterReleaseRepository, ProductionAccess, WorkflowDefinitionRepository],
       useFactory: (
         releases: ChapterReleaseRepository,
-        memberships: TeamMembershipRepository,
+        access: ProductionAccess,
         workflows: WorkflowDefinitionRepository
       ) => {
         const logger = new Logger(CreateReleaseUseCase.name)
-        return new CreateReleaseUseCase(releases, memberships, workflows, (event) => {
+        return new CreateReleaseUseCase(releases, access, workflows, (event) => {
           try {
             logger.log(event)
           } catch (error) {
@@ -237,10 +237,10 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
     },
     {
       provide: CreateTaskUseCase,
-      inject: [TaskRepository, TeamMembershipRepository],
-      useFactory: (tasks: TaskRepository, memberships: TeamMembershipRepository) => {
+      inject: [TaskRepository, ProductionAccess],
+      useFactory: (tasks: TaskRepository, access: ProductionAccess) => {
         const logger = new Logger(CreateTaskUseCase.name)
-        return new CreateTaskUseCase(tasks, memberships, (event) => {
+        return new CreateTaskUseCase(tasks, access, (event) => {
           try {
             logger.log(event)
           } catch (error) {
@@ -250,13 +250,13 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
       },
     },
     {
-      provide: PilotProgressService,
-      inject: [PilotProgressRepository, TeamMembershipRepository],
-      useFactory: (progress: PilotProgressRepository, memberships: TeamMembershipRepository) => {
-        const logger = new Logger(PilotProgressService.name)
-        return new PilotProgressService(
+      provide: ProgressService,
+      inject: [ProgressRepository, ProductionAccess],
+      useFactory: (progress: ProgressRepository, access: ProductionAccess) => {
+        const logger = new Logger(ProgressService.name)
+        return new ProgressService(
           progress,
-          memberships,
+          access,
           (
             event:
               | TaskCompletedEvent
@@ -276,10 +276,13 @@ import { UploadAssetController } from './controllers/production/upload-asset.con
       },
     },
     {
-      provide: PilotReleaseQueryService,
-      inject: [ReleaseQueries, TeamMembershipRepository],
-      useFactory: (queries: ReleaseQueries, memberships: TeamMembershipRepository) =>
-        new PilotReleaseQueryService(queries, memberships),
+      provide: ReleaseQueryService,
+      inject: [ReleaseQueries, ProductionAccess, WorkflowDefinitionRepository],
+      useFactory: (
+        queries: ReleaseQueries,
+        access: ProductionAccess,
+        workflows: WorkflowDefinitionRepository
+      ) => new ReleaseQueryService(queries, access, workflows),
     },
     {
       provide: WorkflowDefinitionService,

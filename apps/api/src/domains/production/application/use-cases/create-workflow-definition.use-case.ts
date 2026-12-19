@@ -1,6 +1,5 @@
 import { type Either, left, right } from '@/core/either'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { FixedPilotWorkflowError } from '@/domains/production/application/errors/fixed-pilot-workflow.error'
 import { UnauthorizedWorkflowAccessError } from '@/domains/production/application/errors/unauthorized-workflow-access.error'
 import { WorkflowValidationError } from '@/domains/production/application/errors/workflow-validation.error'
 import type { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
@@ -9,7 +8,6 @@ import type {
   WorkflowStageInput,
 } from '@/domains/production/application/services/workflow-definition.service'
 import type { WorkflowDefinition } from '@/domains/production/enterprise/entities/workflow-definition.entity'
-import { PILOT_TEAM_ID } from '@/domains/production/enterprise/pilot-workflow-ids'
 
 export interface CreateWorkflowDefinitionRequest {
   actorId: UniqueEntityID
@@ -21,7 +19,7 @@ export interface CreateWorkflowDefinitionRequest {
 }
 
 export type CreateWorkflowDefinitionResponse = Either<
-  WorkflowValidationError | UnauthorizedWorkflowAccessError | FixedPilotWorkflowError,
+  WorkflowValidationError | UnauthorizedWorkflowAccessError,
   { workflow: WorkflowDefinition }
 >
 
@@ -36,9 +34,6 @@ export class CreateWorkflowDefinitionUseCase {
   ): Promise<CreateWorkflowDefinitionResponse> {
     if (request.actorTeamRole !== 'team_admin') {
       return left(new UnauthorizedWorkflowAccessError())
-    }
-    if (request.teamId.equals(PILOT_TEAM_ID)) {
-      return left(new FixedPilotWorkflowError())
     }
 
     try {

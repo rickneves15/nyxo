@@ -1,0 +1,24 @@
+{
+  "name": "@nyxo/authorization",
+  "version": "0.2.0",
+  "private": true,
+  "exports": {
+    "./production": {
+      "nyxo-source": "./src/production.ts",
+      "types": "./dist/production.d.ts",
+      "default": "./dist/production.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@casl/ability": "7.1.4"
+  },
+  "devDependencies": {
+    "@nyxo/config": "workspace:*",
+    "vitest": "5.1.2"
+  }
+}

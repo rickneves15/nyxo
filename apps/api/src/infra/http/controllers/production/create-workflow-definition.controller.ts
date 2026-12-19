@@ -15,7 +15,7 @@ import type {
   WorkflowDefinitionCreateResponse,
 } from '@nyxo/types/http/production'
 import { createWorkflowDefinitionBodySchema } from '@nyxo/types/http/production'
-import { FixedPilotWorkflowError } from '@/domains/production/application/errors/fixed-pilot-workflow.error'
+import { FixedWorkflowError } from '@/domains/production/application/errors/fixed-workflow.error'
 import { WorkflowValidationError } from '@/domains/production/application/errors/workflow-validation.error'
 import { CreateWorkflowDefinitionUseCase } from '@/domains/production/application/use-cases/create-workflow-definition.use-case'
 import { SerieRole } from '@/domains/production/enterprise/entities/workflow-stage.entity'
@@ -63,7 +63,7 @@ export class CreateWorkflowDefinitionController {
 
     if (result.isLeft()) {
       const error = result.value
-      if (error instanceof FixedPilotWorkflowError) {
+      if (error instanceof FixedWorkflowError) {
         throw new ConflictException(error.message)
       }
       if (error instanceof WorkflowValidationError) {

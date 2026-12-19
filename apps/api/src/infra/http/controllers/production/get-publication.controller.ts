@@ -14,7 +14,7 @@ import {
   releaseIdParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotPublicationService } from '@/domains/production/application/services/pilot-publication.service'
+import { PublicationService } from '@/domains/production/application/services/publication.service'
 import { AssetStorageUnavailableError } from '@/domains/production/application/storage/asset-storage'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { GetPublicationOpenApi } from '@/infra/http/openapi/production.openapi'
@@ -24,9 +24,7 @@ import { RELEASES_ROUTE } from '@/infra/http/routes'
 
 @Controller(RELEASES_ROUTE)
 export class GetPublicationController {
-  constructor(
-    @Inject(PilotPublicationService) private readonly publications: PilotPublicationService
-  ) {}
+  constructor(@Inject(PublicationService) private readonly publications: PublicationService) {}
 
   @Get(':id/publication')
   @Header('Cache-Control', 'no-store')

@@ -15,7 +15,7 @@ import {
   assetIdParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
+import { AssetService } from '@/domains/production/application/services/asset.service'
 import { AssetStorageUnavailableError } from '@/domains/production/application/storage/asset-storage'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { GetAssetPreviewOpenApi } from '@/infra/http/openapi/production.openapi'
@@ -25,7 +25,7 @@ import { ASSETS_ROUTE } from '@/infra/http/routes'
 
 @Controller(ASSETS_ROUTE)
 export class GetAssetPreviewController {
-  constructor(@Inject(PilotAssetService) private readonly assets: PilotAssetService) {}
+  constructor(@Inject(AssetService) private readonly assets: AssetService) {}
 
   @Get(':id/url')
   @Header('Cache-Control', 'no-store')
@@ -38,7 +38,7 @@ export class GetAssetPreviewController {
       const result = await this.assets.preview(request.user.id, UniqueEntityID.createFromString(id))
       if (result.isLeft()) {
         if (result.value === 'forbidden') {
-          throw new ForbiddenException('Only administrators of the pilot team can preview assets')
+          throw new ForbiddenException('Only administrators of the team can preview assets')
         }
         throw new NotFoundException('Asset not found')
       }

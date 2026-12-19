@@ -1,12 +1,8 @@
 import { Entity } from '@/core/entities/entity'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import {
-  PILOT_TEAM_ID,
-  PILOT_WORKFLOW_ID,
-} from '@/domains/production/enterprise/pilot-workflow-ids'
-import { SerieRole, WorkflowStage } from './workflow-stage.entity'
+import { SerieRole, type WorkflowStage } from './workflow-stage.entity'
 
-export const PILOT_WORKFLOW_STAGES = [
+export const DEFAULT_WORKFLOW_STAGES = [
   { name: 'Draft', requiredRole: undefined, isQaStage: false },
   { name: 'Translation', requiredRole: SerieRole.TRANSLATOR, isQaStage: false },
   { name: 'Cleaning', requiredRole: SerieRole.CLEANER, isQaStage: false },
@@ -15,6 +11,22 @@ export const PILOT_WORKFLOW_STAGES = [
   { name: 'Approved', requiredRole: undefined, isQaStage: false },
   { name: 'Published', requiredRole: undefined, isQaStage: false },
 ] as const
+
+export function matchesProductionStages(
+  stages: readonly { name: string; order: number; isQaStage?: boolean }[]
+) {
+  return (
+    stages.length === DEFAULT_WORKFLOW_STAGES.length &&
+    stages.every((stage, order) => {
+      const expected = DEFAULT_WORKFLOW_STAGES[order]
+      return (
+        stage.order === order &&
+        stage.name === expected?.name &&
+        (stage.isQaStage === undefined || stage.isQaStage === expected.isQaStage)
+      )
+    })
+  )
+}
 
 export interface WorkflowDefinitionProps {
   id: UniqueEntityID
@@ -63,25 +75,5 @@ export class WorkflowDefinition extends Entity<WorkflowDefinitionProps> {
   static create(props: Omit<WorkflowDefinitionProps, 'id'>, id?: UniqueEntityID) {
     const workflowId = id ?? UniqueEntityID.create()
     return new WorkflowDefinition({ ...props, id: workflowId })
-  }
-
-  static createPilot() {
-    return new WorkflowDefinition({
-      id: PILOT_WORKFLOW_ID,
-      teamId: PILOT_TEAM_ID,
-      name: 'Solo Pilot Workflow',
-      isDefault: true,
-      isActive: true,
-      version: 1,
-      stages: PILOT_WORKFLOW_STAGES.map((stage, order) =>
-        WorkflowStage.create({
-          ...stage,
-          workflowDefinitionId: PILOT_WORKFLOW_ID,
-          order,
-          isSkippable: false,
-        })
-      ),
-      createdAt: new Date(),
-    })
   }
 }

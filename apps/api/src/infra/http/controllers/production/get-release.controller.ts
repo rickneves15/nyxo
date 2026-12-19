@@ -13,7 +13,7 @@ import {
   releaseIdParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotReleaseQueryService } from '@/domains/production/application/services/pilot-release-query.service'
+import { ReleaseQueryService } from '@/domains/production/application/services/release-query.service'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { GetReleaseOpenApi } from '@/infra/http/openapi/production.openapi'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
@@ -22,9 +22,7 @@ import { RELEASES_ROUTE } from '@/infra/http/routes'
 
 @Controller(RELEASES_ROUTE)
 export class GetReleaseController {
-  constructor(
-    @Inject(PilotReleaseQueryService) private readonly releases: PilotReleaseQueryService
-  ) {}
+  constructor(@Inject(ReleaseQueryService) private readonly releases: ReleaseQueryService) {}
 
   @Get(':id')
   @GetReleaseOpenApi()
@@ -38,7 +36,7 @@ export class GetReleaseController {
     )
     if (result.isLeft()) {
       if (result.value === 'forbidden') {
-        throw new ForbiddenException('Only administrators of the pilot team can view releases')
+        throw new ForbiddenException('Only administrators of the team can view releases')
       }
       throw new NotFoundException('Release not found')
     }
