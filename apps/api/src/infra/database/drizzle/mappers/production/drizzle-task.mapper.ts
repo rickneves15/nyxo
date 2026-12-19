@@ -13,7 +13,7 @@ export function toDrizzleTask(task: Task): NewTask {
     endPage: task.pageRange?.end ?? null,
     status: task.status,
     priority: task.priority,
-    createdBy: task.assigneeId.value,
+    createdBy: task.actorId.value,
   }
 }
 

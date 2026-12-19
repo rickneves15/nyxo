@@ -3,7 +3,7 @@ import type {
   PrivatePublicationResponse,
   PublishReleaseResponse,
 } from '@nyxo/types/http/production'
-import type { PrivatePublicationView } from '@/domains/production/application/services/pilot-publication.service'
+import type { PrivatePublicationView } from '@/domains/production/application/services/publication.service'
 import type { Publication } from '@/domains/production/enterprise/entities/publication.entity'
 import { toAssetPreviewResponse } from './asset.presenter'
 

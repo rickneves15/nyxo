@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common'
 import { workflowDefinitionParamsSchema } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { FixedPilotWorkflowError } from '@/domains/production/application/errors/fixed-pilot-workflow.error'
+import { FixedWorkflowError } from '@/domains/production/application/errors/fixed-workflow.error'
 import { WorkflowInUseError } from '@/domains/production/application/errors/workflow-in-use.error'
 import { WorkflowNotFoundError } from '@/domains/production/application/errors/workflow-not-found.error'
 import { DeleteWorkflowDefinitionUseCase } from '@/domains/production/application/use-cases/delete-workflow-definition.use-case'
@@ -55,7 +55,7 @@ export class DeleteWorkflowDefinitionController {
           error: 'Not Found',
         })
       }
-      if (error instanceof WorkflowInUseError || error instanceof FixedPilotWorkflowError) {
+      if (error instanceof WorkflowInUseError || error instanceof FixedWorkflowError) {
         throw new ConflictException({
           statusCode: HttpStatus.CONFLICT,
           message: error.message,

@@ -10,6 +10,7 @@ import type {
   ReleaseDetail,
   ReleasePage,
   ReleaseSummary,
+  ReleaseView,
 } from '@/domains/production/application/repositories/release-queries'
 import type { ChapterRelease } from '@/domains/production/enterprise/entities/chapter-release.entity'
 import { toAssetSummary } from './asset-summary.presenter'
@@ -31,11 +32,11 @@ export class ChapterReleasePresenter {
     return { release: ChapterReleasePresenter.toSummary(release) }
   }
 
-  static toListResponse(page: ReleasePage): ListReleasesResponse {
+  static toListResponse(page: ReleasePage<ReleaseView>): ListReleasesResponse {
     return { data: page.data.map(ChapterReleasePresenter.toSummary), pagination: page.pagination }
   }
 
-  static toDetailResponse(detail: ReleaseDetail): ReleaseDetailResponse {
+  static toDetailResponse(detail: ReleaseDetail<ReleaseView>): ReleaseDetailResponse {
     return {
       release: ChapterReleasePresenter.toSummary(detail.release),
       tasks: detail.tasks,
@@ -44,17 +45,14 @@ export class ChapterReleasePresenter {
     }
   }
 
-  private static toSummary(release: ReleaseSummary): ListReleasesResponse['data'][number] {
+  private static toSummary<T extends ReleaseView>(
+    release: T
+  ): Omit<T, 'createdAt' | 'updatedAt'> & { createdAt: string; updatedAt: string } {
+    const { createdAt, updatedAt, ...fields } = release
     return {
-      id: release.id,
-      chapterId: release.chapterId,
-      teamId: release.teamId,
-      language: release.language,
-      status: release.status,
-      workflowDefinitionId: release.workflowDefinitionId,
-      currentWorkflowStageId: release.currentWorkflowStageId,
-      createdAt: release.createdAt.toISOString(),
-      updatedAt: release.updatedAt.toISOString(),
+      ...fields,
+      createdAt: createdAt.toISOString(),
+      updatedAt: updatedAt.toISOString(),
     }
   }
 

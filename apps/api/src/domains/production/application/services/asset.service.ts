@@ -10,14 +10,13 @@ import type {
   ImageMimeType,
   PendingCorrection,
 } from '@/domains/production/application/repositories/asset.repository'
-import type { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
+import type { ProductionAccess } from '@/domains/production/application/services/production-access'
 import type {
   AssetPreview,
   AssetStorage,
 } from '@/domains/production/application/storage/asset-storage'
 import { canEditReleaseAssets } from '@/domains/production/enterprise/can-edit-release-assets'
 import { CorrectionStartedEvent } from '@/domains/production/enterprise/events/production-progress.events'
-import { PILOT_TEAM_ID } from '@/domains/production/enterprise/pilot-workflow-ids'
 
 export interface ImageUpload {
   type: ImageAssetType
@@ -38,10 +37,10 @@ const extensionByMimeType = {
   'image/webp': 'webp',
 } satisfies Record<ImageMimeType, string>
 
-export class PilotAssetService {
+export class AssetService {
   constructor(
     private readonly assets: AssetRepository,
-    private readonly memberships: TeamMembershipRepository,
+    private readonly access: ProductionAccess,
     private readonly storage: AssetStorage,
     private readonly publish: PublishDomainEvent<CorrectionStartedEvent>
   ) {}
@@ -61,10 +60,11 @@ export class PilotAssetService {
       { asset: ImageAsset; preview: AssetPreview }
     >
   > {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    const release = await this.assets.findReleaseStatus(PILOT_TEAM_ID, releaseId)
-    if (!release) return left('not-found')
-    if (release.publisherId || !canEditReleaseAssets(release.status)) return left('locked')
+    const access = await this.access.authorize(actorId, 'create', 'Asset', 'Release', releaseId)
+    if (access.isLeft()) return left(access.value)
+    const { teamId, resource } = access.value
+    const release = resource as { status: string; publisherId: string | null }
+    if (!canEditReleaseAssets(release.status) || release.publisherId) return left('locked')
 
     const { bytes, mimeType, type, pageNumber, width, height } = await readUpload()
     const id = UniqueEntityID.create().value
@@ -73,7 +73,7 @@ export class PilotAssetService {
 
     const preview = await this.storage.preview(key)
     const fileUrl = await this.storage.put(key, bytes, mimeType)
-    const outcome = await this.assets.insert(PILOT_TEAM_ID, {
+    const outcome = await this.assets.insert(teamId, {
       metadata: asset,
       chapterReleaseId: releaseId,
       uploadedBy: actorId,
@@ -103,9 +103,9 @@ export class PilotAssetService {
       { asset: ImageAsset & { correctionOf: string }; preview: AssetPreview }
     >
   > {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    const release = await this.assets.findReleaseStatus(PILOT_TEAM_ID, releaseId)
-    if (release?.publisherId !== actorId.value) return left('not-found')
+    const access = await this.access.authorize(actorId, 'correct', 'Asset', 'Release', releaseId)
+    if (access.isLeft()) return left(access.value)
+    const { teamId } = access.value
 
     const { bytes, mimeType, type, pageNumber, width, height, correctsAssetId } = await readUpload()
     const id = UniqueEntityID.create().value
@@ -115,7 +115,7 @@ export class PilotAssetService {
     const preview = await this.storage.preview(key)
     const fileUrl = await this.storage.put(key, bytes, mimeType)
     const outcome = await this.assets.insert(
-      PILOT_TEAM_ID,
+      teamId,
       {
         metadata: asset,
         chapterReleaseId: releaseId,
@@ -138,8 +138,9 @@ export class PilotAssetService {
     actorId: UniqueEntityID,
     releaseId: UniqueEntityID
   ): Promise<Either<'forbidden' | 'not-found', { pending: PendingCorrection | null }>> {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    const result = await this.assets.findPendingCorrection(releaseId, actorId)
+    const access = await this.access.authorize(actorId, 'correct', 'Asset', 'Release', releaseId)
+    if (access.isLeft()) return left(access.value)
+    const result = await this.assets.findPendingCorrection(access.value.teamId, releaseId, actorId)
     if (!result) return left('not-found')
     return right(result)
   }
@@ -148,8 +149,9 @@ export class PilotAssetService {
     actorId: UniqueEntityID,
     assetId: UniqueEntityID
   ): Promise<Either<'forbidden' | 'not-found', AssetPreview>> {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    const key = await this.assets.findPreviewKey(PILOT_TEAM_ID, assetId, actorId)
+    const access = await this.access.authorize(actorId, 'read', 'Asset', 'Asset', assetId)
+    if (access.isLeft()) return left(access.value)
+    const key = await this.assets.findPreviewKey(access.value.teamId, assetId, actorId)
     if (!key) return left('not-found')
 
     return right(await this.storage.preview(key))
@@ -160,8 +162,9 @@ export class PilotAssetService {
     releaseId: UniqueEntityID,
     filters: AssetFilters
   ): Promise<Either<'forbidden' | 'not-found', AssetSummary[]>> {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    const items = await this.assets.list(PILOT_TEAM_ID, releaseId, filters)
+    const access = await this.access.authorize(actorId, 'read', 'Asset', 'Release', releaseId)
+    if (access.isLeft()) return left(access.value)
+    const items = await this.assets.list(access.value.teamId, releaseId, filters)
     return items ? right(items) : left('not-found')
   }
 
@@ -169,13 +172,12 @@ export class PilotAssetService {
     actorId: UniqueEntityID,
     assetId: UniqueEntityID
   ): Promise<Either<'forbidden' | 'not-found' | 'locked', void>> {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
-    const outcome = await this.assets.softDelete(PILOT_TEAM_ID, assetId)
+    const access = await this.access.authorize(actorId, 'delete', 'Asset', 'Asset', assetId)
+    if (access.isLeft()) return left(access.value)
+    const { teamId, resource } = access.value
+    const release = resource as { status: string; publisherId: string | null }
+    if (!canEditReleaseAssets(release.status) || release.publisherId) return left('locked')
+    const outcome = await this.assets.softDelete(teamId, assetId)
     return outcome === 'deleted' ? right(undefined) : left(outcome)
-  }
-
-  private async isPilotTeamAdmin(actorId: UniqueEntityID) {
-    const membership = await this.memberships.findByUserIdAndTeamId(actorId, PILOT_TEAM_ID)
-    return membership?.role === 'team_admin'
   }
 }

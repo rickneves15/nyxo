@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const createReleaseBodySchema = z.object({
+export const createReleaseBodySchema = z.strictObject({
   chapterId: z.uuid(),
   teamId: z.uuid(),
   language: z.string().regex(/^[A-Za-z]{2}$/),
@@ -28,6 +28,8 @@ const releaseSummarySchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
+
+const releaseViewSchema = releaseSummarySchema.partial({ workflowDefinitionId: true })
 
 export const pilotBoardResponseSchema = z.object({
   teamId: z.uuid(),
@@ -63,6 +65,7 @@ export const createReleaseResponseSchema = z.object({
 export type CreateReleaseResponse = z.infer<typeof createReleaseResponseSchema>
 
 export const listReleasesQuerySchema = z.object({
+  teamId: z.uuid().optional(),
   privatePublication: z.literal('live').optional(),
   status: releaseStatusSchema.optional(),
   stage: z.uuid().optional(),
@@ -81,7 +84,7 @@ export const listReleasesQuerySchema = z.object({
 export type ListReleasesQuery = z.infer<typeof listReleasesQuerySchema>
 
 export const listReleasesResponseSchema = z.object({
-  data: z.array(releaseSummarySchema),
+  data: z.array(releaseViewSchema),
   pagination: z.object({
     page: z.number().int().positive(),
     limit: z.number().int().positive(),
@@ -119,7 +122,7 @@ const assetSummarySchema = z.object({
 })
 
 export const releaseDetailResponseSchema = z.object({
-  release: releaseSummarySchema,
+  release: releaseViewSchema,
   tasks: z.array(taskSummarySchema),
   assets: z.array(assetSummarySchema),
   currentStage: z
@@ -137,7 +140,7 @@ export type ReleaseDetailResponse = z.infer<typeof releaseDetailResponseSchema>
 export const createTaskParamsSchema = z.object({ releaseId: z.uuid() })
 export type CreateTaskParams = z.infer<typeof createTaskParamsSchema>
 
-export const createTaskBodySchema = z.object({
+export const createTaskBodySchema = z.strictObject({
   workflowStageId: z.uuid(),
   assigneeId: z.uuid().optional().describe('Defaults to the authenticated operator'),
   pageRange: z.string().max(21).optional().describe('Inclusive range, e.g. 1-10'),
@@ -161,7 +164,7 @@ export type TaskIdParams = z.infer<typeof taskIdParamsSchema>
 export const taskProgressResponseSchema = z.object({ task: taskSummarySchema })
 export type TaskProgressResponse = z.infer<typeof taskProgressResponseSchema>
 
-export const advanceReleaseBodySchema = z.object({ targetStageId: z.uuid() })
+export const advanceReleaseBodySchema = z.strictObject({ targetStageId: z.uuid() })
 export type AdvanceReleaseBody = z.infer<typeof advanceReleaseBodySchema>
 
 export const advanceReleaseResponseSchema = z.object({ release: releaseSummarySchema })
@@ -172,7 +175,7 @@ const qaPageNoteSchema = z.strictObject({
   text: z.string().trim().min(1),
 })
 
-export const qaReviewBodySchema = z.object({
+export const qaReviewBodySchema = z.strictObject({
   correctionAssetId: z.uuid().optional(),
   notes: z.string().trim().min(20),
   pageAnnotations: z

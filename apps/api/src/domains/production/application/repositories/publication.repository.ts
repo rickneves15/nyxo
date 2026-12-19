@@ -18,6 +18,7 @@ export interface PrivatePublicationContent {
 
 export abstract class PublicationRepository {
   abstract publish(
+    teamId: UniqueEntityID,
     releaseId: UniqueEntityID,
     actorId: UniqueEntityID
   ): Promise<
@@ -25,7 +26,7 @@ export abstract class PublicationRepository {
   >
 
   abstract findReadable(
-    releaseId: UniqueEntityID,
-    actorId: UniqueEntityID
+    teamId: UniqueEntityID,
+    releaseId: UniqueEntityID
   ): Promise<PrivatePublicationContent | null>
 }

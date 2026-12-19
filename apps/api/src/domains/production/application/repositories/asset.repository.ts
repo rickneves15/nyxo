@@ -54,6 +54,7 @@ export abstract class AssetRepository {
   ): Promise<AssetInsertOutcome>
 
   abstract findPendingCorrection(
+    teamId: UniqueEntityID,
     releaseId: UniqueEntityID,
     actorId: UniqueEntityID
   ): Promise<{ pending: PendingCorrection | null } | null>

@@ -30,8 +30,6 @@ import {
   listReleasesResponseSchema,
   pendingCorrectionParamsSchema,
   pendingCorrectionResponseSchema,
-  pilotBoardParamsSchema,
-  pilotBoardResponseSchema,
   privateChapterParamsSchema,
   privateChapterResponseSchema,
   privatePublicationResponseSchema,
@@ -96,11 +94,11 @@ export function UploadAssetOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: 'Release not found in the pilot team',
+      description: 'Release not found in the team',
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
@@ -153,11 +151,11 @@ export function ListAssetsOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: 'Release not found in the pilot team',
+      description: 'Release not found in the team',
     })
   )
 }
@@ -179,9 +177,9 @@ export function DeleteAssetOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
-    ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Asset not found in the pilot team' }),
+    ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Asset not found in the team' }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
       description: 'The release status does not allow changes to assets',
@@ -210,9 +208,9 @@ export function GetAssetPreviewOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
-    ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Asset not found in the pilot team' }),
+    ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Asset not found in the team' }),
     ApiResponse({
       status: HttpStatus.SERVICE_UNAVAILABLE,
       description: 'Asset storage is unavailable',
@@ -226,7 +224,7 @@ export function CreateReleaseOpenApi() {
     ApiBearerAuth(),
     ApiOperation({
       operationId: 'ReleasesController_create',
-      summary: 'Create a draft chapter release in the pilot team',
+      summary: 'Create a draft chapter release in the team',
     }),
     ApiBody({ schema: openApiSchema(createReleaseBodySchema, 'input') }),
     ApiResponse({
@@ -241,7 +239,7 @@ export function CreateReleaseOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
     ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Chapter not found' }),
     ApiResponse({
@@ -250,7 +248,7 @@ export function CreateReleaseOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.SERVICE_UNAVAILABLE,
-      description: 'The fixed pilot workflow has not been provisioned',
+      description: 'The fixed workflow has not been provisioned',
     })
   )
 }
@@ -261,7 +259,7 @@ export function CreateTaskOpenApi() {
     ApiBearerAuth(),
     ApiOperation({
       operationId: 'TasksController_create',
-      summary: 'Create a task assigned to the pilot operator',
+      summary: 'Create a task assigned to the operator',
     }),
     ApiParam({ name: 'releaseId', schema: openApiSchema(createTaskParamsSchema.shape.releaseId) }),
     ApiBody({ schema: openApiSchema(createTaskBodySchema, 'input') }),
@@ -277,11 +275,11 @@ export function CreateTaskOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration and self-assignment',
+      description: 'Requires team administration and self-assignment',
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: 'Release not found in the pilot team',
+      description: 'Release not found in the team',
     }),
     ApiResponse({
       status: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -316,7 +314,7 @@ function taskProgressOpenApi(operationId: string, summary: string) {
       description: 'Task progress',
       schema: openApiSchema(taskProgressResponseSchema),
     }),
-    ...pilotProgressErrors('Task')
+    ...productionProgressErrors('Task')
   )
 }
 
@@ -335,7 +333,7 @@ export function AdvanceReleaseOpenApi() {
       description: 'Release advanced to the requested stage',
       schema: openApiSchema(advanceReleaseResponseSchema),
     }),
-    ...pilotProgressErrors('Release')
+    ...productionProgressErrors('Release')
   )
 }
 
@@ -362,11 +360,11 @@ function qaReviewOpenApi(operationId: string, summary: string) {
       description: 'Review recorded and release state returned',
       schema: openApiSchema(qaReviewResponseSchema),
     }),
-    ...pilotProgressErrors('Release')
+    ...productionProgressErrors('Release')
   )
 }
 
-function pilotProgressErrors(resource: string) {
+function productionProgressErrors(resource: string) {
   return [
     ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid request' }),
     ApiResponse({
@@ -375,47 +373,17 @@ function pilotProgressErrors(resource: string) {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: `${resource} not found in the pilot team`,
+      description: `${resource} not found in the team`,
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
       description: 'The requested transition cannot be made',
     }),
   ]
-}
-
-export function GetPilotBoardOpenApi() {
-  return applyDecorators(
-    ApiTags('Production - Board'),
-    ApiBearerAuth(),
-    ApiOperation({
-      operationId: 'BoardController_findOne',
-      summary: 'View the fixed pilot workflow with releases grouped by current stage',
-    }),
-    ApiParam({ name: 'teamId', schema: openApiSchema(pilotBoardParamsSchema.shape.teamId) }),
-    ApiResponse({
-      status: HttpStatus.OK,
-      description: 'Seven workflow columns in order, including empty columns',
-      schema: openApiSchema(pilotBoardResponseSchema),
-    }),
-    ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid team UUID' }),
-    ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Invalid or missing access token',
-    }),
-    ApiResponse({
-      status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
-    }),
-    ApiResponse({
-      status: HttpStatus.SERVICE_UNAVAILABLE,
-      description: 'The fixed pilot workflow has not been provisioned',
-    })
-  )
 }
 
 export function PublishReleaseOpenApi() {
@@ -432,7 +400,7 @@ export function PublishReleaseOpenApi() {
       description: 'Live private publication',
       schema: openApiSchema(publishReleaseResponseSchema),
     }),
-    ...pilotProgressErrors('Release')
+    ...productionProgressErrors('Release')
   )
 }
 
@@ -496,7 +464,7 @@ export function ListReleasesOpenApi() {
     ApiBearerAuth(),
     ApiOperation({
       operationId: 'ReleasesController_findAll',
-      summary: 'List chapter releases in the pilot team',
+      summary: 'List chapter releases in the team',
     }),
     ApiQuery({ name: 'status', required: false, schema: openApiSchema(status) }),
     ApiQuery({
@@ -523,7 +491,7 @@ export function ListReleasesOpenApi() {
       status: HttpStatus.UNAUTHORIZED,
       description: 'Invalid or missing access token',
     }),
-    ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Requires pilot team administration' })
+    ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Requires team administration' })
   )
 }
 
@@ -538,7 +506,7 @@ export function GetReleaseOpenApi() {
     ApiParam({ name: 'id', schema: openApiSchema(releaseIdParamsSchema.shape.id) }),
     ApiResponse({
       status: HttpStatus.OK,
-      description: 'Pilot release detail',
+      description: 'Release detail',
       schema: openApiSchema(releaseDetailResponseSchema),
     }),
     ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid release UUID' }),
@@ -548,11 +516,11 @@ export function GetReleaseOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: 'Release not found in the pilot team',
+      description: 'Release not found in the team',
     })
   )
 }
@@ -581,11 +549,11 @@ export function GetPendingCorrectionOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Requires pilot team administration',
+      description: 'Requires team administration',
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: 'Release not found in the pilot team',
+      description: 'Release not found in the team',
     })
   )
 }
@@ -610,7 +578,7 @@ export function CreateWorkflowDefinitionOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
-      description: 'The pilot team uses a fixed workflow',
+      description: 'The team uses a fixed workflow',
     }),
     ApiResponse({
       status: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -683,7 +651,7 @@ export function UpdateWorkflowDefinitionOpenApi() {
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
-      description: 'The pilot team uses a fixed workflow',
+      description: 'The team uses a fixed workflow',
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,

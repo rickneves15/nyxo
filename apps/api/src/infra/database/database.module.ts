@@ -4,7 +4,8 @@ import { ChapterRepository } from '@/domains/catalog/application/repositories/ch
 import { SerieRepository } from '@/domains/catalog/application/repositories/serie.repository'
 import { AssetRepository } from '@/domains/production/application/repositories/asset.repository'
 import { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
-import { PilotProgressRepository } from '@/domains/production/application/repositories/pilot-progress.repository'
+import { ProductionAccessRepository } from '@/domains/production/application/repositories/production-access.repository'
+import { ProgressRepository } from '@/domains/production/application/repositories/progress.repository'
 import { PublicationRepository } from '@/domains/production/application/repositories/publication.repository'
 import { ReleaseQueries } from '@/domains/production/application/repositories/release-queries'
 import { TaskRepository } from '@/domains/production/application/repositories/task.repository'
@@ -19,7 +20,8 @@ import { DrizzleSessionRepository } from './drizzle/repositories/identity/drizzl
 import { DrizzleUserRepository } from './drizzle/repositories/identity/drizzle-user.repository'
 import { DrizzleAssetRepository } from './drizzle/repositories/production/drizzle-asset.repository'
 import { DrizzleChapterReleaseRepository } from './drizzle/repositories/production/drizzle-chapter-release.repository'
-import { DrizzlePilotProgressRepository } from './drizzle/repositories/production/drizzle-pilot-progress.repository'
+import { DrizzleProductionAccessRepository } from './drizzle/repositories/production/drizzle-production-access.repository'
+import { DrizzleProgressRepository } from './drizzle/repositories/production/drizzle-progress.repository'
 import { DrizzlePublicationRepository } from './drizzle/repositories/production/drizzle-publication.repository'
 import { DrizzleReleaseQueries } from './drizzle/repositories/production/drizzle-release-queries'
 import { DrizzleTaskRepository } from './drizzle/repositories/production/drizzle-task.repository'
@@ -48,9 +50,13 @@ import { DrizzleWorkflowDefinitionRepository } from './drizzle/repositories/prod
       useFactory: () => new DrizzleChapterReleaseRepository(db),
     },
     { provide: ReleaseQueries, useFactory: () => new DrizzleReleaseQueries(db) },
+    {
+      provide: ProductionAccessRepository,
+      useFactory: () => new DrizzleProductionAccessRepository(db),
+    },
     { provide: TaskRepository, useFactory: () => new DrizzleTaskRepository(db) },
     { provide: AssetRepository, useFactory: () => new DrizzleAssetRepository(db) },
-    { provide: PilotProgressRepository, useFactory: () => new DrizzlePilotProgressRepository(db) },
+    { provide: ProgressRepository, useFactory: () => new DrizzleProgressRepository(db) },
     { provide: PublicationRepository, useFactory: () => new DrizzlePublicationRepository(db) },
     {
       provide: WorkflowDefinitionRepository,
@@ -70,9 +76,10 @@ import { DrizzleWorkflowDefinitionRepository } from './drizzle/repositories/prod
     DrizzleSessionRepository,
     ChapterReleaseRepository,
     ReleaseQueries,
+    ProductionAccessRepository,
     TaskRepository,
     AssetRepository,
-    PilotProgressRepository,
+    ProgressRepository,
     PublicationRepository,
     WorkflowDefinitionRepository,
     TeamMembershipRepository,

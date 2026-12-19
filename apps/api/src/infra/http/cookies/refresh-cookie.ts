@@ -1,3 +1,5 @@
+import 'fastify'
+import '@fastify/cookie'
 import type { CookieSerializeOptions } from '@fastify/cookie'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { readServerEnv } from '@/infra/env/env'

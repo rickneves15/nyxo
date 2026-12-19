@@ -48,7 +48,7 @@ export class CreateReleaseController {
     if (result.isLeft()) {
       switch (result.value) {
         case 'forbidden':
-          throw new ForbiddenException('Only administrators of the pilot team can create releases')
+          throw new ForbiddenException('Only administrators of the team can create releases')
         case 'chapter-not-found':
           throw new NotFoundException('Chapter not found')
         case 'duplicate':
@@ -56,7 +56,7 @@ export class CreateReleaseController {
             'A release already exists for this team, chapter, and language'
           )
         case 'workflow-unavailable':
-          throw new ServiceUnavailableException('The fixed pilot workflow has not been provisioned')
+          throw new ServiceUnavailableException('The fixed workflow has not been provisioned')
       }
     }
 

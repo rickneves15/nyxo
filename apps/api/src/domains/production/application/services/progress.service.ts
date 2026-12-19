@@ -2,15 +2,18 @@ import { type Either, left, right } from '@/core/either'
 import type { PublishDomainEvent } from '@/core/events/publish-domain-event'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
-  PilotProgressRepository,
   ProgressFailure,
+  ProgressRepository,
   StageAdvancement,
-} from '@/domains/production/application/repositories/pilot-progress.repository'
+} from '@/domains/production/application/repositories/progress.repository'
 import type {
   ReleaseSummary,
   TaskSummary,
 } from '@/domains/production/application/repositories/release-queries'
-import type { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
+import {
+  type ProductionAccess,
+  providedFields,
+} from '@/domains/production/application/services/production-access'
 import type {
   QaDecision,
   QaPageAnnotation,
@@ -23,12 +26,11 @@ import {
   StageAdvancedEvent,
   TaskCompletedEvent,
 } from '@/domains/production/enterprise/events/production-progress.events'
-import { PILOT_TEAM_ID } from '@/domains/production/enterprise/pilot-workflow-ids'
 
-export class PilotProgressService {
+export class ProgressService {
   constructor(
-    private readonly progress: PilotProgressRepository,
-    private readonly memberships: TeamMembershipRepository,
+    private readonly progress: ProgressRepository,
+    private readonly access: ProductionAccess,
     private readonly publish: PublishDomainEvent<
       | TaskCompletedEvent
       | StageAdvancedEvent
@@ -43,9 +45,10 @@ export class PilotProgressService {
     taskId: UniqueEntityID,
     action: 'start' | 'complete'
   ): Promise<Either<ProgressFailure | 'forbidden', TaskSummary>> {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
+    const access = await this.access.authorize(actorId, 'progress', 'Task', 'Task', taskId)
+    if (access.isLeft()) return left(access.value)
 
-    const result = await this.progress.changeTask(taskId, actorId, action)
+    const result = await this.progress.changeTask(access.value.teamId, taskId, actorId, action)
     if (result.isLeft()) return left(result.value)
 
     const { task, chapterReleaseId, completed, advancement } = result.value
@@ -61,9 +64,22 @@ export class PilotProgressService {
     releaseId: UniqueEntityID,
     targetStageId: UniqueEntityID
   ): Promise<Either<ProgressFailure | 'forbidden', ReleaseSummary>> {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
+    const access = await this.access.authorize(
+      actorId,
+      'advance',
+      'Release',
+      'Release',
+      releaseId,
+      ['targetStageId']
+    )
+    if (access.isLeft()) return left(access.value)
 
-    const result = await this.progress.advance(releaseId, targetStageId, actorId)
+    const result = await this.progress.advance(
+      access.value.teamId,
+      releaseId,
+      targetStageId,
+      actorId
+    )
     if (result.isLeft()) return left(result.value)
 
     await this.publishAdvancement(result.value)
@@ -80,7 +96,15 @@ export class PilotProgressService {
       correctionAssetId?: string | undefined
     }
   ): Promise<Either<ProgressFailure | 'forbidden', ReleaseSummary>> {
-    if (!(await this.isPilotTeamAdmin(actorId))) return left('forbidden')
+    const access = await this.access.authorize(
+      actorId,
+      'review',
+      'Review',
+      'Release',
+      releaseId,
+      providedFields(input)
+    )
+    if (access.isLeft()) return left(access.value)
 
     const review: QaReview = {
       id: UniqueEntityID.create(),
@@ -92,7 +116,7 @@ export class PilotProgressService {
       reviewedAt: new Date(),
       correctionAssetId: input.correctionAssetId?.toLowerCase(),
     }
-    const result = await this.progress.submitReview(review)
+    const result = await this.progress.submitReview(access.value.teamId, review)
     if (result.isRight()) {
       const event = input.correctionAssetId
         ? decision === 'approved'
@@ -102,11 +126,6 @@ export class PilotProgressService {
       await this.publish(event)
     }
     return result
-  }
-
-  private async isPilotTeamAdmin(actorId: UniqueEntityID) {
-    const membership = await this.memberships.findByUserIdAndTeamId(actorId, PILOT_TEAM_ID)
-    return membership?.role === 'team_admin'
   }
 
   private async publishAdvancement({ release, fromStageId, toStageId }: StageAdvancement) {

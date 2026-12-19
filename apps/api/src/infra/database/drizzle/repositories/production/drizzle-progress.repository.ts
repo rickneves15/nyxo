@@ -2,16 +2,15 @@ import { and, eq, inArray, isNotNull, notInArray } from 'drizzle-orm'
 import { left, right } from '@/core/either'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type {
-  PilotProgressRepository,
+  ProgressRepository,
   StageAdvancement,
-} from '@/domains/production/application/repositories/pilot-progress.repository'
+} from '@/domains/production/application/repositories/progress.repository'
 import type { ReleaseSummary } from '@/domains/production/application/repositories/release-queries'
 import type { QaReview } from '@/domains/production/enterprise/entities/qa-review'
-import {
-  PILOT_QA_STAGE_ORDER,
-  PILOT_WORKFLOW_ID,
-} from '@/domains/production/enterprise/pilot-workflow-ids'
 import type { DB } from '@/infra/database/drizzle/client'
+
+const QA_STAGE_ORDER = 4
+
 import { DrizzleChapterReleaseMapper } from '@/infra/database/drizzle/mappers/production/drizzle-chapter-release.mapper'
 import { toDrizzleQaReview } from '@/infra/database/drizzle/mappers/production/drizzle-qa-review.mapper'
 import { toTaskSummary } from '@/infra/database/drizzle/mappers/production/drizzle-task.mapper'
@@ -24,26 +23,31 @@ import {
   workflowStages,
 } from '@/infra/database/drizzle/schema/production'
 import {
-  lockPilotRelease,
+  lockRelease,
   type ReleaseTransition,
-  recordPilotReleaseTransition,
+  recordReleaseTransition,
   type Transaction,
-} from './drizzle-pilot-release-transitions'
+} from './drizzle-release-transitions'
 
-export class DrizzlePilotProgressRepository implements PilotProgressRepository {
+export class DrizzleProgressRepository implements ProgressRepository {
   constructor(private readonly database: Pick<DB, 'transaction'>) {}
 
   changeTask(
+    teamId: UniqueEntityID,
     taskId: UniqueEntityID,
     actorId: UniqueEntityID,
     action: 'start' | 'complete'
-  ): ReturnType<PilotProgressRepository['changeTask']> {
+  ): ReturnType<ProgressRepository['changeTask']> {
     return this.database.transaction(async (transaction) => {
       const taskRelease = transaction
         .select({ id: tasks.chapterReleaseId })
         .from(tasks)
         .where(eq(tasks.id, taskId.value))
-      const release = await lockPilotRelease(transaction, inArray(chapterReleases.id, taskRelease))
+      const release = await lockRelease(
+        transaction,
+        teamId,
+        inArray(chapterReleases.id, taskRelease)
+      )
       if (!release) return left('not-found')
 
       // Read the task after taking the release lock so a concurrent completion is visible.
@@ -92,7 +96,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
       ) {
         const next = await this.findNextStage(transaction, release)
         if (next) {
-          advancement = await recordPilotReleaseTransition(
+          advancement = await recordReleaseTransition(
             transaction,
             release,
             next,
@@ -111,12 +115,17 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
   }
 
   advance(
+    teamId: UniqueEntityID,
     releaseId: UniqueEntityID,
     targetStageId: UniqueEntityID,
     actorId: UniqueEntityID
-  ): ReturnType<PilotProgressRepository['advance']> {
+  ): ReturnType<ProgressRepository['advance']> {
     return this.database.transaction(async (transaction) => {
-      const release = await lockPilotRelease(transaction, eq(chapterReleases.id, releaseId.value))
+      const release = await lockRelease(
+        transaction,
+        teamId,
+        eq(chapterReleases.id, releaseId.value)
+      )
       if (!release) return left('not-found')
 
       const next = await this.findNextStage(transaction, release)
@@ -127,23 +136,21 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
       ) {
         return left('invalid-transition')
       }
-      return right(
-        await recordPilotReleaseTransition(transaction, release, next, actorId, 'manual')
-      )
+      return right(await recordReleaseTransition(transaction, release, next, actorId, 'manual'))
     })
   }
 
-  submitReview(review: QaReview): ReturnType<PilotProgressRepository['submitReview']> {
+  submitReview(
+    teamId: UniqueEntityID,
+    review: QaReview
+  ): ReturnType<ProgressRepository['submitReview']> {
     return this.database.transaction(async (transaction) => {
-      const release = await lockPilotRelease(
+      const release = await lockRelease(
         transaction,
+        teamId,
         eq(chapterReleases.id, review.chapterReleaseId.value)
       )
       if (!release) return left('not-found')
-      if (release.workflowDefinitionId !== PILOT_WORKFLOW_ID.value) {
-        return left('invalid-transition')
-      }
-
       const [qa, approved, published] = await transaction
         .select({
           id: workflowStages.id,
@@ -154,11 +161,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
         .where(
           and(
             eq(workflowStages.workflowDefinitionId, release.workflowDefinitionId),
-            inArray(workflowStages.order, [
-              PILOT_QA_STAGE_ORDER,
-              PILOT_QA_STAGE_ORDER + 1,
-              PILOT_QA_STAGE_ORDER + 2,
-            ])
+            inArray(workflowStages.order, [QA_STAGE_ORDER, QA_STAGE_ORDER + 1, QA_STAGE_ORDER + 2])
           )
         )
         .orderBy(workflowStages.order)
@@ -217,7 +220,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
             .where(eq(assets.id, candidate.id))
 
           await transaction.insert(qaReviews).values(toDrizzleQaReview(review))
-          const advancement = await recordPilotReleaseTransition(
+          const advancement = await recordReleaseTransition(
             transaction,
             release,
             { fromStageId: qa.id, toStageId: published.id, status: 'published' },
@@ -228,7 +231,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
         }
 
         await transaction.insert(qaReviews).values(toDrizzleQaReview(review))
-        const advancement = await recordPilotReleaseTransition(
+        const advancement = await recordReleaseTransition(
           transaction,
           release,
           { fromStageId: qa.id, toStageId: approved.id, status: 'approved' },
@@ -246,7 +249,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
           .update(assets)
           .set({ deletedAt: new Date(), pendingCorrectionAt: null })
           .where(eq(assets.id, candidate.id))
-        await recordPilotReleaseTransition(
+        await recordReleaseTransition(
           transaction,
           release,
           { fromStageId: qa.id, toStageId: qa.id, status: 'in_review' },
@@ -275,7 +278,6 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
   ): Promise<ReleaseTransition | null> {
     if (
       !release.currentWorkflowStageId ||
-      release.workflowDefinitionId !== PILOT_WORKFLOW_ID.value ||
       (release.status !== 'draft' && release.status !== 'in_progress')
     ) {
       return null
@@ -294,7 +296,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
           eq(workflowStages.workflowDefinitionId, release.workflowDefinitionId)
         )
       )
-    if (!current || current.isQaStage || current.order >= PILOT_QA_STAGE_ORDER) return null
+    if (!current || current.isQaStage || current.order >= QA_STAGE_ORDER) return null
 
     const [next] = await transaction
       .select({ id: workflowStages.id, isQaStage: workflowStages.isQaStage })
@@ -305,7 +307,7 @@ export class DrizzlePilotProgressRepository implements PilotProgressRepository {
           eq(workflowStages.order, current.order + 1)
         )
       )
-    if (!next || next.isQaStage !== (current.order + 1 === PILOT_QA_STAGE_ORDER)) return null
+    if (!next || next.isQaStage !== (current.order + 1 === QA_STAGE_ORDER)) return null
 
     return {
       fromStageId: current.id,

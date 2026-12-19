@@ -5,10 +5,11 @@ import {
   UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common'
+import '@fastify/multipart'
 import { assetUploadFieldsSchema } from '@nyxo/types/http/production'
 import type { FastifyRequest } from 'fastify'
 import sharp from 'sharp'
-import type { ImageUpload } from '@/domains/production/application/services/pilot-asset.service'
+import type { ImageUpload } from '@/domains/production/application/services/asset.service'
 
 const maxImageBytes = 50 * 1024 * 1024
 const mimeByFormat = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const
@@ -77,6 +78,7 @@ async function readParts(request: FastifyRequest) {
         if (bytes.length > maxImageBytes) throw tooLarge()
         if (part.fieldname !== 'file')
           throw new BadRequestException('The image field must be named file')
+        if (!part.mimetype) throw new BadRequestException('File MIME type is required')
         file = { bytes, mimeType: part.mimetype }
       } else {
         const { fieldname } = part

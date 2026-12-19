@@ -1,15 +1,13 @@
+import { productionSubject, releaseReadScopes } from '@nyxo/authorization/production'
 import { type Either, left, right } from '@/core/either'
 import type { PublishDomainEvent } from '@/core/events/publish-domain-event'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import type { ChapterReleaseRepository } from '@/domains/production/application/repositories/chapter-release.repository'
-import type { TeamMembershipRepository } from '@/domains/production/application/repositories/team-membership.repository'
 import type { WorkflowDefinitionRepository } from '@/domains/production/application/repositories/workflow-definition.repository'
+import type { ProductionAccess } from '@/domains/production/application/services/production-access'
 import { ChapterRelease } from '@/domains/production/enterprise/entities/chapter-release.entity'
+import { matchesProductionStages } from '@/domains/production/enterprise/entities/workflow-definition.entity'
 import { ReleaseCreatedEvent } from '@/domains/production/enterprise/events/release-created.event'
-import {
-  PILOT_TEAM_ID,
-  PILOT_WORKFLOW_ID,
-} from '@/domains/production/enterprise/pilot-workflow-ids'
 
 interface CreateReleaseInput {
   chapterId: UniqueEntityID
@@ -23,28 +21,29 @@ type CreateReleaseFailure = 'forbidden' | 'chapter-not-found' | 'duplicate' | 'w
 export class CreateReleaseUseCase {
   constructor(
     private readonly releases: ChapterReleaseRepository,
-    private readonly memberships: TeamMembershipRepository,
+    private readonly access: ProductionAccess,
     private readonly workflows: WorkflowDefinitionRepository,
     private readonly publish: PublishDomainEvent<ReleaseCreatedEvent>
   ) {}
 
   async execute(input: CreateReleaseInput): Promise<Either<CreateReleaseFailure, ChapterRelease>> {
-    if (!input.teamId.equals(PILOT_TEAM_ID)) {
+    const ability = await this.access.forActor(input.actorId)
+    const teamId = input.teamId.value
+    if (!releaseReadScopes(ability).some((scope) => scope.teamId === teamId))
       return left('forbidden')
-    }
-    const membership = await this.memberships.findByUserIdAndTeamId(input.actorId, input.teamId)
-    if (membership?.role !== 'team_admin') {
+    const serieId = await this.access.chapterSerie(input.chapterId)
+    if (!serieId) return left('chapter-not-found')
+    const target = productionSubject('Release', { teamId, serieId })
+    if (!['chapterId', 'teamId', 'language'].every((field) => ability.can('create', target, field)))
       return left('forbidden')
-    }
 
-    const workflow = await this.workflows.findById(PILOT_WORKFLOW_ID)
+    const workflow = await this.workflows.findDefaultByTeamId(input.teamId)
     const draft = workflow?.stages[0]
     if (
       !workflow?.isActive ||
-      !workflow.isDefault ||
-      !workflow.teamId.equals(PILOT_TEAM_ID) ||
-      draft?.order !== 0 ||
-      draft.name !== 'Draft'
+      !workflow.teamId.equals(input.teamId) ||
+      !draft ||
+      !matchesProductionStages(workflow.stages)
     ) {
       return left('workflow-unavailable')
     }

@@ -1,11 +1,14 @@
-import { and, eq, type SQL } from 'drizzle-orm'
+import { and, eq, exists, type SQL } from 'drizzle-orm'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import type { StageAdvancement } from '@/domains/production/application/repositories/pilot-progress.repository'
+import type { StageAdvancement } from '@/domains/production/application/repositories/progress.repository'
 import type { ReleaseSummary } from '@/domains/production/application/repositories/release-queries'
-import { PILOT_TEAM_ID } from '@/domains/production/enterprise/pilot-workflow-ids'
 import type { DB } from '@/infra/database/drizzle/client'
 import { DrizzleChapterReleaseMapper } from '@/infra/database/drizzle/mappers/production/drizzle-chapter-release.mapper'
-import { chapterReleases, workflowStateHistory } from '@/infra/database/drizzle/schema/production'
+import {
+  chapterReleases,
+  workflowDefinitions,
+  workflowStateHistory,
+} from '@/infra/database/drizzle/schema/production'
 
 export type Transaction = Parameters<Parameters<DB['transaction']>[0]>[0]
 
@@ -15,17 +18,33 @@ export interface ReleaseTransition {
   status: 'in_progress' | 'in_review' | 'approved' | 'published'
 }
 
-export async function lockPilotRelease(transaction: Transaction, where: SQL) {
+export async function lockRelease(transaction: Transaction, teamId: UniqueEntityID, where: SQL) {
   // Coordinate with QA, task progression and asset writes on the same release.
   const [release] = await transaction
     .select()
     .from(chapterReleases)
-    .where(and(eq(chapterReleases.teamId, PILOT_TEAM_ID.value), where))
+    .where(
+      and(
+        eq(chapterReleases.teamId, teamId.value),
+        where,
+        exists(
+          transaction
+            .select({ id: workflowDefinitions.id })
+            .from(workflowDefinitions)
+            .where(
+              and(
+                eq(workflowDefinitions.id, chapterReleases.workflowDefinitionId),
+                eq(workflowDefinitions.teamId, chapterReleases.teamId)
+              )
+            )
+        )
+      )
+    )
     .for('no key update')
   return release
 }
 
-export async function recordPilotReleaseTransition(
+export async function recordReleaseTransition(
   transaction: Transaction,
   release: ReleaseSummary,
   next: ReleaseTransition,

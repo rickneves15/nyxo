@@ -54,9 +54,7 @@ export class CreateTaskController {
     if (result.isLeft()) {
       switch (result.value) {
         case 'forbidden':
-          throw new ForbiddenException(
-            'Only pilot team administrators can assign tasks to themselves'
-          )
+          throw new ForbiddenException('Only team administrators can assign tasks to themselves')
         case 'invalid-page-range':
           throw new BadRequestException('Page range must use ascending positive bounds, e.g. 1-10')
         case 'release-not-found':

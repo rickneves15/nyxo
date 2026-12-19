@@ -1,6 +1,5 @@
 import { type Either, left, right } from '@/core/either'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { FixedPilotWorkflowError } from '@/domains/production/application/errors/fixed-pilot-workflow.error'
 import { UnauthorizedWorkflowAccessError } from '@/domains/production/application/errors/unauthorized-workflow-access.error'
 import { WorkflowNotFoundError } from '@/domains/production/application/errors/workflow-not-found.error'
 import { WorkflowValidationError } from '@/domains/production/application/errors/workflow-validation.error'
@@ -10,7 +9,6 @@ import type {
   WorkflowStageInput,
 } from '@/domains/production/application/services/workflow-definition.service'
 import type { WorkflowDefinition } from '@/domains/production/enterprise/entities/workflow-definition.entity'
-import { PILOT_TEAM_ID } from '@/domains/production/enterprise/pilot-workflow-ids'
 
 export interface UpdateWorkflowDefinitionRequest {
   actorId: UniqueEntityID
@@ -23,10 +21,7 @@ export interface UpdateWorkflowDefinitionRequest {
 }
 
 export type UpdateWorkflowDefinitionResponse = Either<
-  | WorkflowValidationError
-  | WorkflowNotFoundError
-  | UnauthorizedWorkflowAccessError
-  | FixedPilotWorkflowError,
+  WorkflowValidationError | WorkflowNotFoundError | UnauthorizedWorkflowAccessError,
   { workflow: WorkflowDefinition }
 >
 
@@ -51,9 +46,6 @@ export class UpdateWorkflowDefinitionUseCase {
 
     if (!workflow.teamId.equals(request.teamId)) {
       return left(new UnauthorizedWorkflowAccessError())
-    }
-    if (workflow.teamId.equals(PILOT_TEAM_ID)) {
-      return left(new FixedPilotWorkflowError())
     }
 
     try {

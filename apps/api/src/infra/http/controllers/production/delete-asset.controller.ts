@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common'
 import { type AssetIdParams, assetIdParamsSchema } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
+import { AssetService } from '@/domains/production/application/services/asset.service'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { DeleteAssetOpenApi } from '@/infra/http/openapi/production.openapi'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
@@ -20,7 +20,7 @@ import { ASSETS_ROUTE } from '@/infra/http/routes'
 
 @Controller(ASSETS_ROUTE)
 export class DeleteAssetController {
-  constructor(@Inject(PilotAssetService) private readonly assets: PilotAssetService) {}
+  constructor(@Inject(AssetService) private readonly assets: AssetService) {}
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -31,5 +31,8 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,jsonc,md}": "biome check --write --no-errors-on-unmatched"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.12"
   }
 }

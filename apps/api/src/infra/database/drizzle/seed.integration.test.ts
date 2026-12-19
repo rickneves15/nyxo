@@ -39,6 +39,7 @@ import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import sharp from 'sharp'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 import { Email } from '@/domains/identity/enterprise/value-objects/email.vo'
 import { PasswordHash } from '@/domains/identity/enterprise/value-objects/password-hash.vo'
 import {
@@ -49,10 +50,19 @@ import {
 import { ReleaseCreatedEvent } from '@/domains/production/enterprise/events/release-created.event'
 import { ReleasePublishedEvent } from '@/domains/production/enterprise/events/release-published.event'
 import { TaskCreatedEvent } from '@/domains/production/enterprise/events/task-created.event'
-import {
-  PILOT_TEAM_ID,
-  PILOT_WORKFLOW_ID,
-} from '@/domains/production/enterprise/pilot-workflow-ids'
+
+const PILOT_TEAM_ID = UniqueEntityID.createFromString('01a2730b-eb8d-74eb-affd-15c972338be1')
+const PILOT_WORKFLOW_ID = UniqueEntityID.createFromString('01a2730b-eb8d-74eb-affd-1bf7cb66c277')
+const pilotStageNames = [
+  'Draft',
+  'Translation',
+  'Cleaning',
+  'Typesetting',
+  'QA',
+  'Approved',
+  'Published',
+]
+
 import type { DB } from '@/infra/database/drizzle/client'
 import type { DrizzleSessionRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-session.repository'
 import type { DrizzleUserRepository } from '@/infra/database/drizzle/repositories/identity/drizzle-user.repository'
@@ -81,15 +91,6 @@ describe.skipIf(!databaseUrl)('database seed', () => {
   const boardUrl = `/v1/teams/${PILOT_TEAM_ID.value}/board`
   const catalogChaptersUrl = '/v1/catalog/chapters'
   const schemaName = `seed_${randomUUID().replaceAll('-', '')}`
-  const pilotStageNames = [
-    'Draft',
-    'Translation',
-    'Cleaning',
-    'Typesetting',
-    'QA',
-    'Approved',
-    'Published',
-  ]
   let pool: Pool
   let database: DB
   let seedDatabaseUrl: string

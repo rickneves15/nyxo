@@ -18,18 +18,23 @@ interface TaskProgress {
 
 export type ProgressFailure = 'not-found' | 'invalid-transition'
 
-export abstract class PilotProgressRepository {
+export abstract class ProgressRepository {
   abstract changeTask(
+    teamId: UniqueEntityID,
     taskId: UniqueEntityID,
     actorId: UniqueEntityID,
     action: 'start' | 'complete'
   ): Promise<Either<ProgressFailure, TaskProgress>>
 
   abstract advance(
+    teamId: UniqueEntityID,
     releaseId: UniqueEntityID,
     targetStageId: UniqueEntityID,
     actorId: UniqueEntityID
   ): Promise<Either<ProgressFailure, StageAdvancement>>
 
-  abstract submitReview(review: QaReview): Promise<Either<ProgressFailure, ReleaseSummary>>
+  abstract submitReview(
+    teamId: UniqueEntityID,
+    review: QaReview
+  ): Promise<Either<ProgressFailure, ReleaseSummary>>
 }

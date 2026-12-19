@@ -15,7 +15,7 @@ import {
   pendingCorrectionParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotAssetService } from '@/domains/production/application/services/pilot-asset.service'
+import { AssetService } from '@/domains/production/application/services/asset.service'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
 import { GetPendingCorrectionOpenApi } from '@/infra/http/openapi/production.openapi'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
@@ -24,7 +24,7 @@ import { RELEASES_ROUTE } from '@/infra/http/routes'
 
 @Controller(RELEASES_ROUTE)
 export class GetPendingCorrectionController {
-  constructor(@Inject(PilotAssetService) private readonly assets: PilotAssetService) {}
+  constructor(@Inject(AssetService) private readonly assets: AssetService) {}
 
   @Get(':releaseId/correction')
   @HttpCode(HttpStatus.OK)
@@ -42,7 +42,7 @@ export class GetPendingCorrectionController {
     if (result.isLeft()) {
       switch (result.value) {
         case 'forbidden':
-          throw new ForbiddenException('Only administrators of the pilot team can view corrections')
+          throw new ForbiddenException('Only administrators of the team can view corrections')
         case 'not-found':
           throw new NotFoundException('Release not found')
       }

@@ -1,3 +1,4 @@
+import type { ProductionScope } from '@nyxo/authorization/production'
 import type { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
 
 type ReleaseStatus = 'draft' | 'in_progress' | 'in_review' | 'approved' | 'published' | 'archived'
@@ -22,8 +23,14 @@ export interface ReleaseSummary {
   updatedAt: Date
 }
 
-export interface ReleasePage {
-  data: ReleaseSummary[]
+export type ReleaseView = Omit<ReleaseSummary, 'workflowDefinitionId'> & {
+  workflowDefinitionId?: string
+}
+
+export type ScopedReleaseSummary = ReleaseSummary & { serieId: string }
+
+export interface ReleasePage<T extends ReleaseView = ReleaseSummary> {
+  data: T[]
   pagination: { page: number; limit: number; total: number }
 }
 
@@ -45,8 +52,8 @@ export interface TaskSummary {
   priority: 'low' | 'normal' | 'high' | 'urgent'
 }
 
-export interface ReleaseDetail {
-  release: ReleaseSummary
+export interface ReleaseDetail<T extends ReleaseView = ReleaseSummary> {
+  release: T
   tasks: TaskSummary[]
   assets: {
     id: string
@@ -62,12 +69,16 @@ export interface ReleaseDetail {
 }
 
 export abstract class ReleaseQueries {
-  abstract list(teamId: UniqueEntityID, filters: ReleaseFilters): Promise<ReleasePage>
+  abstract list(
+    scopes: readonly ProductionScope[],
+    filters: ReleaseFilters
+  ): Promise<ReleasePage<ScopedReleaseSummary>>
 
   abstract findDetail(teamId: UniqueEntityID, id: UniqueEntityID): Promise<ReleaseDetail | null>
 
   abstract findBoard(
     teamId: UniqueEntityID,
-    workflowId: UniqueEntityID
+    workflowId: UniqueEntityID,
+    scopes: readonly ProductionScope[]
   ): Promise<ReleaseBoardColumn[]>
 }

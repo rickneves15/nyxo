@@ -7,9 +7,9 @@ import {
   releaseIdParamsSchema,
 } from '@nyxo/types/http/production'
 import { UniqueEntityID } from '@/core/value-objects/unique-entity-id'
-import { PilotProgressService } from '@/domains/production/application/services/pilot-progress.service'
+import { ProgressService } from '@/domains/production/application/services/progress.service'
 import type { AuthenticatedRequest } from '@/infra/auth/auth.guard'
-import { toPilotProgressException } from '@/infra/http/errors/pilot-progress-error'
+import { toProgressException } from '@/infra/http/errors/progress-error'
 import { ApproveReleaseOpenApi } from '@/infra/http/openapi/production.openapi'
 import { ZodValidationPipe } from '@/infra/http/pipes/zod-validation.pipe'
 import { ChapterReleasePresenter } from '@/infra/http/presenters/production/chapter-release.presenter'
@@ -17,7 +17,7 @@ import { RELEASES_ROUTE } from '@/infra/http/routes'
 
 @Controller(RELEASES_ROUTE)
 export class ApproveReleaseController {
-  constructor(@Inject(PilotProgressService) private readonly progress: PilotProgressService) {}
+  constructor(@Inject(ProgressService) private readonly progress: ProgressService) {}
 
   @Post(':id/qa/approve')
   @HttpCode(HttpStatus.OK)
@@ -33,7 +33,7 @@ export class ApproveReleaseController {
       'approved',
       body
     )
-    if (result.isLeft()) throw toPilotProgressException(result.value, 'Release')
+    if (result.isLeft()) throw toProgressException(result.value, 'Release')
     return ChapterReleasePresenter.toReleaseResponse(result.value)
   }
 }
